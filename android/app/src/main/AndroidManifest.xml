@@ -109,6 +109,15 @@
             </intent-filter>
         </service>
 
+        <activity
+            android:name=".liveupdate.MirrorActionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.LiveBridge.TransparentAction"
+        />
+
         <receiver
             android:name=".liveupdate.OtpCopyReceiver"
             android:exported="false"
@@ -116,6 +125,11 @@
 
         <receiver
             android:name=".liveupdate.MirrorContentIntentReceiver"
+            android:exported="false"
+        />
+
+        <receiver
+            android:name=".liveupdate.MirrorActionReceiver"
             android:exported="false"
         />
 

@@ -24,6 +24,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutManagerCompat
 import com.appsfolder.livebridge.R
+import com.appsfolder.livebridge.liveupdate.AppAccentColorMode
+import com.appsfolder.livebridge.liveupdate.AppAccentColorPolicy
 import com.appsfolder.livebridge.liveupdate.AppNotificationSoundMode
 import com.appsfolder.livebridge.liveupdate.AppPresentationOverride
 import com.appsfolder.livebridge.liveupdate.AppPresentationOverridesCodec
@@ -67,12 +69,16 @@ data class PresentationOverrideUi(
     val iconSource: IconSource = IconSource.NOTIFICATION,
     val removeOriginalMessage: Boolean = true,
     val soundMode: SoundMode = SoundMode.DEFAULT,
-    val soundUri: String? = null
+    val soundUri: String? = null,
+    val accentColorMode: AccentColorMode = AccentColorMode.DEFAULT,
+    val accentColorArgb: Int? = null,
+    val interactiveActions: Boolean = true
 ) {
     enum class TitleSource { NOTIFICATION_TITLE, APP_TITLE }
     enum class ContentSource { NOTIFICATION_TEXT, NOTIFICATION_TITLE }
     enum class IconSource { NOTIFICATION, APP }
     enum class SoundMode { DEFAULT, CUSTOM, SILENT }
+    enum class AccentColorMode { DEFAULT, AUTO, CUSTOM }
 }
 
 data class PresentationOverridesUiState(
@@ -456,6 +462,7 @@ class LiveBridgeRepository(private val appContext: Context) {
         val normalized = AppPresentationOverridesCodec.normalizeForStorage(raw) ?: return false
         prefs.setAppPresentationOverridesRaw(normalized)
         AppPresentationOverridesLoader.invalidate()
+        LiveUpdateNotificationListenerService.invalidateSnapshotCache()
         return true
     }
 
@@ -463,6 +470,7 @@ class LiveBridgeRepository(private val appContext: Context) {
         val normalized = AppPresentationOverridesCodec.normalizeForStorage(rawJson) ?: return false
         prefs.setAppPresentationOverridesRaw(normalized)
         AppPresentationOverridesLoader.invalidate()
+        LiveUpdateNotificationListenerService.invalidateSnapshotCache()
         return true
     }
 
@@ -498,13 +506,21 @@ class LiveBridgeRepository(private val appContext: Context) {
             AppNotificationSoundMode.CUSTOM -> PresentationOverrideUi.SoundMode.CUSTOM
             AppNotificationSoundMode.SILENT -> PresentationOverrideUi.SoundMode.SILENT
         }
+        val cm = when (accentColorMode) {
+            AppAccentColorMode.DEFAULT -> PresentationOverrideUi.AccentColorMode.DEFAULT
+            AppAccentColorMode.AUTO -> PresentationOverrideUi.AccentColorMode.AUTO
+            AppAccentColorMode.CUSTOM -> PresentationOverrideUi.AccentColorMode.CUSTOM
+        }
         return PresentationOverrideUi(
             titleSource = t,
             contentSource = c,
             iconSource = i,
             removeOriginalMessage = removeOriginalMessage,
             soundMode = sm,
-            soundUri = normalizedSoundUri()
+            soundUri = normalizedSoundUri(),
+            accentColorMode = cm,
+            accentColorArgb = normalizedAccentColorArgb(),
+            interactiveActions = interactiveActions
         )
     }
 
@@ -516,6 +532,16 @@ class LiveBridgeRepository(private val appContext: Context) {
         }
         val cleanSoundUri = if (internalSoundMode == AppNotificationSoundMode.CUSTOM) {
             soundUri?.trim()?.takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+        val internalColorMode = when (accentColorMode) {
+            PresentationOverrideUi.AccentColorMode.DEFAULT -> AppAccentColorMode.DEFAULT
+            PresentationOverrideUi.AccentColorMode.AUTO -> AppAccentColorMode.AUTO
+            PresentationOverrideUi.AccentColorMode.CUSTOM -> AppAccentColorMode.CUSTOM
+        }
+        val cleanColorArgb = if (internalColorMode == AppAccentColorMode.CUSTOM) {
+            AppAccentColorPolicy.normalizeOpaqueColor(accentColorArgb)
         } else {
             null
         }
@@ -538,7 +564,14 @@ class LiveBridgeRepository(private val appContext: Context) {
             } else {
                 internalSoundMode
             },
-            soundUri = cleanSoundUri
+            soundUri = cleanSoundUri,
+            accentColorMode = if (internalColorMode == AppAccentColorMode.CUSTOM && cleanColorArgb == null) {
+                AppAccentColorMode.DEFAULT
+            } else {
+                internalColorMode
+            },
+            accentColorArgb = cleanColorArgb,
+            interactiveActions = interactiveActions
         )
     }
 

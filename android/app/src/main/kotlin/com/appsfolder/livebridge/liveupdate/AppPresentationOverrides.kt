@@ -64,6 +64,19 @@ internal enum class AppNotificationSoundMode(val id: String) {
     }
 }
 
+internal enum class AppAccentColorMode(val id: String) {
+    DEFAULT("default"),
+    AUTO("auto"),
+    CUSTOM("custom");
+
+    companion object {
+        fun from(raw: String?): AppAccentColorMode {
+            val normalized = raw?.trim()?.lowercase(Locale.ROOT).orEmpty()
+            return entries.firstOrNull { it.id == normalized } ?: DEFAULT
+        }
+    }
+}
+
 internal data class AppPresentationOverride(
     val compactTextSource: CompactTextSource = CompactTextSource.TITLE,
     val iconSource: NotificationIconSource = NotificationIconSource.NOTIFICATION,
@@ -71,7 +84,10 @@ internal data class AppPresentationOverride(
     val contentSource: NotificationContentSource? = null,
     val removeOriginalMessage: Boolean = true,
     val soundMode: AppNotificationSoundMode = AppNotificationSoundMode.DEFAULT,
-    val soundUri: String? = null
+    val soundUri: String? = null,
+    val accentColorMode: AppAccentColorMode = AppAccentColorMode.DEFAULT,
+    val accentColorArgb: Int? = null,
+    val interactiveActions: Boolean = true
 ) {
     fun usesExplicitSources(): Boolean {
         return titleSource != null || contentSource != null
@@ -93,6 +109,14 @@ internal data class AppPresentationOverride(
         }
     }
 
+    fun normalizedAccentColorArgb(): Int? {
+        return if (accentColorMode == AppAccentColorMode.CUSTOM) {
+            AppAccentColorPolicy.normalizeOpaqueColor(accentColorArgb)
+        } else {
+            null
+        }
+    }
+
     fun isDefault(): Boolean {
         return compactTextSource == CompactTextSource.TITLE &&
                 iconSource == NotificationIconSource.NOTIFICATION &&
@@ -100,7 +124,10 @@ internal data class AppPresentationOverride(
                 resolvedContentSource() == NotificationContentSource.NOTIFICATION_TEXT &&
                 removeOriginalMessage &&
                 soundMode == AppNotificationSoundMode.DEFAULT &&
-                normalizedSoundUri() == null
+                normalizedSoundUri() == null &&
+                accentColorMode == AppAccentColorMode.DEFAULT &&
+                normalizedAccentColorArgb() == null &&
+                interactiveActions
     }
 }
 
@@ -125,6 +152,9 @@ internal object AppPresentationOverridesCodec {
     private const val KEY_REMOVE_ORIGINAL_MESSAGE = "remove_original_message"
     private const val KEY_SOUND_MODE = "sound_mode"
     private const val KEY_SOUND_URI = "sound_uri"
+    private const val KEY_ACCENT_COLOR_MODE = "accent_color_mode"
+    private const val KEY_ACCENT_COLOR_ARGB = "accent_color_argb"
+    private const val KEY_INTERACTIVE_ACTIONS = "interactive_actions"
     private const val KEY_DEFAULT_OVERRIDE = "__default__"
 
     fun parse(raw: String?): AppPresentationOverridesState? {
@@ -196,6 +226,21 @@ internal object AppPresentationOverridesCodec {
         val soundUri = item.optString(KEY_SOUND_URI, "").trim().takeIf {
             soundMode == AppNotificationSoundMode.CUSTOM && it.isNotEmpty()
         }
+        val accentColorMode = AppAccentColorMode.from(item.optString(KEY_ACCENT_COLOR_MODE))
+        val rawAccentColor = if (item.has(KEY_ACCENT_COLOR_ARGB) && !item.isNull(KEY_ACCENT_COLOR_ARGB)) {
+            when (val raw = item.opt(KEY_ACCENT_COLOR_ARGB)) {
+                is Number -> AppAccentColorPolicy.normalizeOpaqueColor(raw.toInt())
+                is String -> AppAccentColorPolicy.parseHexColor(raw)
+                else -> null
+            }
+        } else {
+            null
+        }
+        val effectiveColorMode = if (accentColorMode == AppAccentColorMode.CUSTOM && rawAccentColor == null) {
+            AppAccentColorMode.DEFAULT
+        } else {
+            accentColorMode
+        }
         return AppPresentationOverride(
             compactTextSource = if (titleSource != null || contentSource != null) {
                 CompactTextSource.TITLE
@@ -211,7 +256,10 @@ internal object AppPresentationOverridesCodec {
             } else {
                 soundMode
             },
-            soundUri = soundUri
+            soundUri = soundUri,
+            accentColorMode = effectiveColorMode,
+            accentColorArgb = if (effectiveColorMode == AppAccentColorMode.CUSTOM) rawAccentColor else null,
+            interactiveActions = item.optBoolean(KEY_INTERACTIVE_ACTIONS, true)
         )
     }
 
@@ -228,6 +276,15 @@ internal object AppPresentationOverridesCodec {
             if (entry.soundMode != AppNotificationSoundMode.DEFAULT) {
                 put(KEY_SOUND_MODE, entry.soundMode.id)
                 entry.normalizedSoundUri()?.let { put(KEY_SOUND_URI, it) }
+            }
+            if (entry.accentColorMode != AppAccentColorMode.DEFAULT) {
+                put(KEY_ACCENT_COLOR_MODE, entry.accentColorMode.id)
+                entry.normalizedAccentColorArgb()?.let {
+                    put(KEY_ACCENT_COLOR_ARGB, AppAccentColorPolicy.formatHexRgb(it))
+                }
+            }
+            if (!entry.interactiveActions) {
+                put(KEY_INTERACTIVE_ACTIONS, false)
             }
         }
     }

@@ -31,6 +31,7 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
     private val selfDismissLock = Any()
     private val selfDismissedSourceKeys = mutableSetOf<String>()
     private val snoozedMirroredDigests = mutableMapOf<String, Int>()
+    private val fastPollSnoozedKeys = mutableSetOf<String>()
     private var snoozedPollScheduled = false
     private var rebindAttempts = 0
     private var rebindScheduled = false
@@ -58,10 +59,11 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
                 if (destroyed || !listenerConnected) return@post
                 if (!prefs.getConverterEnabled()) {
                     snoozedMirroredDigests.clear()
+                    fastPollSnoozedKeys.clear()
                     return@post
                 }
                 syncSnoozedLiveUpdates()
-                if (snoozedMirroredDigests.isNotEmpty() && !destroyed && listenerConnected) {
+                if (fastPollSnoozedKeys.isNotEmpty() && !destroyed && listenerConnected) {
                     mainHandler.post { scheduleSnoozedPoll() }
                 }
             }
@@ -221,6 +223,7 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
         snapshotSyncScheduled = false
         snoozedPollScheduled = false
         snoozedMirroredDigests.clear()
+        fastPollSnoozedKeys.clear()
         if (activeInstance === this) {
             activeInstance = null
         }
@@ -247,6 +250,7 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
         for (key in missing) {
             refreshPolicy.remove(key)
             snoozedMirroredDigests.remove(key)
+            fastPollSnoozedKeys.remove(key)
             LiveUpdateNotifier.cancelMirroredSourceKey(applicationContext, key)
         }
     }
@@ -386,19 +390,23 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
         if (!originalRemovalPolicy.mayRemove(removalKey, SystemClock.elapsedRealtime(), persistent = false)) return
         rememberSelfDismissedSourceKey(sbn.key)
         sourceLifecycle.retainMirrorAfterRemoval(sbn.key)
+        val hasInteractiveActions = hasInteractiveSourceActions(sbn.notification)
         try {
             if (sbn.isOngoing || !sbn.isClearable ||
                 result.dedupKind == LiveUpdateNotifier.MirrorDedupKind.PROGRESS ||
                 progressMax > 0 ||
-                progressIndeterminate
+                progressIndeterminate ||
+                (hasInteractiveActions && result.dedupKind != LiveUpdateNotifier.MirrorDedupKind.OTP)
             ) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     snoozeNotification(sbn.key, ONGOING_SNOOZE_DURATION_MS)
-                    // Track snoozed notification so snoozedPollRunnable keeps pulling live
-                    // progress/text updates from getSnoozedNotifications() while keeping the
-                    // original hidden from the shade (zero duplicate!).
+                    // Track snoozed notification so syncSnoozedLiveUpdates pulls live progress,
+                    // message updates, and auto-clears if handled in the source app (zero duplicates!).
                     snoozedMirroredDigests[sbn.key] = contentDigest(sbn)
-                    mainHandler.post { scheduleSnoozedPoll() }
+                    if (isLiveProgressOrStore(sbn)) {
+                        fastPollSnoozedKeys.add(sbn.key)
+                        mainHandler.post { scheduleSnoozedPoll() }
+                    }
                 }
             } else {
                 cancelNotification(sbn.key)
@@ -410,13 +418,29 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
         }
     }
 
+    private fun hasInteractiveSourceActions(notification: Notification): Boolean {
+        if (notification.actions?.any { it.actionIntent != null } == true) return true
+        return runCatching {
+            Notification.WearableExtender(notification).actions.any { it.actionIntent != null }
+        }.getOrDefault(false)
+    }
+
     private fun contentDigest(sbn: StatusBarNotification): Int {
         val extras = sbn.notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         val progress = extras.getInt(Notification.EXTRA_PROGRESS, -1)
         val progressMax = extras.getInt(Notification.EXTRA_PROGRESS_MAX, -1)
         val indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)
-        return "$title\n${extractLogText(sbn.notification)}\n$progress/$progressMax/$indeterminate\n${sbn.postTime}".hashCode()
+        val messagingTail = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            @Suppress("DEPRECATION")
+            extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+                ?.let(Notification.MessagingStyle.Message::getMessagesFromBundleArray)
+                ?.let { msgs -> "${msgs.size}:${msgs.lastOrNull()?.text?.toString().orEmpty()}" }
+                .orEmpty()
+        } else {
+            ""
+        }
+        return "$title\n${extractLogText(sbn.notification)}\n$messagingTail\n$progress/$progressMax/$indeterminate\n${sbn.postTime}".hashCode()
     }
 
     private fun isLiveProgressOrStore(sbn: StatusBarNotification): Boolean {
@@ -451,6 +475,9 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
                 val result = LiveUpdateNotifier.maybeMirror(applicationContext, prefs, sbn)
                 if (!result.mirrored && !isLiveProgressOrStore(sbn)) {
                     snoozedMirroredDigests.remove(sbn.key)
+                    fastPollSnoozedKeys.remove(sbn.key)
+                } else if (isLiveProgressOrStore(sbn)) {
+                    fastPollSnoozedKeys.add(sbn.key)
                 }
             }.onFailure {
                 Log.w(TAG, "Failed to refresh snoozed mirror ${sbn.key}", it)
@@ -462,16 +489,36 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
         }
         for (key in staleKeys) {
             snoozedMirroredDigests.remove(key)
+            fastPollSnoozedKeys.remove(key)
             LiveUpdateNotifier.cancelMirroredSourceKey(applicationContext, key)
         }
+        fastPollSnoozedKeys.retainAll(snoozedMirroredDigests.keys)
 
-        if (snoozedMirroredDigests.isNotEmpty()) {
+        if (fastPollSnoozedKeys.isNotEmpty()) {
             mainHandler.post { scheduleSnoozedPoll() }
         }
     }
 
+    private fun cancelSnoozedSourceInternal(sourceKey: String) {
+        if (destroyed || !listenerConnected || sourceKey.isBlank()) return
+        val wasSnoozed = snoozedMirroredDigests.remove(sourceKey) != null
+        fastPollSnoozedKeys.remove(sourceKey)
+        if (!wasSnoozed) return
+        runCatching {
+            val isSnoozedNow = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                snoozedNotifications?.any { it.key == sourceKey } == true
+            } else {
+                false
+            }
+            if (isSnoozedNow) {
+                rememberSelfDismissedSourceKey(sourceKey)
+                cancelNotification(sourceKey)
+            }
+        }
+    }
+
     private fun scheduleSnoozedPoll(forceReschedule: Boolean = false) {
-        if (!listenerConnected || snoozedMirroredDigests.isEmpty()) {
+        if (!listenerConnected || fastPollSnoozedKeys.isEmpty()) {
             return
         }
         if (snoozedPollScheduled) {
@@ -541,6 +588,11 @@ class LiveUpdateNotificationListenerService : NotificationListenerService() {
         internal fun rescheduleSnoozedPoll() {
             val listener = activeInstance ?: return
             listener.mainHandler.post { listener.scheduleSnoozedPoll(forceReschedule = true) }
+        }
+
+        internal fun cancelSnoozedSource(sourceKey: String) {
+            val listener = activeInstance ?: return
+            listener.processingHandler.post { listener.cancelSnoozedSourceInternal(sourceKey) }
         }
 
         fun isSourceNotificationActive(key: String): Boolean? {

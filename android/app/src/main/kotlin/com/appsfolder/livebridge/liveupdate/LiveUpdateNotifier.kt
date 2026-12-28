@@ -168,6 +168,8 @@ object LiveUpdateNotifier {
     private var callMirrorGenerationCounter = 0L
     private var animationGenerationCounter = 0L
     private val sourceChannelSoundCache = ConcurrentHashMap<String, SourceChannelSoundInfo>()
+    private val appIconColorCache = ConcurrentHashMap<String, Int>()
+    private const val NO_EXTRACTED_COLOR = 0
 
     internal fun recordSourceChannelSound(
         packageName: String,
@@ -429,6 +431,7 @@ object LiveUpdateNotifier {
             sourceContentRevisions.clear()
             programmaticMirrorCancelDeadlines.clear()
         }
+        MirrorActionHelper.clearAll()
     }
 
     fun cancelCallMirrors(context: Context): Int {
@@ -1563,7 +1566,7 @@ object LiveUpdateNotifier {
             return
         }
 
-        synchronized(stateLock) {
+        val dismissedSourceKeys = synchronized(stateLock) {
             val now = SystemClock.elapsedRealtime()
             pruneProgrammaticMirrorCancelsLocked(now)
             if (consumeProgrammaticMirrorCancelLocked(sbn.id, now)) {
@@ -1572,34 +1575,89 @@ object LiveUpdateNotifier {
 
             val mirrorKey = mirrorKeysByNotificationId.remove(sbn.id) ?: return
             userDismissedMirrorKeys.add(mirrorKey)
-            val sourceKeys = aggregateStates[mirrorKey]?.activeSbnKeys
-                ?: otpAggregateStates[mirrorKey]?.activeSbnKeys ?: setOf(mirrorKey)
+            val sourceKeys = aggregateStates[mirrorKey]?.activeSbnKeys?.toSet()
+                ?: otpAggregateStates[mirrorKey]?.activeSbnKeys?.toSet()
+                ?: setOf(mirrorKey)
             sourceKeys.forEach { sourceContentRevisions.dismissed(it, setOf(mirrorKey)) }
             callMirrorStates.remove(mirrorKey)
             smartAnimationGenerations.remove(mirrorKey)
             smartAnimationStates.remove(mirrorKey)
             otpAnimationGenerations.remove(mirrorKey)
+            sourceKeys
         }
+        MirrorActionHelper.clearActionsForNotification(sbn.id)
+        dismissedSourceKeys.forEach(LiveUpdateNotificationListenerService::cancelSnoozedSource)
     }
 
     fun dismissFromWatch(context: Context, notificationId: Int) {
-        synchronized(stateLock) {
+        val dismissedSourceKeys = synchronized(stateLock) {
             val mirrorKey = mirrorKeysByNotificationId.remove(notificationId)
-            if (mirrorKey != null) {
+            val sourceKeys = if (mirrorKey != null) {
                 userDismissedMirrorKeys.add(mirrorKey)
-                val sourceKeys = aggregateStates[mirrorKey]?.activeSbnKeys
-                    ?: otpAggregateStates[mirrorKey]?.activeSbnKeys ?: setOf(mirrorKey)
-                sourceKeys.forEach { sourceContentRevisions.dismissed(it, setOf(mirrorKey)) }
+                val keys = aggregateStates[mirrorKey]?.activeSbnKeys?.toSet()
+                    ?: otpAggregateStates[mirrorKey]?.activeSbnKeys?.toSet()
+                    ?: setOf(mirrorKey)
+                keys.forEach { sourceContentRevisions.dismissed(it, setOf(mirrorKey)) }
                 callMirrorStates.remove(mirrorKey)
                 smartAnimationGenerations.remove(mirrorKey)
                 smartAnimationStates.remove(mirrorKey)
                 otpAnimationGenerations.remove(mirrorKey)
+                keys
+            } else {
+                emptySet()
             }
             programmaticMirrorCancelDeadlines[notificationId] =
                 SystemClock.elapsedRealtime() + PROGRAMMATIC_MIRROR_CANCEL_GRACE_MS
+            sourceKeys
         }
+        MirrorActionHelper.clearActionsForNotification(notificationId)
         NotificationManagerCompat.from(context).cancel(notificationId)
         WearBridge.cancelLiveUpdate(context, notificationId)
+        dismissedSourceKeys.forEach(LiveUpdateNotificationListenerService::cancelSnoozedSource)
+    }
+
+    fun handleMirroredActionDismiss(
+        context: Context,
+        sourceKey: String,
+        mirrorKey: String,
+        notificationId: Int
+    ) {
+        val manager = NotificationManagerCompat.from(context)
+        val notificationIds = synchronized(stateLock) {
+            val trackedMirrorKey = mirrorKeysByNotificationId.remove(notificationId)
+            val aggregateKeys = listOfNotNull(
+                sourceKey.takeIf(String::isNotBlank)?.let(sbnToAggregateKey::get),
+                sourceKey.takeIf(String::isNotBlank)?.let(sbnToOtpAggregateKey::get),
+                mirrorKey.takeIf(String::isNotBlank),
+                trackedMirrorKey
+            ).toSet()
+            val ids = buildSet {
+                if (notificationId >= 0) add(notificationId)
+                if (sourceKey.isNotBlank()) {
+                    add(mirrorIdForKey(sourceKey))
+                    addAll(clearAggregateTrackingForSbnKeyLocked(sourceKey))
+                }
+                aggregateKeys.forEach { add(mirrorIdForKey(it)) }
+            }
+            val allKeys = buildSet {
+                if (sourceKey.isNotBlank()) add(sourceKey)
+                addAll(aggregateKeys)
+            }
+            userDismissedMirrorKeys.addAll(allKeys)
+            if (sourceKey.isNotBlank()) {
+                sourceContentRevisions.dismissed(sourceKey, allKeys)
+            }
+            for (key in allKeys) {
+                smartAnimationGenerations.remove(key)
+                smartAnimationStates.remove(key)
+                otpAnimationGenerations.remove(key)
+                callMirrorStates.remove(key)
+            }
+            ids
+        }
+        notificationIds.forEach { id ->
+            cancelMirroredNotification(manager, id)
+        }
     }
 
     fun handleMirroredContentTap(context: Context, sourceKey: String) {
@@ -2090,9 +2148,18 @@ object LiveUpdateNotifier {
             null
         }
 
-        // Always use LiveBridge's One UI accent blue (#387AFF) so mirrored pills (e.g. Play Store's
-        // #01875F green source.color) consistently match the app's blue accent instead of teal/green.
-        val resolvedColor = progressColor
+        val extractedIconColor = if (appPresentationOverride.accentColorMode == AppAccentColorMode.AUTO) {
+            resolveExtractedAppAccentColor(context, sbn.packageName)
+        } else {
+            null
+        }
+        val resolvedColor = AppAccentColorPolicy.resolveColor(
+            mode = appPresentationOverride.accentColorMode,
+            customArgb = appPresentationOverride.normalizedAccentColorArgb(),
+            sourceNotificationColor = source.color,
+            extractedAppIconColor = extractedIconColor,
+            defaultColor = progressColor
+        )
         val combinedStatusText = "$contentTitle $contentText ${smartShortTextOverride.orEmpty()}"
         val isProgressComplete = hasProgress && (
             (determinateProgressPercent != null && determinateProgressPercent >= 100) ||
@@ -2229,6 +2296,9 @@ object LiveUpdateNotifier {
                 android.os.Bundle().apply {
                     putBoolean("android.showSmallIcon", true)
                     putInt("android.ongoingActivityNoti.chipBgColor", resolvedColor)
+                    if (hasProgress) {
+                        putInt("android.ongoingActivityNoti.progressSegments.progressColor", resolvedColor)
+                    }
                     chipIcon?.let { putParcelable("android.ongoingActivityNoti.chipIcon", it) }
                     cardBitmapIcon?.let {
                         putParcelable("android.ongoingActivityNoti.cardIcon", it)
@@ -2264,11 +2334,19 @@ object LiveUpdateNotifier {
             }
         }.getOrNull()
         tapIntent?.let(builder::setContentIntent)
-        if (preferMediaControls || callMirrorActive) {
+        if (preferMediaControls || callMirrorActive || appPresentationOverride.interactiveActions) {
+            val actionMirrorKey = synchronized(stateLock) {
+                sbnToOtpAggregateKey[sbn.key]
+                    ?: sbnToAggregateKey[sbn.key]
+                    ?: sbn.key
+            }
             copySourceActions(
                 context = context,
+                sbn = sbn,
                 source = source,
                 builder = builder,
+                notificationId = mirrorIdForKey(actionMirrorKey),
+                mirrorKey = actionMirrorKey,
                 maxActions = if (otpOverride != null) {
                     MAX_MIRRORED_ACTIONS - 1
                 } else {
@@ -2276,7 +2354,8 @@ object LiveUpdateNotifier {
                 },
                 preferMediaControls = preferMediaControls,
                 mediaPlaybackIsPlaying = mediaPlaybackIsPlaying,
-                useMediaActionSymbols = useMediaActionSymbols
+                useMediaActionSymbols = useMediaActionSymbols,
+                callMirrorActive = callMirrorActive
             )
         }
 
@@ -2315,6 +2394,9 @@ object LiveUpdateNotifier {
                     NotificationCompat.ProgressStyle()
                         .setProgress(percent)
                         .setStyledByProgress(true)
+                        .addProgressSegment(
+                            NotificationCompat.ProgressStyle.Segment(100).setColor(resolvedColor)
+                        )
                 )
                 val progressShortText = if (preferMediaControls) {
                     smartShortTextOverride.takeIfMeaningfulMediaPlaybackText()
@@ -2404,7 +2486,8 @@ object LiveUpdateNotifier {
                 progressPercent = determinateProgressPercent,
                 largeIcon = preferredLargeIcon,
                 fallbackSmallIcon = preferredSmallIcon,
-                sourceActions = source.actions
+                sourceActions = source.actions,
+                accentColor = resolvedColor
             )
         }
 
@@ -4452,16 +4535,58 @@ object LiveUpdateNotifier {
         return NativeAppStrings.text(context, "Copy code", "Скопировать код", "Copiar código", "Code kopieren", "Kodu kopyala")
     }
 
+    private fun resolveExtractedAppAccentColor(context: Context, packageName: String): Int? {
+        val key = packageName.trim().lowercase(Locale.ROOT)
+        if (key.isEmpty()) return null
+        val cached = appIconColorCache[key]
+        if (cached != null) {
+            return cached.takeIf { it != NO_EXTRACTED_COLOR }
+        }
+        val extracted = runCatching {
+            val bitmap = resolveAppLargeIconBitmap(context, packageName) ?: return@runCatching null
+            val sampleSize = 24
+            val scaled = if (bitmap.width != sampleSize || bitmap.height != sampleSize) {
+                Bitmap.createScaledBitmap(bitmap, sampleSize, sampleSize, true)
+            } else {
+                bitmap
+            }
+            val pixels = IntArray(scaled.width * scaled.height)
+            scaled.getPixels(pixels, 0, scaled.width, 0, 0, scaled.width, scaled.height)
+            if (scaled !== bitmap) scaled.recycle()
+            AppAccentColorPolicy.extractDominantColorFromPixels(pixels)
+        }.getOrNull()
+        appIconColorCache[key] = extracted ?: NO_EXTRACTED_COLOR
+        return extracted
+    }
+
+    private fun collectCandidateSourceActions(source: Notification): List<Notification.Action> {
+        val result = mutableListOf<Notification.Action>()
+        source.actions?.filterTo(result) { it.actionIntent != null }
+        val wearableActions = runCatching {
+            Notification.WearableExtender(source).actions
+        }.getOrNull().orEmpty()
+        for (action in wearableActions) {
+            if (action.actionIntent != null) {
+                result += action
+            }
+        }
+        return result
+    }
+
     private fun copySourceActions(
         context: Context,
+        sbn: StatusBarNotification,
         source: Notification,
         builder: NotificationCompat.Builder,
+        notificationId: Int,
+        mirrorKey: String,
         maxActions: Int,
         preferMediaControls: Boolean = false,
         mediaPlaybackIsPlaying: Boolean? = null,
-        useMediaActionSymbols: Boolean = false
+        useMediaActionSymbols: Boolean = false,
+        callMirrorActive: Boolean = false
     ) {
-        val actions = source.actions ?: return
+        val actions = collectCandidateSourceActions(source)
         if (actions.isEmpty()) {
             return
         }
@@ -4474,35 +4599,58 @@ object LiveUpdateNotifier {
         if (preferMediaControls) {
             val preferredMediaActions = selectPreferredMediaActions(
                 context = context,
-                actions = actions.toList(),
+                actions = actions,
                 isPlaying = mediaPlaybackIsPlaying,
                 useSymbols = useMediaActionSymbols
             )
             if (preferredMediaActions.isNotEmpty()) {
                 preferredMediaActions
                     .take(safeMaxActions)
-                    .forEach { preferredAction ->
+                    .forEachIndexed { idx, preferredAction ->
                         val compatAction = toCompatAction(
                             context = context,
                             frameworkAction = preferredAction.action,
-                            titleOverride = preferredAction.shortTitle
-                        ) ?: return@forEach
+                            notificationId = notificationId,
+                            actionIndex = idx,
+                            sourceKey = sbn.key,
+                            mirrorKey = mirrorKey,
+                            titleOverride = preferredAction.shortTitle,
+                            inferredSemanticAction = preferredAction.action.semanticAction,
+                            shouldDismissMirror = false
+                        ) ?: return@forEachIndexed
                         builder.addAction(compatAction)
                     }
                 return
             }
         }
 
-        actions
-            .withIndex()
-            .sortedWith(
-                compareByDescending<IndexedValue<Notification.Action>> {
-                    hasRemoteInput(it.value)
-                }.thenBy { it.index }
+        val metadata = actions.mapIndexed { idx, action ->
+            LiveActionPolicy.ActionMetadata(
+                index = idx,
+                title = action.title?.toString().orEmpty(),
+                semanticAction = action.semanticAction,
+                hasRemoteInput = hasRemoteInput(action)
             )
-            .take(safeMaxActions)
-            .forEach { (_, frameworkAction) ->
-            val compatAction = toCompatAction(context, frameworkAction) ?: return@forEach
+        }
+        val selected = LiveActionPolicy.selectAndOrder(
+            actions = metadata,
+            maxActions = safeMaxActions,
+            preferMediaControls = preferMediaControls,
+            callMirrorActive = callMirrorActive
+        )
+        selected.forEachIndexed { slotIndex, choice ->
+            val frameworkAction = actions.getOrNull(choice.index) ?: return@forEachIndexed
+            val compatAction = toCompatAction(
+                context = context,
+                frameworkAction = frameworkAction,
+                notificationId = notificationId,
+                actionIndex = slotIndex,
+                sourceKey = sbn.key,
+                mirrorKey = mirrorKey,
+                titleOverride = null,
+                inferredSemanticAction = choice.inferredSemanticAction,
+                shouldDismissMirror = choice.shouldDismissMirror
+            ) ?: return@forEachIndexed
             builder.addAction(compatAction)
         }
     }
@@ -4592,46 +4740,99 @@ object LiveUpdateNotifier {
         return if (ordered.size >= 2) ordered else emptyList()
     }
 
+    private fun loadSafeActionIcon(
+        context: Context,
+        frameworkAction: Notification.Action,
+        useTransparentIcon: Boolean
+    ): IconCompat {
+        if (useTransparentIcon) return transparentActionIcon
+        val icon = frameworkAction.getIcon() ?: return transparentActionIcon
+        val bitmap = runCatching {
+            val drawable = icon.loadDrawable(context) ?: return@runCatching null
+            val targetSize = 48
+            val width = drawable.intrinsicWidth.takeIf { it > 0 }?.coerceAtMost(targetSize) ?: targetSize
+            val height = drawable.intrinsicHeight.takeIf { it > 0 }?.coerceAtMost(targetSize) ?: targetSize
+            val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(out)
+            drawable.setBounds(0, 0, width, height)
+            drawable.draw(canvas)
+            out
+        }.getOrNull()
+        return bitmap?.let(IconCompat::createWithBitmap) ?: transparentActionIcon
+    }
+
     private fun toCompatAction(
         context: Context,
         frameworkAction: Notification.Action,
-        titleOverride: String? = null
+        notificationId: Int,
+        actionIndex: Int,
+        sourceKey: String,
+        mirrorKey: String,
+        titleOverride: String? = null,
+        inferredSemanticAction: Int = frameworkAction.semanticAction,
+        shouldDismissMirror: Boolean = false
     ): NotificationCompat.Action? {
-        if (frameworkAction.actionIntent == null) {
-            return null
-        }
+        val sourcePendingIntent = frameworkAction.actionIntent ?: return null
+        val title = titleOverride?.takeIf { it.isNotBlank() }
+            ?: frameworkAction.title?.toString()?.takeIf { it.isNotBlank() }
+            ?: NativeAppStrings.text(context, "Action", "Action", "Acción", "Aktion")
+
+        val frameworkRemoteInputs = (
+            frameworkAction.remoteInputs.orEmpty().asList() +
+                frameworkAction.dataOnlyRemoteInputs.orEmpty().asList()
+            ).distinctBy { it.resultKey }
+
+        val wrappedIntent = MirrorActionHelper.wrapActionPendingIntent(
+            context = context,
+            notificationId = notificationId,
+            actionIndex = actionIndex,
+            sourceKey = sourceKey,
+            mirrorKey = mirrorKey,
+            sourcePendingIntent = sourcePendingIntent,
+            remoteInputs = frameworkRemoteInputs.takeIf { it.isNotEmpty() }?.toTypedArray(),
+            shouldDismissMirror = shouldDismissMirror
+        )
 
         return try {
-            val copied = NotificationCompat.Action.Builder.fromAndroidAction(frameworkAction).build()
-            if (titleOverride.isNullOrBlank()) {
-                return NotificationCompat.Action.Builder(copied).build()
-            }
-            val actionBuilder = NotificationCompat.Action.Builder(
-                transparentActionIcon,
-                titleOverride,
-                copied.actionIntent ?: frameworkAction.actionIntent
+            val actionIcon = loadSafeActionIcon(
+                context = context,
+                frameworkAction = frameworkAction,
+                useTransparentIcon = !titleOverride.isNullOrBlank()
             )
-                .addExtras(copied.extras)
-                .setAllowGeneratedReplies(copied.allowGeneratedReplies)
-                .setSemanticAction(copied.semanticAction)
-                .setShowsUserInterface(copied.showsUserInterface)
-                .setContextual(copied.isContextual)
-                .setAuthenticationRequired(copied.isAuthenticationRequired)
-            (
-                    copied.remoteInputs.orEmpty().asList() +
-                            copied.dataOnlyRemoteInputs.orEmpty().asList()
-                    )
-                .distinctBy { it.resultKey }
-                .forEach(actionBuilder::addRemoteInput)
+            val showsUserInterface = frameworkAction.extras.getBoolean(
+                "android.support.action.showsUserInterface",
+                true
+            )
+            val actionBuilder = NotificationCompat.Action.Builder(
+                actionIcon,
+                title,
+                wrappedIntent
+            )
+                .addExtras(frameworkAction.extras)
+                .setAllowGeneratedReplies(frameworkAction.allowGeneratedReplies)
+                .setSemanticAction(inferredSemanticAction)
+                .setShowsUserInterface(showsUserInterface)
+                .setContextual(frameworkAction.isContextual)
+                .setAuthenticationRequired(frameworkAction.isAuthenticationRequired)
+
+            for (ri in frameworkRemoteInputs) {
+                val compatRemoteInputBuilder = androidx.core.app.RemoteInput.Builder(ri.resultKey)
+                    .setLabel(ri.label)
+                    .setChoices(ri.choices)
+                    .setAllowFreeFormInput(ri.allowFreeFormInput)
+                    .setEditChoicesBeforeSending(ri.editChoicesBeforeSending)
+                    .addExtras(ri.extras)
+                ri.allowedDataTypes?.forEach { mimeType ->
+                    compatRemoteInputBuilder.setAllowDataType(mimeType, true)
+                }
+                actionBuilder.addRemoteInput(compatRemoteInputBuilder.build())
+            }
             actionBuilder.build()
         } catch (_: Exception) {
-            val title = titleOverride?.takeIf { it.isNotBlank() }
-                ?: frameworkAction.title?.toString()?.takeIf { it.isNotBlank() }
-                ?: NativeAppStrings.text(context, "Action", "Action", "Acción", "Aktion")
             NotificationCompat.Action.Builder(
                 transparentActionIcon,
                 title,
-                frameworkAction.actionIntent
+                wrappedIntent
             ).build()
         }
     }
@@ -4708,6 +4909,20 @@ object LiveUpdateNotifier {
         val normalized = text?.toString()?.takeIf { it.isNotBlank() }
         if (normalized != null) {
             return normalized
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            @Suppress("DEPRECATION")
+            val latestMessage = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+                ?.let(Notification.MessagingStyle.Message::getMessagesFromBundleArray)
+                ?.asReversed()
+                ?.firstOrNull { !it.text.isNullOrBlank() }
+                ?.text
+                ?.toString()
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+            if (latestMessage != null) {
+                return latestMessage
+            }
         }
         if (!allowRemoteViewFallback) {
             return "Live update in progress"
@@ -5195,6 +5410,7 @@ object LiveUpdateNotifier {
                 otpAnimationGenerations.remove(mirrorKey)
             }
         }
+        MirrorActionHelper.clearActionsForNotification(notificationId)
         manager.cancel(notificationId)
         lastAppContext?.let { WearBridge.cancelLiveUpdate(it, notificationId) }
     }

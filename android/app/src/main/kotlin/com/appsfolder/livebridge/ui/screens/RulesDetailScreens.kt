@@ -43,7 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import com.appsfolder.livebridge.liveupdate.AppAccentColorPolicy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -1454,13 +1457,28 @@ fun RulesPerAppBehaviorScreen(
                 items = visibleApps,
                 key = { _, app -> "per-app-${app.packageName}" }
             ) { _, app, isLast ->
-                val hasCustom = app.packageName.lowercase() in overridesMap
+                val override = overridesMap[app.packageName.lowercase()]
+                val hasCustom = override != null
+                val customColorArgb = override
+                    ?.takeIf { it.accentColorMode == PresentationOverrideUi.AccentColorMode.CUSTOM }
+                    ?.accentColorArgb
                 OneUiListRow(
                     title = app.label,
                     value = if (hasCustom) s.customOverrideBadge else null,
                     leadingSlot = {
                         OneUiAppAvatar(app = app, fallbackLabel = app.label, size = 36.dp)
                     },
+                    trailing = if (customColorArgb != null) {
+                        {
+                            Box(
+                                Modifier
+                                    .size(18.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(customColorArgb))
+                                    .border(1.dp, c.divider, CircleShape)
+                            )
+                        }
+                    } else null,
                     showDivider = !isLast,
                     onClick = { editingApp = app }
                 )
@@ -1579,7 +1597,7 @@ private fun AppPresentationEditorSheet(
 
     OneUiBottomSheet(onDismiss = onDismiss) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val sheetMax = (maxHeight * 0.6f).coerceAtLeast(280.dp)
+            val sheetMax = (maxHeight * 0.78f).coerceAtLeast(320.dp)
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -1622,6 +1640,17 @@ private fun AppPresentationEditorSheet(
                 Spacer(Modifier.height(14.dp))
                 OneUiCardGroup(containerColor = c.background) {
                     OneUiListRow(
+                        title = strings.interactiveActionsTitle,
+                        summary = strings.interactiveActionsDescription,
+                        trailing = {
+                            OneUiSwitch(
+                                checked = current.interactiveActions,
+                                onCheckedChange = { update(current.copy(interactiveActions = it)) }
+                            )
+                        },
+                        onClick = { update(current.copy(interactiveActions = !current.interactiveActions)) }
+                    )
+                    OneUiListRow(
                         title = strings.removeOriginalMessageTitle + strings.experimentalSuffix,
                         showDivider = false,
                         trailing = {
@@ -1633,6 +1662,15 @@ private fun AppPresentationEditorSheet(
                         onClick = { update(current.copy(removeOriginalMessage = !current.removeOriginalMessage)) }
                     )
                 }
+
+                OneUiSectionLabel(strings.pillColorTitle)
+                PerAppColorPickerSection(
+                    app = app,
+                    title = title,
+                    current = current,
+                    strings = strings,
+                    onUpdate = ::update
+                )
 
                 OneUiSectionLabel(strings.titleSourceTitle)
                 OneUiCardGroup(containerColor = c.background) {
@@ -1720,6 +1758,394 @@ private fun AppPresentationEditorSheet(
                         onClick = {
                             update(current.copy(soundMode = PresentationOverrideUi.SoundMode.SILENT, soundUri = null))
                         }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PerAppColorPickerSection(
+    app: InstalledAppInfo?,
+    title: String,
+    current: PresentationOverrideUi,
+    strings: AppStrings,
+    onUpdate: (PresentationOverrideUi) -> Unit
+) {
+    val c = OneUi.colors
+    val activeCustomArgb = current.accentColorArgb ?: AppAccentColorPolicy.DEFAULT_ACCENT_COLOR_ARGB
+    val previewArgb = when (current.accentColorMode) {
+        PresentationOverrideUi.AccentColorMode.CUSTOM -> activeCustomArgb
+        PresentationOverrideUi.AccentColorMode.AUTO -> AppAccentColorPolicy.DEFAULT_ACCENT_COLOR_ARGB
+        PresentationOverrideUi.AccentColorMode.DEFAULT -> AppAccentColorPolicy.DEFAULT_ACCENT_COLOR_ARGB
+    }
+    val previewOnPillColor = if (AppAccentColorPolicy.isLightColor(previewArgb)) {
+        Color(0xFF010102) // ONEUI-OK: contrast ink on bright custom pill
+    } else {
+        Color(0xFFFCFCFF) // ONEUI-OK: contrast ink on dark/saturated custom pill
+    }
+
+    val pickerKey = app?.packageName ?: "__default__"
+    var hue by remember(pickerKey) {
+        val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(activeCustomArgb, it) }
+        mutableFloatStateOf(hsv[0])
+    }
+    var sat by remember(pickerKey) {
+        val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(activeCustomArgb, it) }
+        mutableFloatStateOf(hsv[1])
+    }
+    var value by remember(pickerKey) {
+        val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(activeCustomArgb, it) }
+        mutableFloatStateOf(hsv[2])
+    }
+    var hexDraft by remember(pickerKey) {
+        mutableStateOf(AppAccentColorPolicy.formatHexRgb(activeCustomArgb))
+    }
+
+    fun syncSlidersFromArgb(argb: Int) {
+        val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(argb, it) }
+        hue = hsv[0]
+        sat = hsv[1]
+        value = hsv[2]
+        hexDraft = AppAccentColorPolicy.formatHexRgb(argb)
+    }
+
+    fun applyHsv(h: Float, s: Float, v: Float) {
+        hue = h
+        sat = s
+        value = v
+        val argb = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)) or 0xFF000000.toInt()
+        hexDraft = AppAccentColorPolicy.formatHexRgb(argb)
+        onUpdate(
+            current.copy(
+                accentColorMode = PresentationOverrideUi.AccentColorMode.CUSTOM,
+                accentColorArgb = argb
+            )
+        )
+    }
+
+    OneUiCardGroup(containerColor = c.background) {
+        // Live Now Bar pill preview
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = strings.colorPreviewLabel,
+                style = OneUi.type.listSecondary,
+                color = c.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color(previewArgb))
+                    .padding(start = 6.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (app != null) {
+                    OneUiAppAvatar(app = app, fallbackLabel = app.label, size = 22.dp)
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(CircleShape)
+                            .background(previewOnPillColor.copy(alpha = 0.22f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_stat_liveupdate),
+                            contentDescription = null,
+                            tint = previewOnPillColor,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = if (current.accentColorMode == PresentationOverrideUi.AccentColorMode.AUTO) {
+                        "${title.take(14)} · Auto"
+                    } else {
+                        title.take(16)
+                    },
+                    style = OneUi.type.chip,
+                    color = previewOnPillColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .height(0.75.dp)
+                .background(c.divider)
+        )
+
+        OneUiListRow(
+            title = strings.colorDefaultOption,
+            leadingSlot = {
+                Box(
+                    Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(Color(AppAccentColorPolicy.DEFAULT_ACCENT_COLOR_ARGB))
+                )
+            },
+            trailing = {
+                OneUiRadioIndicator(current.accentColorMode == PresentationOverrideUi.AccentColorMode.DEFAULT)
+            },
+            onClick = {
+                onUpdate(
+                    current.copy(
+                        accentColorMode = PresentationOverrideUi.AccentColorMode.DEFAULT,
+                        accentColorArgb = null
+                    )
+                )
+            }
+        )
+
+        OneUiListRow(
+            title = strings.colorAutoOption,
+            summary = strings.colorAutoDescription,
+            leadingSlot = {
+                Box(
+                    Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.sweepGradient(
+                                listOf(
+                                    Color(0xFF387AFF), // ONEUI-OK: rainbow auto indicator
+                                    Color(0xFF25B871), // ONEUI-OK: rainbow auto indicator
+                                    Color(0xFFF59E1B), // ONEUI-OK: rainbow auto indicator
+                                    Color(0xFFE8453C), // ONEUI-OK: rainbow auto indicator
+                                    Color(0xFF8B5CF6), // ONEUI-OK: rainbow auto indicator
+                                    Color(0xFF387AFF)  // ONEUI-OK: rainbow auto indicator
+                                )
+                            )
+                        )
+                )
+            },
+            trailing = {
+                OneUiRadioIndicator(current.accentColorMode == PresentationOverrideUi.AccentColorMode.AUTO)
+            },
+            onClick = {
+                onUpdate(
+                    current.copy(
+                        accentColorMode = PresentationOverrideUi.AccentColorMode.AUTO,
+                        accentColorArgb = null
+                    )
+                )
+            }
+        )
+
+        val isCustomSelected = current.accentColorMode == PresentationOverrideUi.AccentColorMode.CUSTOM
+        OneUiListRow(
+            title = strings.colorCustomOption,
+            value = if (isCustomSelected) AppAccentColorPolicy.formatHexRgb(activeCustomArgb) else null,
+            leadingSlot = {
+                Box(
+                    Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(Color(activeCustomArgb))
+                        .border(1.dp, c.divider, CircleShape)
+                )
+            },
+            showDivider = isCustomSelected,
+            trailing = { OneUiRadioIndicator(isCustomSelected) },
+            onClick = {
+                onUpdate(
+                    current.copy(
+                        accentColorMode = PresentationOverrideUi.AccentColorMode.CUSTOM,
+                        accentColorArgb = activeCustomArgb
+                    )
+                )
+            }
+        )
+
+        if (isCustomSelected) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
+            ) {
+                // Curated One UI swatch grid
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    val columns = if (maxWidth >= 340.dp) 8 else 4
+                    val rows = AppAccentColorPolicy.PRESET_COLORS.chunked(columns)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rows.forEach { rowPresets ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                rowPresets.forEach { preset ->
+                                    val selected = (activeCustomArgb and 0x00FFFFFF) == (preset.argb and 0x00FFFFFF)
+                                    val checkTint = if (AppAccentColorPolicy.isLightColor(preset.argb)) {
+                                        Color(0xFF010102) // ONEUI-OK: contrast checkmark
+                                    } else {
+                                        Color(0xFFFCFCFF) // ONEUI-OK: contrast checkmark
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(preset.argb))
+                                            .then(
+                                                if (selected) {
+                                                    Modifier.border(2.dp, c.onSurface, CircleShape)
+                                                } else {
+                                                    Modifier.border(1.dp, c.divider, CircleShape)
+                                                }
+                                            )
+                                            .recoilClickable(RecoilKind.Button, CircleShape, hapticOnTap = true) {
+                                                syncSlidersFromArgb(preset.argb)
+                                                onUpdate(
+                                                    current.copy(
+                                                        accentColorMode = PresentationOverrideUi.AccentColorMode.CUSTOM,
+                                                        accentColorArgb = preset.argb
+                                                    )
+                                                )
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (selected) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.oui_custom_check),
+                                                contentDescription = preset.name,
+                                                tint = checkTint,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                // Hue rainbow bar + slider
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(strings.colorHueLabel, style = OneUi.type.listSecondary, color = c.onSurfaceVariant)
+                    Text("${hue.roundToInt()}°", style = OneUi.type.caption, color = c.onSurfaceVariant)
+                }
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFFFF0000), // ONEUI-OK: hue spectrum stop
+                                    Color(0xFFFFFF00), // ONEUI-OK: hue spectrum stop
+                                    Color(0xFF00FF00), // ONEUI-OK: hue spectrum stop
+                                    Color(0xFF00FFFF), // ONEUI-OK: hue spectrum stop
+                                    Color(0xFF0000FF), // ONEUI-OK: hue spectrum stop
+                                    Color(0xFFFF00FF), // ONEUI-OK: hue spectrum stop
+                                    Color(0xFFFF0000)  // ONEUI-OK: hue spectrum stop
+                                )
+                            )
+                        )
+                )
+                OneUiSlider(
+                    value = hue,
+                    valueRange = 0f..360f,
+                    onValueChange = { applyHsv(it, sat, value) }
+                )
+
+                // Saturation slider
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(strings.colorSaturationLabel, style = OneUi.type.listSecondary, color = c.onSurfaceVariant)
+                    Text("${(sat * 100f).roundToInt()}%", style = OneUi.type.caption, color = c.onSurfaceVariant)
+                }
+                OneUiSlider(
+                    value = sat,
+                    valueRange = 0f..1f,
+                    onValueChange = { applyHsv(hue, it, value) }
+                )
+
+                // Brightness slider
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(strings.colorBrightnessLabel, style = OneUi.type.listSecondary, color = c.onSurfaceVariant)
+                    Text("${(value * 100f).roundToInt()}%", style = OneUi.type.caption, color = c.onSurfaceVariant)
+                }
+                OneUiSlider(
+                    value = value,
+                    valueRange = 0.12f..1f,
+                    onValueChange = { applyHsv(hue, sat, it) }
+                )
+
+                Spacer(Modifier.height(6.dp))
+
+                // Exact hex input
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(OneUiShapes.TileSmall)
+                        .background(c.surface)
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = strings.colorHexLabel,
+                        style = OneUi.type.listSecondary,
+                        color = c.onSurfaceVariant
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    BasicTextField(
+                        value = hexDraft,
+                        onValueChange = { raw ->
+                            val filtered = raw.uppercase(Locale.US).filter { ch ->
+                                ch == '#' || ch in '0'..'9' || ch in 'A'..'F'
+                            }.take(7)
+                            hexDraft = filtered
+                            AppAccentColorPolicy.parseHexColor(filtered)?.let { parsed ->
+                                val hsv = FloatArray(3).also { android.graphics.Color.colorToHSV(parsed, it) }
+                                hue = hsv[0]
+                                sat = hsv[1]
+                                value = hsv[2]
+                                onUpdate(
+                                    current.copy(
+                                        accentColorMode = PresentationOverrideUi.AccentColorMode.CUSTOM,
+                                        accentColorArgb = parsed
+                                    )
+                                )
+                            }
+                        },
+                        singleLine = true,
+                        textStyle = OneUi.type.listPrimary.copy(color = c.onSurface),
+                        cursorBrush = SolidColor(c.accent),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        Modifier
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(Color(activeCustomArgb))
+                            .border(1.dp, c.divider, CircleShape)
                     )
                 }
             }
