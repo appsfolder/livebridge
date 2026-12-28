@@ -569,12 +569,9 @@ private object AppIconCache {
             get(packageName)?.let { return@withContext it }
             runCatching {
                 val drawable = context.packageManager.getApplicationIcon(packageName)
-                val sizePx = 96
-                val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-                val canvas = AndroidCanvas(bitmap)
-                drawable.setBounds(0, 0, sizePx, sizePx)
-                drawable.draw(canvas)
-                bitmap.asImageBitmap()
+                com.appsfolder.livebridge.liveupdate.AppIconCropPolicy
+                    .renderFullSizeIcon(drawable, targetSize = 96)
+                    .asImageBitmap()
             }.getOrNull()?.also { decoded ->
                 synchronized(cache) {
                     cache.put(packageName, decoded)

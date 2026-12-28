@@ -2269,8 +2269,8 @@ object LiveUpdateNotifier {
             // Weather sun, Wireless debugging gear, Play Store icon) as smallIcon + cardIcon +
             // nowbarIcon places that exact icon on the LEFT, while chipIcon preserves the crisp
             // monochrome icon in the status bar pill.
-            val leftBitmap = if (preferMediaControls) {
-                resolveAppLargeIconBitmap(context, sbn.packageName)
+            val leftBitmap = if (preferMediaControls || appPresentationOverride.iconSource == NotificationIconSource.APP) {
+                resolveAppLargeIconBitmap(context, sbn.packageName) ?: preferredLargeIcon
             } else {
                 preferredLargeIcon
             }
@@ -2281,6 +2281,11 @@ object LiveUpdateNotifier {
                 largeIconOverride
             } else if (shouldTryNavigationArrowIcon && leftBitmap !== navigationDrawable?.bitmap) {
                 navigationDrawable?.bitmap
+            } else if (appPresentationOverride.iconSource == NotificationIconSource.APP &&
+                sourceLargeIcon != null &&
+                leftBitmap !== sourceLargeIcon
+            ) {
+                sourceLargeIcon
             } else {
                 null
             }

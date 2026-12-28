@@ -31,17 +31,7 @@ internal object AppMetadataCache {
         bitmaps.get(key)?.let { return it }
         return runCatching {
             val drawable = context.packageManager.getApplicationIcon(packageName)
-            val bitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) {
-                drawable.bitmap
-            } else {
-                val width = drawable.intrinsicWidth.coerceIn(1, 512)
-                val height = drawable.intrinsicHeight.coerceIn(1, 512)
-                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
-                    val canvas = Canvas(it)
-                    drawable.setBounds(0, 0, width, height)
-                    drawable.draw(canvas)
-                }
-            }
+            val bitmap = AppIconCropPolicy.renderFullSizeIcon(drawable, targetSize = 192)
             bitmaps.put(key, bitmap)
             bitmap
         }.getOrNull()
