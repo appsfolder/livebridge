@@ -164,6 +164,9 @@ object LiveUpdateNotifier {
     private val callMirrorStates = mutableMapOf<String, CallMirrorState>()
     private val mirrorKeysByNotificationId = mutableMapOf<Int, String>()
     private val userDismissedMirrorKeys = mutableSetOf<String>()
+    private val persistedDismissedMirrors = mutableMapOf<String, PersistedDismissedMirror>()
+    private var dismissedStateLoaded = false
+    private val suppressAlertForCurrentMirror = ThreadLocal<Boolean>()
     private val sourceContentRevisions = NotificationRevisionPolicy()
     private val programmaticMirrorCancelDeadlines = mutableMapOf<Int, Long>()
     private var callMirrorGenerationCounter = 0L
@@ -429,9 +432,11 @@ object LiveUpdateNotifier {
             callMirrorStates.clear()
             mirrorKeysByNotificationId.clear()
             userDismissedMirrorKeys.clear()
+            persistedDismissedMirrors.clear()
             sourceContentRevisions.clear()
             programmaticMirrorCancelDeadlines.clear()
         }
+        lastAppContext?.let(DismissedMirrorStore::clear)
         MirrorActionHelper.clearAll()
     }
 
@@ -460,9 +465,23 @@ object LiveUpdateNotifier {
         return notificationIds.size
     }
 
-    fun maybeMirror(context: Context, prefs: ConverterPrefs, sbn: StatusBarNotification): MirrorResult {
+    fun maybeMirror(
+        context: Context,
+        prefs: ConverterPrefs,
+        sbn: StatusBarNotification,
+        suppressAlert: Boolean = false
+    ): MirrorResult {
         ensureChannel(context)
+        ensureDismissedStateLoaded(context)
+        suppressAlertForCurrentMirror.set(suppressAlert)
+        return try {
+            maybeMirrorInternal(context, prefs, sbn)
+        } finally {
+            suppressAlertForCurrentMirror.set(false)
+        }
+    }
 
+    private fun maybeMirrorInternal(context: Context, prefs: ConverterPrefs, sbn: StatusBarNotification): MirrorResult {
         val manager = NotificationManagerCompat.from(context)
         if (!prefs.getConverterEnabled()) {
             val staleAggregateIds = synchronized(stateLock) {
@@ -482,14 +501,22 @@ object LiveUpdateNotifier {
             cancelMirrorsForIgnoredSource(manager, sbn)
             return notMirroredResult()
         }
-        synchronized(stateLock) {
+        val persistAfterRevive = synchronized(stateLock) {
             val revivedKeys = sourceContentRevisions.observe(sbn.key, sourceText)
             if (revivedKeys.isNotEmpty()) {
                 userDismissedMirrorKeys.removeAll(revivedKeys)
                 sbnToAggregateKey[sbn.key]?.let(userDismissedMirrorKeys::remove)
                 sbnToOtpAggregateKey[sbn.key]?.let(userDismissedMirrorKeys::remove)
+                if (persistedDismissedMirrors.remove(sbn.key) != null) {
+                    persistedDismissedMirrors.toMap()
+                } else {
+                    null
+                }
+            } else {
+                null
             }
         }
+        persistAfterRevive?.let { DismissedMirrorStore.save(context, it) }
         if (prefs.getSyncDndEnabled() && isDoNotDisturbActive(context)) {
             val staleAggregateIds = synchronized(stateLock) {
                 clearAggregateTrackingForSbnKeyLocked(sbn.key)
@@ -1521,14 +1548,74 @@ object LiveUpdateNotifier {
         }
     }
 
-    internal fun reviveSourceKeyOnFreshPost(sourceKey: String) {
-        if (sourceKey.isBlank()) return
+    internal fun hasActiveMirrorForSourceKey(sourceKey: String): Boolean {
+        if (sourceKey.isBlank()) return false
+        return synchronized(stateLock) {
+            val publishedKeys = mirrorKeysByNotificationId.values
+            sourceKey in publishedKeys ||
+                sbnToAggregateKey[sourceKey]?.let { it in publishedKeys } == true ||
+                sbnToOtpAggregateKey[sourceKey]?.let { it in publishedKeys } == true
+        }
+    }
+
+    internal fun isUserDismissed(context: Context, sourceKey: String): Boolean {
+        if (sourceKey.isBlank()) return false
+        ensureDismissedStateLoaded(context)
+        return synchronized(stateLock) {
+            isUserDismissedMirrorLocked(sourceKey) ||
+                sbnToAggregateKey[sourceKey]?.let(::isUserDismissedMirrorLocked) == true ||
+                sbnToOtpAggregateKey[sourceKey]?.let(::isUserDismissedMirrorLocked) == true
+        }
+    }
+
+    private fun ensureDismissedStateLoaded(context: Context) {
+        if (dismissedStateLoaded) return
+        val appCtx = context.applicationContext
+        lastAppContext = appCtx
+        val loaded = DismissedMirrorStore.load(appCtx)
         synchronized(stateLock) {
+            if (dismissedStateLoaded) return
+            dismissedStateLoaded = true
+            persistedDismissedMirrors.clear()
+            persistedDismissedMirrors.putAll(loaded)
+            for ((sourceKey, entry) in loaded) {
+                userDismissedMirrorKeys.add(sourceKey)
+                userDismissedMirrorKeys.addAll(entry.mirrorKeys)
+                sourceContentRevisions.restoreDismissed(
+                    key = sourceKey,
+                    contentHashHex = entry.contentHashHex,
+                    mirrorKeys = entry.mirrorKeys + sourceKey
+                )
+            }
+        }
+    }
+
+    private fun recordPersistedDismissalLocked(sourceKey: String, mirrorKeys: Set<String>) {
+        if (sourceKey.isBlank()) return
+        val allMirrorKeys = mirrorKeys + sourceKey
+        persistedDismissedMirrors[sourceKey] = PersistedDismissedMirror(
+            sourceKey = sourceKey,
+            contentHashHex = sourceContentRevisions.fingerprintHex(sourceKey),
+            mirrorKeys = allMirrorKeys,
+            dismissedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    internal fun reviveSourceKeyOnFreshPost(context: Context, sourceKey: String) {
+        if (sourceKey.isBlank()) return
+        ensureDismissedStateLoaded(context)
+        val snapshotToPersist = synchronized(stateLock) {
             userDismissedMirrorKeys.remove(sourceKey)
             userDismissedMirrorKeys.removeAll(sourceContentRevisions.remove(sourceKey))
             sbnToAggregateKey[sourceKey]?.let(userDismissedMirrorKeys::remove)
             sbnToOtpAggregateKey[sourceKey]?.let(userDismissedMirrorKeys::remove)
+            if (persistedDismissedMirrors.remove(sourceKey) != null) {
+                persistedDismissedMirrors.toMap()
+            } else {
+                null
+            }
         }
+        snapshotToPersist?.let { DismissedMirrorStore.save(context, it) }
     }
 
     fun cancelMirrored(context: Context, sbn: StatusBarNotification) =
@@ -1537,14 +1624,19 @@ object LiveUpdateNotifier {
     internal fun cancelMirroredSourceKey(context: Context, sourceKey: String) {
         try {
             val manager = NotificationManagerCompat.from(context)
+            var snapshotToPersist: Map<String, PersistedDismissedMirror>? = null
             val staleAggregateIds = synchronized(stateLock) {
                 val directMirrorId = mirrorIdForKey(sourceKey)
                 userDismissedMirrorKeys.remove(sourceKey)
                 userDismissedMirrorKeys.removeAll(sourceContentRevisions.remove(sourceKey))
+                if (persistedDismissedMirrors.remove(sourceKey) != null) {
+                    snapshotToPersist = persistedDismissedMirrors.toMap()
+                }
                 callMirrorStates.remove(sourceKey)
                 mirrorKeysByNotificationId.remove(directMirrorId)
                 clearAggregateTrackingForSbnKeyLocked(sourceKey)
             }
+            snapshotToPersist?.let { DismissedMirrorStore.save(context, it) }
             staleAggregateIds.forEach { cancelMirroredNotification(manager, it) }
             cancelMirroredNotification(manager, mirrorIdForKey(sourceKey))
         } catch (error: Throwable) {
@@ -1577,6 +1669,7 @@ object LiveUpdateNotifier {
             return
         }
 
+        var snapshotToPersist: Map<String, PersistedDismissedMirror>? = null
         val dismissedSourceKeys = synchronized(stateLock) {
             val now = SystemClock.elapsedRealtime()
             pruneProgrammaticMirrorCancelsLocked(now)
@@ -1589,18 +1682,24 @@ object LiveUpdateNotifier {
             val sourceKeys = aggregateStates[mirrorKey]?.activeSbnKeys?.toSet()
                 ?: otpAggregateStates[mirrorKey]?.activeSbnKeys?.toSet()
                 ?: setOf(mirrorKey)
-            sourceKeys.forEach { sourceContentRevisions.dismissed(it, setOf(mirrorKey)) }
+            sourceKeys.forEach {
+                sourceContentRevisions.dismissed(it, setOf(mirrorKey))
+                recordPersistedDismissalLocked(it, setOf(mirrorKey))
+            }
+            snapshotToPersist = persistedDismissedMirrors.toMap()
             callMirrorStates.remove(mirrorKey)
             smartAnimationGenerations.remove(mirrorKey)
             smartAnimationStates.remove(mirrorKey)
             otpAnimationGenerations.remove(mirrorKey)
             sourceKeys
         }
+        snapshotToPersist?.let { DismissedMirrorStore.save(context, it) }
         MirrorActionHelper.clearActionsForNotification(sbn.id)
         dismissedSourceKeys.forEach(LiveUpdateNotificationListenerService::stopFastPollForSnoozedSource)
     }
 
     fun dismissFromWatch(context: Context, notificationId: Int) {
+        var snapshotToPersist: Map<String, PersistedDismissedMirror>? = null
         val dismissedSourceKeys = synchronized(stateLock) {
             val mirrorKey = mirrorKeysByNotificationId.remove(notificationId)
             val sourceKeys = if (mirrorKey != null) {
@@ -1608,7 +1707,11 @@ object LiveUpdateNotifier {
                 val keys = aggregateStates[mirrorKey]?.activeSbnKeys?.toSet()
                     ?: otpAggregateStates[mirrorKey]?.activeSbnKeys?.toSet()
                     ?: setOf(mirrorKey)
-                keys.forEach { sourceContentRevisions.dismissed(it, setOf(mirrorKey)) }
+                keys.forEach {
+                    sourceContentRevisions.dismissed(it, setOf(mirrorKey))
+                    recordPersistedDismissalLocked(it, setOf(mirrorKey))
+                }
+                snapshotToPersist = persistedDismissedMirrors.toMap()
                 callMirrorStates.remove(mirrorKey)
                 smartAnimationGenerations.remove(mirrorKey)
                 smartAnimationStates.remove(mirrorKey)
@@ -1621,6 +1724,7 @@ object LiveUpdateNotifier {
                 SystemClock.elapsedRealtime() + PROGRAMMATIC_MIRROR_CANCEL_GRACE_MS
             sourceKeys
         }
+        snapshotToPersist?.let { DismissedMirrorStore.save(context, it) }
         MirrorActionHelper.clearActionsForNotification(notificationId)
         NotificationManagerCompat.from(context).cancel(notificationId)
         WearBridge.cancelLiveUpdate(context, notificationId)
@@ -1634,6 +1738,7 @@ object LiveUpdateNotifier {
         notificationId: Int
     ) {
         val manager = NotificationManagerCompat.from(context)
+        var snapshotToPersist: Map<String, PersistedDismissedMirror>? = null
         val notificationIds = synchronized(stateLock) {
             val trackedMirrorKey = mirrorKeysByNotificationId.remove(notificationId)
             val aggregateKeys = listOfNotNull(
@@ -1657,6 +1762,8 @@ object LiveUpdateNotifier {
             userDismissedMirrorKeys.addAll(allKeys)
             if (sourceKey.isNotBlank()) {
                 sourceContentRevisions.dismissed(sourceKey, allKeys)
+                recordPersistedDismissalLocked(sourceKey, allKeys)
+                snapshotToPersist = persistedDismissedMirrors.toMap()
             }
             for (key in allKeys) {
                 smartAnimationGenerations.remove(key)
@@ -1666,6 +1773,7 @@ object LiveUpdateNotifier {
             }
             ids
         }
+        snapshotToPersist?.let { DismissedMirrorStore.save(context, it) }
         notificationIds.forEach { id ->
             cancelMirroredNotification(manager, id)
         }
@@ -1673,6 +1781,7 @@ object LiveUpdateNotifier {
 
     fun handleMirroredContentTap(context: Context, sourceKey: String) {
         val manager = NotificationManagerCompat.from(context)
+        var snapshotToPersist: Map<String, PersistedDismissedMirror>? = null
         val notificationIds = synchronized(stateLock) {
             val aggregateKeys = listOfNotNull(
                 sbnToAggregateKey[sourceKey],
@@ -1686,6 +1795,8 @@ object LiveUpdateNotifier {
             userDismissedMirrorKeys.add(sourceKey)
             userDismissedMirrorKeys.addAll(aggregateKeys)
             sourceContentRevisions.dismissed(sourceKey, aggregateKeys + sourceKey)
+            recordPersistedDismissalLocked(sourceKey, aggregateKeys + sourceKey)
+            snapshotToPersist = persistedDismissedMirrors.toMap()
             for (key in aggregateKeys + sourceKey) {
                 smartAnimationGenerations.remove(key)
                 smartAnimationStates.remove(key)
@@ -1694,6 +1805,7 @@ object LiveUpdateNotifier {
             }
             ids
         }
+        snapshotToPersist?.let { DismissedMirrorStore.save(context, it) }
         notificationIds.forEach { notificationId ->
             cancelMirroredNotification(manager, notificationId)
         }
@@ -2113,16 +2225,24 @@ object LiveUpdateNotifier {
         val perAppNotificationSound =
             runtimePrefs.getPerAppNotificationSoundEnabled()
         val convertedNotificationVibration = runtimePrefs.getConvertedNotificationVibrationEnabled()
-        val effectiveChannel = resolveEffectiveMirrorChannel(
-            context = context,
-            sbn = sbn,
-            appName = appName,
-            mirrorChannel = mirrorChannel,
-            appPresentationOverride = appPresentationOverride,
-            perAppSoundEnabled = perAppNotificationSound,
-            globalSoundEnabled = convertedNotificationSound,
-            globalVibrationEnabled = convertedNotificationVibration
-        )
+        val effectiveChannel = if (suppressAlertForCurrentMirror.get() == true) {
+            ResolvedMirrorChannel(
+                channelId = mirrorChannel.id(audible = false, vibrating = false),
+                audible = false,
+                vibrating = false
+            )
+        } else {
+            resolveEffectiveMirrorChannel(
+                context = context,
+                sbn = sbn,
+                appName = appName,
+                mirrorChannel = mirrorChannel,
+                appPresentationOverride = appPresentationOverride,
+                perAppSoundEnabled = perAppNotificationSound,
+                globalSoundEnabled = convertedNotificationSound,
+                globalVibrationEnabled = convertedNotificationVibration
+            )
+        }
         val visibility = when {
             preferMediaControls &&
                     !runtimePrefs.getSmartMediaPlaybackShowOnLockScreen() ->
