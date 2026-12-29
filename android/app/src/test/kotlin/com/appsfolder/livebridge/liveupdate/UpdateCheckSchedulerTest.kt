@@ -53,4 +53,55 @@ class UpdateCheckSchedulerTest {
             )
         )
     }
+
+    @Test
+    fun cachedApkDeletedWhenAlreadyInstalledOrOlder() {
+        assertTrue(
+            UpdateCheckScheduler.shouldDeleteCachedUpdateApk(
+                archiveVersionCode = 2105L,
+                installedVersionCode = 2105L,
+                fileAgeMs = 60_000L
+            )
+        )
+        assertTrue(
+            UpdateCheckScheduler.shouldDeleteCachedUpdateApk(
+                archiveVersionCode = 2104L,
+                installedVersionCode = 2105L,
+                fileAgeMs = 60_000L
+            )
+        )
+    }
+
+    @Test
+    fun cachedApkDeletedWhenCorruptOrUnreadable() {
+        assertTrue(
+            UpdateCheckScheduler.shouldDeleteCachedUpdateApk(
+                archiveVersionCode = null,
+                installedVersionCode = 2105L,
+                fileAgeMs = 1_000L
+            )
+        )
+    }
+
+    @Test
+    fun cachedApkDeletedWhenStaleEvenIfNewer() {
+        assertTrue(
+            UpdateCheckScheduler.shouldDeleteCachedUpdateApk(
+                archiveVersionCode = 2106L,
+                installedVersionCode = 2105L,
+                fileAgeMs = UpdateCheckScheduler.CACHED_UPDATE_APK_MAX_AGE_MS
+            )
+        )
+    }
+
+    @Test
+    fun cachedApkKeptWhenFreshAndNewerThanInstalled() {
+        assertFalse(
+            UpdateCheckScheduler.shouldDeleteCachedUpdateApk(
+                archiveVersionCode = 2106L,
+                installedVersionCode = 2105L,
+                fileAgeMs = 5L * 60L * 1000L
+            )
+        )
+    }
 }

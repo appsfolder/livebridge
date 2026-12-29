@@ -159,6 +159,9 @@ class LiveBridgeViewModel(application: Application) : AndroidViewModel(applicati
 
     init {
         repo.initializeServicesOnLaunch()
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.cleanupStaleUpdateApks()
+        }
         refreshAllState()
         maybeCheckForUpdatesAutomatically()
     }

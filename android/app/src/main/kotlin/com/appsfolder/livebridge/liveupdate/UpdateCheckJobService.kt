@@ -26,6 +26,9 @@ object UpdateCheckScheduler {
     const val BACKGROUND_INTERVAL_MS = 12L * 60L * 60L * 1000L
     const val BACKGROUND_FLEX_MS = 2L * 60L * 60L * 1000L
 
+    /** Maximum age for a downloaded update APK left in cacheDir/updates (24 hours). */
+    const val CACHED_UPDATE_APK_MAX_AGE_MS = 24L * 60L * 60L * 1000L
+
     fun shouldRunForegroundCheck(
         enabled: Boolean,
         lastCheckAtMs: Long,
@@ -35,6 +38,22 @@ object UpdateCheckScheduler {
         if (lastCheckAtMs <= 0L) return true
         val elapsed = nowMs - lastCheckAtMs
         return elapsed < 0L || elapsed >= AUTO_CHECK_FOREGROUND_INTERVAL_MS
+    }
+
+    /**
+     * Returns true when a cached update APK can safely be deleted:
+     * - [archiveVersionCode] is null (corrupt/unreadable APK or mismatched package),
+     * - the APK version is already installed or older than [installedVersionCode], or
+     * - the cached APK is at least [CACHED_UPDATE_APK_MAX_AGE_MS] old.
+     */
+    fun shouldDeleteCachedUpdateApk(
+        archiveVersionCode: Long?,
+        installedVersionCode: Long,
+        fileAgeMs: Long
+    ): Boolean {
+        if (archiveVersionCode == null) return true
+        if (archiveVersionCode <= installedVersionCode) return true
+        return fileAgeMs >= CACHED_UPDATE_APK_MAX_AGE_MS
     }
 
     fun sync(context: Context, enabled: Boolean) {
@@ -73,6 +92,7 @@ class UpdateCheckJobService : JobService() {
         activeJob?.cancel()
         activeJob = serviceScope.launch {
             try {
+                repo.cleanupStaleUpdateApks()
                 repo.checkAndCacheLatestRelease()
             } catch (error: Throwable) {
                 Log.w(TAG, "Background update check failed", error)

@@ -675,6 +675,7 @@ class LiveBridgeRepository(private val appContext: Context) {
         onProgress: (ApkDownloadProgress) -> Unit
     ): File? = withContext(Dispatchers.IO) {
         if (downloadUrl.isBlank()) return@withContext null
+        isDownloadingUpdateApk = true
         try {
             var currentUrl = downloadUrl
             var conn: HttpURLConnection? = null
@@ -760,6 +761,63 @@ class LiveBridgeRepository(private val appContext: Context) {
         } catch (error: Throwable) {
             Log.e(TAG, "Failed to download release APK", error)
             null
+        } finally {
+            isDownloadingUpdateApk = false
+        }
+    }
+
+    /**
+     * Removes leftover update APKs and partial downloads from `cacheDir/updates` once the
+     * downloaded version has already been installed (or is corrupt / abandoned for > 24h),
+     * preventing a ~21 MB APK from staying in app cache indefinitely.
+     */
+    fun cleanupStaleUpdateApks() {
+        if (isDownloadingUpdateApk) return
+        runCatching {
+            val updatesDir = File(appContext.cacheDir, "updates")
+            if (!updatesDir.exists() || !updatesDir.isDirectory) return
+            val files = updatesDir.listFiles() ?: return
+            if (files.isEmpty()) {
+                updatesDir.delete()
+                return
+            }
+            val pm = appContext.packageManager
+            val installedVersionCode = runCatching {
+                pm.getPackageInfo(appContext.packageName, 0).longVersionCode
+            }.getOrNull() ?: return
+            val nowMs = System.currentTimeMillis()
+            for (file in files) {
+                if (!file.isFile) continue
+                val name = file.name.lowercase(Locale.ROOT)
+                if (name.endsWith(".part")) {
+                    file.delete()
+                    continue
+                }
+                if (name.endsWith(".apk")) {
+                    val archiveInfo = runCatching {
+                        pm.getPackageArchiveInfo(file.absolutePath, 0)
+                    }.getOrNull()
+                    val archiveVersionCode = if (archiveInfo != null && archiveInfo.packageName == appContext.packageName) {
+                        archiveInfo.longVersionCode
+                    } else {
+                        null
+                    }
+                    val fileAgeMs = (nowMs - file.lastModified()).coerceAtLeast(0L)
+                    if (UpdateCheckScheduler.shouldDeleteCachedUpdateApk(
+                            archiveVersionCode = archiveVersionCode,
+                            installedVersionCode = installedVersionCode,
+                            fileAgeMs = fileAgeMs
+                        )
+                    ) {
+                        file.delete()
+                    }
+                }
+            }
+            if (updatesDir.listFiles().isNullOrEmpty()) {
+                updatesDir.delete()
+            }
+        }.onFailure { error ->
+            Log.w(TAG, "Failed to clean up cached update APKs", error)
         }
     }
 
@@ -1120,5 +1178,8 @@ class LiveBridgeRepository(private val appContext: Context) {
         private const val INSTALLED_APPS_CACHE_TTL_MS = 10 * 60 * 1000L
         private const val UPDATE_CHANNEL_ID = "livebridge_update_checks"
         private const val UPDATE_NOTIFICATION_ID = 32001
+
+        @Volatile
+        private var isDownloadingUpdateApk: Boolean = false
     }
 }
