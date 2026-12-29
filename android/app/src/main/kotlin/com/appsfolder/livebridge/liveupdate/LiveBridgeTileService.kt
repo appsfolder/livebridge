@@ -2,13 +2,16 @@ package com.appsfolder.livebridge.liveupdate
 
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.drawable.Icon
 import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import androidx.core.app.NotificationManagerCompat
+import com.appsfolder.livebridge.R
 import com.appsfolder.livebridge.liveupdate.networkspeed.NetworkSpeedController
+import com.appsfolder.livebridge.ui.oneui.AppIcons
 
 class LiveBridgeTileService : TileService() {
     private val prefs by lazy { ConverterPrefs(applicationContext) }
@@ -46,6 +49,10 @@ class LiveBridgeTileService : TileService() {
         val enabled = prefs.getConverterEnabled()
         tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = "LiveBridge"
+        tile.icon = Icon.createWithResource(
+            this,
+            AppIcons.resolve(R.drawable.ic_stat_liveupdate, prefs.getOneUiIconsEnabled())
+        )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = if (enabled) {
                 NativeAppStrings.text(this, "Enabled", "Включено", "Activado", "Aktiviert")

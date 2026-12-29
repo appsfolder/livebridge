@@ -32,13 +32,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.appsfolder.livebridge.R
 import com.appsfolder.livebridge.data.LiveBridgeUiState
 import com.appsfolder.livebridge.data.LiveBridgeViewModel
+import com.appsfolder.livebridge.liveupdate.DeviceProps
 import com.appsfolder.livebridge.ui.oneui.OneUi
 import com.appsfolder.livebridge.ui.oneui.OneUiCapsuleButton
 import com.appsfolder.livebridge.ui.oneui.OneUiCardGroup
@@ -48,6 +48,7 @@ import com.appsfolder.livebridge.ui.oneui.OneUiEasing
 import com.appsfolder.livebridge.ui.oneui.OneUiListRow
 import com.appsfolder.livebridge.ui.oneui.OneUiShapes
 import com.appsfolder.livebridge.ui.oneui.RecoilKind
+import com.appsfolder.livebridge.ui.oneui.appIcon
 import com.appsfolder.livebridge.ui.oneui.recoilClickable
 import kotlinx.coroutines.launch
 
@@ -272,7 +273,7 @@ private fun GuideHeroIcon(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            painter = painterResource(drawableRes),
+            painter = appIcon(drawableRes),
             contentDescription = null,
             tint = c.onSurface,
             modifier = Modifier.size(34.dp)
@@ -292,17 +293,17 @@ private fun GuideWelcomePage(state: LiveBridgeUiState) {
             OneUiListRow(
                 title = s.guideFeature1Title,
                 summary = s.guideFeature1Body,
-                leadingIcon = painterResource(R.drawable.oui_ic_summarize_notification)
+                leadingIcon = appIcon(R.drawable.oui_ic_summarize_notification)
             )
             OneUiListRow(
                 title = s.guideFeature2Title,
                 summary = s.guideFeature2Body,
-                leadingIcon = painterResource(R.drawable.oui_custom_check)
+                leadingIcon = appIcon(R.drawable.oui_custom_check)
             )
             OneUiListRow(
                 title = s.guideFeature3Title,
                 summary = s.guideFeature3Body,
-                leadingIcon = painterResource(R.drawable.oui_list_ic_wearable),
+                leadingIcon = appIcon(R.drawable.oui_list_ic_wearable),
                 showDivider = false
             )
         }
@@ -320,7 +321,7 @@ private fun GuidePermissionsSetupPage(
         title = s.guidePage2Title,
         subtitle = s.guidePage2Subtitle,
         heroSlot = {
-            GuideHeroIcon(drawableRes = R.drawable.oui_ic_category_security_privacy)
+            GuideHeroIcon(drawableRes = R.drawable.oui_tw_ic_ab_setting_mtrl)
         }
     ) {
         OneUiCardGroup {
@@ -366,63 +367,65 @@ private fun GuidePermissionsSetupPage(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        if (DeviceProps.isSamsung()) {
+            Spacer(Modifier.height(12.dp))
 
-        OneUiCardGroup {
-            Column(Modifier.padding(18.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = s.guideDevOptionsCardTitle,
-                        style = OneUi.type.listPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        color = c.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(OneUiShapes.Capsule)
-                            .background(c.accent.copy(alpha = 0.14f))
-                            .recoilClickable(RecoilKind.Button, OneUiShapes.Capsule, hapticOnTap = true) {
-                                viewModel.openDeveloperOptionsSettings()
-                            }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+            OneUiCardGroup {
+                Column(Modifier.padding(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = s.guideOpenAction,
-                            style = OneUi.type.chip,
-                            color = c.accent
+                            text = s.guideDevOptionsCardTitle,
+                            style = OneUi.type.listPrimary,
+                            fontWeight = FontWeight.SemiBold,
+                            color = c.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(Modifier.width(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(OneUiShapes.Capsule)
+                                .background(c.accent.copy(alpha = 0.14f))
+                                .recoilClickable(RecoilKind.Button, OneUiShapes.Capsule, hapticOnTap = true) {
+                                    viewModel.openDeveloperOptionsSettings()
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = s.guideOpenAction,
+                                style = OneUi.type.chip,
+                                color = c.accent
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = s.liveNotificationsGuideStep1Title,
+                        style = OneUi.type.listPrimary,
+                        color = c.onSurface
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = s.liveNotificationsGuideStep1Body,
+                        style = OneUi.type.listSecondary,
+                        color = c.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = s.liveNotificationsGuideStep2Title,
+                        style = OneUi.type.listPrimary,
+                        color = c.onSurface
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = s.liveNotificationsGuideStep2Body,
+                        style = OneUi.type.listSecondary,
+                        color = c.onSurfaceVariant
+                    )
                 }
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = s.liveNotificationsGuideStep1Title,
-                    style = OneUi.type.listPrimary,
-                    color = c.onSurface
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = s.liveNotificationsGuideStep1Body,
-                    style = OneUi.type.listSecondary,
-                    color = c.onSurfaceVariant
-                )
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = s.liveNotificationsGuideStep2Title,
-                    style = OneUi.type.listPrimary,
-                    color = c.onSurface
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = s.liveNotificationsGuideStep2Body,
-                    style = OneUi.type.listSecondary,
-                    color = c.onSurfaceVariant
-                )
             }
         }
     }
@@ -467,17 +470,17 @@ private fun GuideRulesAndAppsPage(state: LiveBridgeUiState) {
             OneUiListRow(
                 title = s.guideRuleSmartTitle,
                 summary = s.guideRuleSmartBody,
-                leadingIcon = painterResource(R.drawable.oui_custom_galaxy_ai)
+                leadingIcon = appIcon(R.drawable.oui_custom_galaxy_ai)
             )
             OneUiListRow(
                 title = s.guideRuleBypassTitle,
                 summary = s.guideRuleBypassBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_summarize_notification)
+                leadingIcon = appIcon(R.drawable.oui_ic_summarize_notification)
             )
             OneUiListRow(
                 title = s.guideRulePerAppTitle,
                 summary = s.guideRulePerAppBody,
-                leadingIcon = painterResource(R.drawable.oui_tw_ic_ab_edit_mtrl),
+                leadingIcon = appIcon(R.drawable.oui_tw_ic_ab_edit_mtrl),
                 showDivider = false
             )
         }
@@ -498,17 +501,17 @@ private fun GuideActionsAndMonitorsPage(state: LiveBridgeUiState) {
             OneUiListRow(
                 title = s.guideActionsTitle,
                 summary = s.guideActionsBody,
-                leadingIcon = painterResource(R.drawable.oui_list_ic_accessmsg)
+                leadingIcon = appIcon(R.drawable.oui_list_ic_accessmsg)
             )
             OneUiListRow(
                 title = s.guideSoundsTitle,
                 summary = s.guideSoundsBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_notifications_sound)
+                leadingIcon = appIcon(R.drawable.oui_ic_notifications_sound)
             )
             OneUiListRow(
                 title = s.guideMonitorsTitle,
                 summary = s.guideMonitorsBody,
-                leadingIcon = painterResource(R.drawable.oui_systemui_ic_buds4_pair_solid),
+                leadingIcon = appIcon(R.drawable.oui_systemui_ic_buds4_pair_solid),
                 showDivider = false
             )
         }
@@ -523,24 +526,24 @@ private fun GuideTipsAndReliabilityPage(state: LiveBridgeUiState) {
         title = s.guidePage5Title,
         subtitle = s.guidePage5Subtitle,
         heroSlot = {
-            GuideHeroIcon(drawableRes = R.drawable.oui_ic_category_battery_performance)
+            GuideHeroIcon(drawableRes = R.drawable.oui_tw_ic_ab_power_mtrl)
         }
     ) {
         OneUiCardGroup {
             OneUiListRow(
                 title = s.guideTipBatteryTitle,
                 summary = s.guideTipBatteryBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_category_battery_performance)
+                leadingIcon = appIcon(R.drawable.oui_ic_device_charging)
             )
             OneUiListRow(
                 title = s.guideTipFiltersTitle,
                 summary = s.guideTipFiltersBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_quick_settings)
+                leadingIcon = appIcon(R.drawable.oui_ic_quick_settings)
             )
             OneUiListRow(
                 title = s.guideTipBackupTitle,
                 summary = s.guideTipBackupBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_info),
+                leadingIcon = appIcon(R.drawable.oui_ic_info),
                 showDivider = false
             )
         }

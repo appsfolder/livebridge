@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AOSP / Material Design monochrome glyph: Material stylus / create -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M19.07,4.93c-0.78,-0.78 -2.05,-0.78 -2.83,0L5.17,16.0L3.5,20.5l4.5,-1.67L19.07,7.76c0.78,-0.78 0.78,-2.05 0,-2.83zM7.44,17.34l-1.56,0.58 0.58,-1.56 8.6,-8.6 0.98,0.98 -8.6,8.6z" />
+</vector>

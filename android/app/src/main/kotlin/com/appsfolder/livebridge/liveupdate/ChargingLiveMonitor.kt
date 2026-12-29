@@ -27,6 +27,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.appsfolder.livebridge.R
+import com.appsfolder.livebridge.ui.oneui.AppIcons
 import com.appsfolder.livebridge.wear.WearBridge
 import java.util.concurrent.Executors
 import kotlin.math.abs
@@ -302,16 +303,18 @@ object ChargingLiveMonitor {
 
     @SuppressLint("MissingPermission")
     private fun postChargingNotification(context: Context, snapshot: ChargingSnapshot) {
+        val prefs = ConverterPrefs(context)
         val accentColor = if (snapshot.tier.isBlueCharging) {
             COLOR_FAST_CHARGING
         } else {
             COLOR_NORMAL_CHARGING
         }
-        val smallIconRes = when {
+        val rawSmallIconRes = when {
             snapshot.tier.isWireless -> R.drawable.oui_ic_device_wireless_charging
             snapshot.tier.usesDoubleBolt -> R.drawable.oui_ic_device_super_fast_charging
             else -> R.drawable.oui_ic_device_charging
         }
+        val smallIconRes = AppIcons.resolve(rawSmallIconRes, prefs.getOneUiIconsEnabled())
         val chipText = ChargingPolicy.formatChipText(snapshot)
         val title = ChargingPolicy.formatTitle(snapshot.tier)
         val subtitle = ChargingPolicy.formatSubtitle(snapshot)
@@ -337,7 +340,7 @@ object ChargingLiveMonitor {
             .setLocalOnly(
                 WearOsLiveUpdatesPolicy.isLocalOnly(
                     Build.VERSION.SDK_INT,
-                    ConverterPrefs(context).getWearOsLiveUpdatesEnabled()
+                    prefs.getWearOsLiveUpdatesEnabled()
                 )
             )
             .setOnlyAlertOnce(true)

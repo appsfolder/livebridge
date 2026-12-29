@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothClass
 import android.content.Context
 import androidx.annotation.DrawableRes
 import com.appsfolder.livebridge.R
+import com.appsfolder.livebridge.ui.oneui.AppIcons
 import java.util.Locale
 
 /**
@@ -292,6 +293,16 @@ enum class AccessoryDeviceType(
         labelDe = "Bluetooth",
         labelTr = "Bluetooth"
     );
+
+    @DrawableRes
+    fun resolvedIconRes(useOneUiIcons: Boolean): Int {
+        return AppIcons.resolve(iconRes, useOneUiIcons)
+    }
+
+    @DrawableRes
+    fun resolvedIconRes(context: Context): Int {
+        return resolvedIconRes(ConverterPrefs(context).getOneUiIconsEnabled())
+    }
 
     fun localizedLabel(context: Context): String {
         return NativeAppStrings.text(context, labelEn, labelRu, labelEs, labelDe, labelTr)

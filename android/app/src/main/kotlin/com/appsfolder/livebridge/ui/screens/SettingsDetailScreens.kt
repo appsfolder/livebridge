@@ -37,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.appsfolder.livebridge.R
@@ -70,6 +69,7 @@ import com.appsfolder.livebridge.ui.oneui.OneUiShapes
 import com.appsfolder.livebridge.ui.oneui.OneUiSlider
 import com.appsfolder.livebridge.ui.oneui.OneUiSwitch
 import com.appsfolder.livebridge.ui.oneui.RecoilKind
+import com.appsfolder.livebridge.ui.oneui.appIcon
 import com.appsfolder.livebridge.ui.oneui.oneUiCardItems
 import com.appsfolder.livebridge.ui.oneui.oneUiGlass
 import com.appsfolder.livebridge.ui.oneui.recoilClickable
@@ -148,7 +148,7 @@ fun SettingsUpdateScreen(
                             OneUiLoadingIndicator(size = 28.dp)
                         } else {
                             Icon(
-                                painter = painterResource(
+                                painter = appIcon(
                                     if (state.updateAvailable) R.drawable.oui_custom_download
                                     else R.drawable.oui_custom_refresh
                                 ),
@@ -209,7 +209,7 @@ fun SettingsUpdateScreen(
                     title = s.visitProjectPageTitle,
                     trailing = {
                         Icon(
-                            painter = painterResource(R.drawable.oui_subscreen_notification_icon_open_app),
+                            painter = appIcon(R.drawable.oui_subscreen_notification_icon_open_app),
                             contentDescription = null,
                             tint = c.onSurface,
                             modifier = Modifier.size(22.dp)
@@ -221,7 +221,7 @@ fun SettingsUpdateScreen(
                     title = s.visitGithubTitle,
                     trailing = {
                         Icon(
-                            painter = painterResource(R.drawable.oui_subscreen_notification_icon_open_app),
+                            painter = appIcon(R.drawable.oui_subscreen_notification_icon_open_app),
                             contentDescription = null,
                             tint = c.onSurface,
                             modifier = Modifier.size(22.dp)
@@ -235,7 +235,7 @@ fun SettingsUpdateScreen(
                     showDivider = false,
                     trailing = {
                         Icon(
-                            painter = painterResource(R.drawable.oui_ic_info),
+                            painter = appIcon(R.drawable.oui_ic_info),
                             contentDescription = null,
                             tint = c.onSurface,
                             modifier = Modifier.size(22.dp)
@@ -402,7 +402,19 @@ fun SettingsBrandSpecificScreen(
     val snappedLen = cuttingLen.roundToInt().coerceIn(7, 12)
 
     OneUiDetailScaffold(title = s.brandSpecificTitle, onBack = onBack) {
+        item(key = "brand-oneui-icons") {
+            OneUiCardGroup {
+                OneUiListRow(
+                    title = s.oneUiIconsTitle,
+                    summary = s.oneUiIconsDescription,
+                    showDivider = false,
+                    trailing = { OneUiSwitch(state.oneUiIconsEnabled, viewModel::setOneUiIconsEnabled) },
+                    onClick = { viewModel.setOneUiIconsEnabled(!state.oneUiIconsEnabled) }
+                )
+            }
+        }
         item(key = "brand-hyperbridge") {
+            Spacer(Modifier.height(12.dp))
             OneUiCardGroup {
                 OneUiListRow(
                     title = s.xiaomiHyperIslandTitle,
@@ -466,7 +478,7 @@ fun SettingsPermissionsScreen(
                     title = s.listenerAccess,
                     value = if (state.listenerEnabled) s.permissionsAllSet else s.permissionCheckRequired,
                     trailing = if (!state.listenerEnabled) {
-                        { Icon(painterResource(R.drawable.oui_custom_alert), null, tint = c.warning, modifier = Modifier.size(20.dp)) }
+                        { Icon(appIcon(R.drawable.oui_custom_alert), null, tint = c.warning, modifier = Modifier.size(20.dp)) }
                     } else null,
                     showDivider = true,
                     onClick = { viewModel.openListenerSettings() }
@@ -475,7 +487,7 @@ fun SettingsPermissionsScreen(
                     title = s.postNotifications,
                     value = if (state.notificationsGranted) s.permissionsAllSet else s.permissionCheckRequired,
                     trailing = if (!state.notificationsGranted) {
-                        { Icon(painterResource(R.drawable.oui_custom_alert), null, tint = c.warning, modifier = Modifier.size(20.dp)) }
+                        { Icon(appIcon(R.drawable.oui_custom_alert), null, tint = c.warning, modifier = Modifier.size(20.dp)) }
                     } else null,
                     showDivider = !state.hidePromotedAccess,
                     onClick = {
@@ -498,7 +510,7 @@ fun SettingsPermissionsScreen(
                         },
                         summary = if (!p.granted && !p.needsPermission) s.promotionUnavailableHelp else null,
                         trailing = if (p.needsPermission) {
-                            { Icon(painterResource(R.drawable.oui_custom_alert), null, tint = c.warning, modifier = Modifier.size(20.dp)) }
+                            { Icon(appIcon(R.drawable.oui_custom_alert), null, tint = c.warning, modifier = Modifier.size(20.dp)) }
                         } else null,
                         showDivider = false,
                         enabled = p.settingsAvailable,
@@ -996,7 +1008,7 @@ fun SettingsSourceChannelsScreen(
         avoidKeyboard = true,
         actions = listOf(
             OneUiAction(
-                icon = painterResource(R.drawable.oui_custom_refresh),
+                icon = appIcon(R.drawable.oui_custom_refresh),
                 label = "Refresh",
                 enabled = channelsReady,
                 onClick = { viewModel.loadSourceChannels() }
@@ -1112,7 +1124,7 @@ fun SettingsBackupRestoreScreen(
                     title = s.exportLiveBridgeSettingsTitle,
                     enabled = !state.isBusyBackup,
                     trailing = {
-                        Icon(painterResource(R.drawable.oui_custom_download), null, tint = c.onSurface, modifier = Modifier.size(22.dp))
+                        Icon(appIcon(R.drawable.oui_custom_download), null, tint = c.onSurface, modifier = Modifier.size(22.dp))
                     },
                     onClick = { viewModel.exportSettingsBackup() }
                 )
@@ -1120,7 +1132,7 @@ fun SettingsBackupRestoreScreen(
                     title = s.importLiveBridgeSettingsTitle,
                     enabled = !state.isBusyBackup,
                     trailing = {
-                        Icon(painterResource(R.drawable.oui_custom_upload), null, tint = c.onSurface, modifier = Modifier.size(22.dp))
+                        Icon(appIcon(R.drawable.oui_custom_upload), null, tint = c.onSurface, modifier = Modifier.size(22.dp))
                     },
                     onClick = { importLauncher.launch(arrayOf("*/*")) }
                 )
@@ -1129,7 +1141,7 @@ fun SettingsBackupRestoreScreen(
                     enabled = !state.isBusyBackup,
                     showDivider = false,
                     trailing = {
-                        Icon(painterResource(R.drawable.oui_custom_code), null, tint = c.onSurface, modifier = Modifier.size(22.dp))
+                        Icon(appIcon(R.drawable.oui_custom_code), null, tint = c.onSurface, modifier = Modifier.size(22.dp))
                     },
                     onClick = { viewModel.importSettingsBackupFromClipboard() }
                 )

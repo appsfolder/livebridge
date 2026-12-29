@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AOSP / Material Design monochrome glyph: Material fitness band -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M16,6.18V3c0,-0.55 -0.45,-1 -1,-1H9c-0.55,0 -1,0.45 -1,1v3.18C7.4,6.6 7,7.25 7,8v8c0,0.75 0.4,1.4 1,1.82V21c0,0.55 0.45,1 1,1h6c0.55,0 1,-0.45 1,-1v-3.18c0.6,-0.42 1,-1.07 1,-1.82V8c0,-0.75 -0.4,-1.4 -1,-1.82zM15,16H9V8h6v8z" />
+</vector>

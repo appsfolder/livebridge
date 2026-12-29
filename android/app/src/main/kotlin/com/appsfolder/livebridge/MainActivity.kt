@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -20,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.appsfolder.livebridge.data.AppThemeMode
 import com.appsfolder.livebridge.data.LiveBridgeViewModel
 import com.appsfolder.livebridge.liveupdate.ConverterPrefs
+import com.appsfolder.livebridge.liveupdate.LauncherIconSwitcher
+import com.appsfolder.livebridge.ui.oneui.LocalUseOneUiIcons
 import com.appsfolder.livebridge.ui.oneui.OneUiTheme
 import com.appsfolder.livebridge.ui.screens.LiveBridgeApp
 
@@ -31,7 +34,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         applyPreferredHighRefreshRate()
-        syncRecentsVisibility(ConverterPrefs(applicationContext).getHideFromRecentsEnabled())
+        val prefs = ConverterPrefs(applicationContext)
+        syncRecentsVisibility(prefs.getHideFromRecentsEnabled())
+        LauncherIconSwitcher.apply(applicationContext, prefs.getOneUiIconsEnabled())
         handleNavigationIntent(intent)
 
         setContent {
@@ -62,11 +67,13 @@ class MainActivity : ComponentActivity() {
             }
 
             OneUiTheme(darkTheme = darkTheme, hapticsEnabled = state.hapticsEnabled) {
-                LiveBridgeApp(
-                    state = state,
-                    viewModel = viewModel,
-                    openUpdatesSignal = openUpdatesSignal.intValue
-                )
+                CompositionLocalProvider(LocalUseOneUiIcons provides state.oneUiIconsEnabled) {
+                    LiveBridgeApp(
+                        state = state,
+                        viewModel = viewModel,
+                        openUpdatesSignal = openUpdatesSignal.intValue
+                    )
+                }
             }
         }
     }
@@ -88,7 +95,9 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         applyPreferredHighRefreshRate()
         window.decorView.post { applyPreferredHighRefreshRate() }
-        syncRecentsVisibility(ConverterPrefs(applicationContext).getHideFromRecentsEnabled())
+        val prefs = ConverterPrefs(applicationContext)
+        syncRecentsVisibility(prefs.getHideFromRecentsEnabled())
+        LauncherIconSwitcher.apply(applicationContext, prefs.getOneUiIconsEnabled())
         viewModel.onResume()
     }
 

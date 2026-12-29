@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AOSP / Material Design monochrome glyph: Material bean earbuds -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.5,6C4.01,6 2,8.24 2,11.5c0,3.26 2.01,5.5 4.5,5.5 1.85,0 3.2,-1.25 3.65,-3.05 0.14,-0.56 -0.22,-1.12 -0.78,-1.22 -0.82,-0.15 -1.37,-0.88 -1.37,-1.73s0.55,-1.58 1.37,-1.73c0.56,-0.1 0.92,-0.66 0.78,-1.22C9.7,7.25 8.35,6 6.5,6z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.5,6c-1.85,0 -3.2,1.25 -3.65,3.05 -0.14,0.56 0.22,1.12 0.78,1.22 0.82,0.15 1.37,0.88 1.37,1.73s-0.55,1.58 -1.37,1.73c-0.56,0.1 -0.92,0.66 -0.78,1.22 0.45,1.8 1.8,3.05 3.65,3.05 2.49,0 4.5,-2.24 4.5,-5.5S19.99,6 17.5,6z" />
+</vector>

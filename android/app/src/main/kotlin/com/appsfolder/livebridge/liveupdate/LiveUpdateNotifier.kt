@@ -35,6 +35,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.appsfolder.livebridge.R
+import com.appsfolder.livebridge.ui.oneui.AppIcons
 import com.appsfolder.livebridge.wear.WearBridge
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -2234,6 +2235,7 @@ object LiveUpdateNotifier {
             builder.setChronometerCountDown(false)
         }
 
+        val useOneUiIcons = runtimePrefs.getOneUiIconsEnabled()
         val accessoryBatteryIconRes = if (smartRuleId == "external_device") {
             val batteryTitle = source.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
             val batteryBody = collectNotificationText(source, sbn.packageName, includeRemoteViewTexts = false)
@@ -2245,7 +2247,7 @@ object LiveUpdateNotifier {
             )
             if (batteryMatch != null) {
                 val lower = "${batteryMatch.deviceName.orEmpty()} $batteryTitle $batteryBody".lowercase(Locale.ROOT)
-                when {
+                val rawIconRes = when {
                     lower.contains("buds") || lower.contains("earbud") || lower.contains("airpod") || lower.contains("auricolar") ->
                         R.drawable.oui_systemui_ic_buds4_pair_solid
                     lower.contains("watch") || lower.contains("orologio") ->
@@ -2254,6 +2256,7 @@ object LiveUpdateNotifier {
                         R.drawable.oui_list_ic_headset
                     else -> null
                 }
+                rawIconRes?.let { AppIcons.resolve(it, useOneUiIcons) }
             } else {
                 null
             }
@@ -2303,7 +2306,10 @@ object LiveUpdateNotifier {
             rightContentIcon?.let(builder::setLargeIcon)
 
             val chipIcon = runCatching {
-                (preferredSmallIcon ?: IconCompat.createWithResource(context, R.drawable.ic_stat_liveupdate))
+                (preferredSmallIcon ?: IconCompat.createWithResource(
+                    context,
+                    AppIcons.resolve(R.drawable.ic_stat_liveupdate, useOneUiIcons)
+                ))
                     .toIcon(context)
             }.getOrNull()
             val cardBitmapIcon = leftBitmap?.let { android.graphics.drawable.Icon.createWithBitmap(it) }
@@ -4089,7 +4095,13 @@ object LiveUpdateNotifier {
         sourceIcon: IconCompat?
     ) {
         builder.setSmallIcon(
-            sourceIcon ?: IconCompat.createWithResource(context, R.drawable.ic_stat_liveupdate)
+            sourceIcon ?: IconCompat.createWithResource(
+                context,
+                AppIcons.resolve(
+                    R.drawable.ic_stat_liveupdate,
+                    ConverterPrefs(context).getOneUiIconsEnabled()
+                )
+            )
         )
     }
 
@@ -4541,7 +4553,13 @@ object LiveUpdateNotifier {
         )
 
         return NotificationCompat.Action.Builder(
-            IconCompat.createWithResource(context, R.drawable.ic_content_copy_24),
+            IconCompat.createWithResource(
+                context,
+                AppIcons.resolve(
+                    R.drawable.ic_content_copy_24,
+                    ConverterPrefs(context).getOneUiIconsEnabled()
+                )
+            ),
             otpActionLabel(context),
             pendingIntent
         ).build()

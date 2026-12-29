@@ -459,6 +459,14 @@ class ConverterPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_HYPERBRIDGE_ENABLED, value).apply()
     }
 
+    fun getOneUiIconsEnabled(): Boolean {
+        return prefs.getBoolean(KEY_ONE_UI_ICONS_ENABLED, true)
+    }
+
+    fun setOneUiIconsEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ONE_UI_ICONS_ENABLED, value).apply()
+    }
+
     fun getNotificationDedupEnabled(): Boolean {
         return prefs.getBoolean(KEY_NOTIFICATION_DEDUP_ENABLED, false)
     }
@@ -1097,6 +1105,7 @@ class ConverterPrefs(context: Context) {
                 getAnimatedIslandUpdateFrequencyMs()
             )
             .put("hyper_bridge_enabled", getHyperBridgeEnabled())
+            .put("one_ui_icons_enabled", getOneUiIconsEnabled())
             .put("notification_dedup_enabled", getNotificationDedupEnabled())
             .put("notification_dedup_mode", getNotificationDedupMode())
             .put("otp_detection_enabled", getOtpDetectionEnabled())
@@ -1222,6 +1231,7 @@ class ConverterPrefs(context: Context) {
             ?.let(::setAnimatedIslandUpdateFrequencyMs)
         bool(settings, "hyper_bridge_enabled")?.let(::setHyperBridgeEnabled)
         bool(settings, "hyperbridge_enabled")?.let(::setHyperBridgeEnabled)
+        bool(settings, "one_ui_icons_enabled")?.let(::setOneUiIconsEnabled)
         bool(settings, "notification_dedup_enabled")?.let(::setNotificationDedupEnabled)
         string(settings, "notification_dedup_mode")?.let(::setNotificationDedupMode)
         bool(settings, "otp_detection_enabled")?.let(::setOtpDetectionEnabled)
@@ -1491,6 +1501,7 @@ class ConverterPrefs(context: Context) {
         private const val KEY_ANIMATED_ISLAND_UPDATE_FREQUENCY_MS =
             "animated_island_update_frequency_ms"
         private const val KEY_HYPERBRIDGE_ENABLED = "hyperbridge_enabled"
+        private const val KEY_ONE_UI_ICONS_ENABLED = "one_ui_icons_enabled"
         private const val KEY_NOTIFICATION_DEDUP_ENABLED = "notification_dedup_enabled"
         private const val KEY_NOTIFICATION_DEDUP_MODE = "notification_dedup_mode"
         private const val KEY_NOTIFICATION_DEDUP_PACKAGE_RULES = "notification_dedup_package_rules"

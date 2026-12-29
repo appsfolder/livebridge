@@ -202,7 +202,7 @@ private fun OneUiAnimatedNavIcon(
     tint: Color,
     modifier: Modifier = Modifier,
 ) {
-    if (animation == OneUiNavIconAnimation.RULES_WRITE) {
+    if (animation == OneUiNavIconAnimation.RULES_WRITE && LocalUseOneUiIcons.current) {
         OneUiWritingPenIcon(
             contentDescription = contentDescription,
             selected = selected,
@@ -261,7 +261,20 @@ private fun OneUiAnimatedNavIcon(
                     }
                 }
             }
-            OneUiNavIconAnimation.RULES_WRITE,
+            OneUiNavIconAnimation.RULES_WRITE -> {
+                coroutineScope {
+                    launch {
+                        rotation.animateTo(-14f, tween(OneUiDuration.RecoilPress, easing = OneUiEasing.Default))
+                        rotation.animateTo(10f, tween(OneUiDuration.Short, easing = OneUiEasing.Default))
+                        rotation.animateTo(-5f, tween(OneUiDuration.RecoilPress, easing = OneUiEasing.Default))
+                        rotation.animateTo(0f, tween(OneUiDuration.Short, easing = OneUiEasing.Default))
+                    }
+                    launch {
+                        scale.animateTo(1.14f, tween(OneUiDuration.Short, easing = OneUiEasing.Overshoot))
+                        scale.animateTo(1f, tween(OneUiDuration.Dialog, easing = OneUiEasing.Default))
+                    }
+                }
+            }
             OneUiNavIconAnimation.NONE -> Unit
         }
     }

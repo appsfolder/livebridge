@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -74,6 +73,8 @@ import com.appsfolder.livebridge.ui.oneui.OneUiStatTile
 import com.appsfolder.livebridge.ui.oneui.OneUiSwitch
 import com.appsfolder.livebridge.ui.oneui.OneUiTextButton
 import com.appsfolder.livebridge.ui.oneui.RecoilKind
+import com.appsfolder.livebridge.ui.oneui.appIcon
+import com.appsfolder.livebridge.ui.oneui.appLauncherIconRes
 import com.appsfolder.livebridge.ui.oneui.recoilClickable
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
@@ -133,7 +134,7 @@ fun HomeTabScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.oui_nowbar_battery_fast_charging_icon),
+                            painter = appIcon(R.drawable.oui_nowbar_battery_fast_charging_icon),
                             contentDescription = null,
                             tint = if (state.displayMasterRunning) c.accent else c.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
@@ -193,7 +194,7 @@ fun HomeTabScreen(
                     valueText = s.accessTitle,
                     status = if (state.hasPermissionIssues) s.permissionCheckRequired else s.permissionsAllSet,
                     isWarning = state.hasPermissionIssues,
-                    icon = painterResource(R.drawable.oui_pin_bouncer_confirm),
+                    icon = appIcon(R.drawable.oui_pin_bouncer_confirm),
                     modifier = Modifier.weight(1f),
                     onClick = onOpenPermissions
                 )
@@ -202,7 +203,7 @@ fun HomeTabScreen(
                     valueText = if (state.updateAvailable && displayLatestVersion.isNotEmpty()) displayLatestVersion else displayVersion,
                     status = if (state.updateAvailable) s.versionTapToUpdate else s.versionLatestVersion,
                     isWarning = state.updateAvailable,
-                    icon = painterResource(R.drawable.oui_custom_download),
+                    icon = appIcon(R.drawable.oui_custom_download),
                     modifier = Modifier.weight(1f),
                     onClick = onOpenUpdater
                 )
@@ -500,7 +501,7 @@ fun RulesTabScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.oui_custom_translate),
+                            painter = appIcon(R.drawable.oui_custom_translate),
                             contentDescription = null,
                             tint = c.accent,
                             modifier = Modifier.size(22.dp)
@@ -527,27 +528,27 @@ fun RulesTabScreen(
             OneUiCardGroup {
                 OneUiListRow(
                     title = s.progressTitle,
-                    leadingIcon = painterResource(R.drawable.oui_custom_download),
+                    leadingIcon = appIcon(R.drawable.oui_custom_download),
                     onClick = { onNavigate(Routes.RULES_PROGRESS) }
                 )
                 OneUiListRow(
                     title = s.otpCodesTitle,
-                    leadingIcon = painterResource(R.drawable.oui_stat_sys_branded_vpn),
+                    leadingIcon = appIcon(R.drawable.oui_stat_sys_branded_vpn),
                     onClick = { onNavigate(Routes.RULES_OTP) }
                 )
                 OneUiListRow(
                     title = s.smartConversionTitle,
-                    leadingIcon = painterResource(R.drawable.oui_custom_galaxy_ai),
+                    leadingIcon = appIcon(R.drawable.oui_custom_galaxy_ai),
                     onClick = { onNavigate(Routes.RULES_SMART) }
                 )
                 OneUiListRow(
                     title = s.networkConnectionsTitle,
-                    leadingIcon = painterResource(R.drawable.oui_sec_ic_wifi_signal_4),
+                    leadingIcon = appIcon(R.drawable.oui_sec_ic_wifi_signal_4),
                     onClick = { onNavigate(Routes.RULES_NETWORK) }
                 )
                 OneUiListRow(
                     title = s.miscellaneousTitle,
-                    leadingIcon = painterResource(R.drawable.oui_ic_mw_divider_option_btn_rotate_3w_lr2_mtrl),
+                    leadingIcon = appIcon(R.drawable.oui_ic_mw_divider_option_btn_rotate_3w_lr2_mtrl),
                     showDivider = false,
                     onClick = { onNavigate(Routes.RULES_MISC) }
                 )
@@ -559,13 +560,13 @@ fun RulesTabScreen(
             OneUiCardGroup {
                 OneUiListRow(
                     title = s.appPresentationSettings,
-                    leadingIcon = painterResource(R.drawable.oui_ic_split_view),
+                    leadingIcon = appIcon(R.drawable.oui_ic_split_view),
                     onClick = { onNavigate(Routes.RULES_PER_APP) }
                 )
                 OneUiListRow(
                     title = s.bypassTitle,
                     summary = s.bypassDescription,
-                    leadingIcon = painterResource(R.drawable.oui_ic_quick_settings),
+                    leadingIcon = appIcon(R.drawable.oui_ic_quick_settings),
                     showDivider = false,
                     onClick = { onNavigate(Routes.RULES_BYPASS) }
                 )
@@ -651,7 +652,7 @@ fun SettingsTabScreen(
                     trailing = if (state.hasPermissionIssues) {
                         {
                             Icon(
-                                painter = painterResource(R.drawable.oui_custom_alert),
+                                painter = appIcon(R.drawable.oui_custom_alert),
                                 contentDescription = s.permissionCheckRequired,
                                 tint = c.warning,
                                 modifier = Modifier.size(20.dp)
@@ -686,7 +687,7 @@ fun SettingsTabScreen(
                     OneUiListRow(
                         title = "Wear OS companion app",
                         summary = "Install or update LiveBridge on your Galaxy Watch for Now Bar support",
-                        leadingIcon = painterResource(R.drawable.oui_list_ic_wearable),
+                        leadingIcon = appIcon(R.drawable.oui_list_ic_wearable),
                         leadingCircleColor = c.accent,
                         showDivider = false,
                         onClick = { showWatchInstallerSheet = true }
@@ -709,9 +710,10 @@ fun SettingsTabScreen(
 @Composable
 fun AdaptiveAppIconBadge(size: Dp = 48.dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val bitmap: ImageBitmap? = remember(context) {
+    val launcherIconRes = appLauncherIconRes()
+    val bitmap: ImageBitmap? = remember(context, launcherIconRes) {
         runCatching {
-            val drawable = ContextCompat.getDrawable(context, R.mipmap.launcher_icon) ?: return@runCatching null
+            val drawable = ContextCompat.getDrawable(context, launcherIconRes) ?: return@runCatching null
             val px = 144
             val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
@@ -737,7 +739,7 @@ fun AdaptiveAppIconBadge(size: Dp = 48.dp, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center
         ) {
             Icon(
-                painter = painterResource(R.drawable.oui_nowbar_battery_fast_charging_icon),
+                painter = appIcon(R.drawable.oui_nowbar_battery_fast_charging_icon),
                 contentDescription = null,
                 tint = OneUiGray.G01,
                 modifier = Modifier.size(size * 0.52f)

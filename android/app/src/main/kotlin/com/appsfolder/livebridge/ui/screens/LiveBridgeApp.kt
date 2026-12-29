@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -48,6 +47,7 @@ import com.appsfolder.livebridge.ui.oneui.OneUiNavItem
 import com.appsfolder.livebridge.ui.oneui.OneUiNavTransitions
 import com.appsfolder.livebridge.ui.oneui.OneUiScreenPhase
 import com.appsfolder.livebridge.ui.oneui.OneUiToastHost
+import com.appsfolder.livebridge.ui.oneui.appIcon
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -321,17 +321,17 @@ private fun MainShellScreen(
     val navItems = listOf(
         OneUiNavItem(
             label = s.navHome,
-            icon = painterResource(R.drawable.oui_custom_home),
+            icon = appIcon(R.drawable.oui_custom_home),
             animation = OneUiNavIconAnimation.HOME_POP
         ),
         OneUiNavItem(
             label = s.navRules,
-            icon = painterResource(R.drawable.oui_ic_note_task_shortcut_keyguard),
+            icon = appIcon(R.drawable.oui_ic_note_task_shortcut_keyguard),
             animation = OneUiNavIconAnimation.RULES_WRITE
         ),
         OneUiNavItem(
             label = s.navSettings,
-            icon = painterResource(R.drawable.oui_tw_ic_ab_setting_mtrl),
+            icon = appIcon(R.drawable.oui_tw_ic_ab_setting_mtrl),
             animation = OneUiNavIconAnimation.SETTINGS_ROTATE
         )
     )

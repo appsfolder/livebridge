@@ -15,6 +15,7 @@ import com.appsfolder.livebridge.liveupdate.ConverterPrefs
 import com.appsfolder.livebridge.liveupdate.DeviceProps
 import com.appsfolder.livebridge.liveupdate.WearOsLiveUpdatesPolicy
 import com.appsfolder.livebridge.liveupdate.NativeAppStrings
+import com.appsfolder.livebridge.ui.oneui.AppIcons
 
 class NetworkSpeedNotificationBuilder(
     private val context: Context
@@ -81,14 +82,15 @@ class NetworkSpeedNotificationBuilder(
         val shouldPromote =
             allowPromotion && sample.totalBytesPerSecond >= minPromotedBytesPerSecond.coerceAtLeast(0L)
 
+        val prefs = ConverterPrefs(context)
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_speed)
+            .setSmallIcon(AppIcons.resolve(R.drawable.ic_speed, prefs.getOneUiIconsEnabled()))
             .setContentTitle(text.notificationTitle)
             .setContentText(detailText)
             .setContentIntent(contentIntent)
             .setOngoing(true)
             .setLocalOnly(WearOsLiveUpdatesPolicy.isLocalOnly(
-                Build.VERSION.SDK_INT, ConverterPrefs(context).getWearOsLiveUpdatesEnabled()
+                Build.VERSION.SDK_INT, prefs.getWearOsLiveUpdatesEnabled()
             ))
             .setOnlyAlertOnce(true)
             .setShowWhen(false)

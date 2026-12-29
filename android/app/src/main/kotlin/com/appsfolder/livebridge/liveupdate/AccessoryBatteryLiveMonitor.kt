@@ -31,6 +31,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.appsfolder.livebridge.R
+import com.appsfolder.livebridge.ui.oneui.AppIcons
 import com.appsfolder.livebridge.wear.WearBridge
 import rikka.shizuku.Shizuku
 import java.io.BufferedReader
@@ -289,6 +290,7 @@ object AccessoryBatteryLiveMonitor {
         val adapter = bm.adapter ?: return emptyList()
         if (!adapter.isEnabled) return emptyList()
 
+        val useOneUiIcons = prefs.getOneUiIconsEnabled()
         val iconOverrides = prefs.getAccessoryDeviceIconOverrides()
         val bonded = runCatching { adapter.bondedDevices }.getOrNull().orEmpty()
         val connectedDevices = bonded.filter { isDeviceConnected(it) }
@@ -350,7 +352,7 @@ object AccessoryBatteryLiveMonitor {
                 )
                 val formatted = AccessoryBatteryPolicy.formatBudsBatteryDisplay(compact, split)
                 val chargingSuffix = if (resolvedCharging) " ⚡" else ""
-                val iconRes = when {
+                val rawIconRes = when {
                     overrideType != null -> overrideType.iconRes
                     detectedType == AccessoryDeviceType.BUDS -> when {
                         resolvedLeft != null && resolvedRight != null -> R.drawable.oui_systemui_ic_buds4_pair_solid
@@ -359,6 +361,7 @@ object AccessoryBatteryLiveMonitor {
                     }
                     else -> detectedType.iconRes
                 }
+                val iconRes = AppIcons.resolve(rawIconRes, useOneUiIcons)
                 result += ConnectedAccessoryBattery(
                     key = device.address,
                     deviceAddress = device.address,
@@ -396,7 +399,7 @@ object AccessoryBatteryLiveMonitor {
                         subtitle = formatSubtitle(context, effectiveType, widgetGroup.charging),
                         percentForColor = combined,
                         charging = widgetGroup.charging,
-                        iconRes = effectiveType.iconRes,
+                        iconRes = effectiveType.resolvedIconRes(useOneUiIcons),
                         isBuds = isBuds,
                         casePercent = resolvedCase,
                         combinedPercent = combined
@@ -418,7 +421,7 @@ object AccessoryBatteryLiveMonitor {
                     subtitle = formatSubtitle(context, effectiveType, charging = false),
                     percentForColor = hfpLevel,
                     charging = false,
-                    iconRes = effectiveType.iconRes,
+                    iconRes = effectiveType.resolvedIconRes(useOneUiIcons),
                     isBuds = isBuds,
                     combinedPercent = hfpLevel
                 )

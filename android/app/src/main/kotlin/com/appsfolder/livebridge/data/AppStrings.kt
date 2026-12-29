@@ -326,6 +326,13 @@ class AppStrings(private val lang: String) {
     val aospCuttingDescription get() = t("Limit short critical text length for compact status bar pills.", "Ограничивать длину текста на компактной пилюле.", "Limita la longitud del texto en la cápsula.", "Begrenzt Textlänge in kompakten Status-Pills.")
     val lengthTitle get() = t("Maximum length", "Максимальная длина", "Longitud máxima", "Maximale Länge")
     val aospCuttingLengthDescription get() = t("Maximum characters shown on the compact status chip.", "Максимум символов на компактном островке.", "Máximo de caracteres en la cápsula.", "Maximale Zeichenanzahl im Chip.")
+    val oneUiIconsTitle get() = t("One UI icons", "Значки One UI", "Iconos de One UI", "One UI-Symbole")
+    val oneUiIconsDescription get() = t(
+        "Use Samsung One UI icons and app icon. Turn off to switch every icon to AOSP style and the classic LiveBridge icon.",
+        "Использовать значки и иконку приложения Samsung One UI. Выключите, чтобы переключить все значки на стиль AOSP и классическую иконку LiveBridge.",
+        "Usa los iconos y el icono de app de Samsung One UI. Desactívalo para cambiar todos los iconos al estilo AOSP y el icono clásico de LiveBridge.",
+        "Samsung One UI-Symbole und App-Symbol verwenden. Deaktivieren, um alle Symbole auf den AOSP-Stil und das klassische LiveBridge-Symbol umzustellen."
+    )
 
     // Permissions
     val listenerAccess get() = t("Notification listener access", "Доступ к уведомлениям", "Acceso a notificaciones", "Benachrichtigungszugriff")

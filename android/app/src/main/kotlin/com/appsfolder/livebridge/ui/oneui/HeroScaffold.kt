@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -54,7 +53,7 @@ fun OneUiHeroScaffold(
     title: String,
     subtitle: String? = null,
     actions: List<OneUiAction> = emptyList(),
-    upIcon: Painter = painterResource(R.drawable.oui_custom_chevron_up),
+    upIcon: Painter = appIcon(R.drawable.oui_custom_chevron_up),
     hazeState: HazeState = remember { HazeState() },
     listState: LazyListState = rememberLazyListState(),
     bottomBar: (@Composable (Modifier) -> Unit)? = null,
@@ -295,7 +294,7 @@ fun OneUiDetailScaffold(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.oui_custom_back),
+                    painter = appIcon(R.drawable.oui_custom_back),
                     contentDescription = "Back",
                     tint = c.onSurface,
                     modifier = Modifier.size(22.dp)
@@ -327,7 +326,7 @@ fun OneUiDetailScaffold(
         ) {
             OneUiGoToTop(
                 visible = showGoTop,
-                icon = painterResource(R.drawable.oui_custom_chevron_up),
+                icon = appIcon(R.drawable.oui_custom_chevron_up),
                 hazeState = hazeState
             ) {
                 scope.launch { listState.animateScrollToItem(0) }

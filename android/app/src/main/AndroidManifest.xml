@@ -33,12 +33,37 @@
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize"
+        />
+
+        <activity-alias
+            android:name="com.appsfolder.livebridge.MainActivityOneUi"
+            android:targetActivity=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:label="LiveBridge"
+            android:icon="@mipmap/launcher_icon"
+            android:roundIcon="@mipmap/launcher_icon"
         >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.appsfolder.livebridge.MainActivityNormal"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="LiveBridge"
+            android:icon="@mipmap/launcher_icon_normal"
+            android:roundIcon="@mipmap/launcher_icon_normal"
+        >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <service
             android:name=".liveupdate.LiveUpdateNotificationListenerService"

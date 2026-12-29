@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AOSP / Material Design monochrome glyph: Material open-ear earbuds -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.5,5C4.01,5 2,7.01 2,9.5v2C2,13.99 4.01,16 6.5,16H8v-2H6.5C5.12,14 4,12.88 4,11.5v-2C4,8.12 5.12,7 6.5,7S9,8.12 9,9.5V18h2V9.5C11,7.01 8.99,5 6.5,5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.5,5C15.01,5 13,7.01 13,9.5V18h2V9.5C15,8.12 16.12,7 17.5,7S20,8.12 20,9.5v2c0,1.38 -1.12,2.5 -2.5,2.5H16v2h1.5c2.49,0 4.5,-2.01 4.5,-4.5v-2C22,7.01 19.99,5 17.5,5z" />
+</vector>

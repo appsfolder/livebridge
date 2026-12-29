@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import com.appsfolder.livebridge.liveupdate.AppAccentColorPolicy
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -82,6 +81,7 @@ import com.appsfolder.livebridge.ui.oneui.OneUiSlider
 import com.appsfolder.livebridge.ui.oneui.OneUiSwitch
 import com.appsfolder.livebridge.ui.oneui.OneUiTextButton
 import com.appsfolder.livebridge.ui.oneui.RecoilKind
+import com.appsfolder.livebridge.ui.oneui.appIcon
 import com.appsfolder.livebridge.ui.oneui.oneUiCardItems
 import com.appsfolder.livebridge.ui.oneui.oneUiGlass
 import com.appsfolder.livebridge.ui.oneui.recoilClickable
@@ -261,7 +261,7 @@ fun RulesDictionaryScreen(
                     title = s.dictionaryLanguagesTitle,
                     summary = s.dictionaryLanguagesSubtitle,
                     value = state.dictionaryEnabledLanguages.sorted().joinToString(", ").uppercase(),
-                    leadingIcon = painterResource(R.drawable.oui_custom_translate),
+                    leadingIcon = appIcon(R.drawable.oui_custom_translate),
                     showDivider = false,
                     onClick = { showLanguagesSheet = true }
                 )
@@ -279,7 +279,7 @@ fun RulesDictionaryScreen(
                             OneUiLoadingIndicator(size = 22.dp)
                         } else {
                             Icon(
-                                painter = painterResource(R.drawable.oui_custom_download),
+                                painter = appIcon(R.drawable.oui_custom_download),
                                 contentDescription = null,
                                 tint = c.onSurface,
                                 modifier = Modifier.size(22.dp)
@@ -294,7 +294,7 @@ fun RulesDictionaryScreen(
                     showDivider = false,
                     trailing = {
                         Icon(
-                            painter = painterResource(R.drawable.oui_tw_ic_ab_edit_mtrl),
+                            painter = appIcon(R.drawable.oui_tw_ic_ab_edit_mtrl),
                             contentDescription = null,
                             tint = c.onSurface,
                             modifier = Modifier.size(22.dp)
@@ -769,21 +769,21 @@ fun RulesNetworkConnectionsScreen(
                 OneUiListRow(
                     title = s.vpnsTitle,
                     summary = s.vpnsDescription,
-                    leadingIcon = painterResource(R.drawable.oui_sec_ic_wifi_signal_4),
+                    leadingIcon = appIcon(R.drawable.oui_sec_ic_wifi_signal_4),
                     trailing = { OneUiSwitch(state.smartVpnEnabled, viewModel::setSmartVpnEnabled) },
                     onClick = { viewModel.setSmartVpnEnabled(!state.smartVpnEnabled) }
                 )
                 OneUiListRow(
                     title = s.externalDevicesTitle,
                     summary = s.externalDevicesDescription,
-                    leadingIcon = painterResource(R.drawable.oui_list_ic_true_wireless_earbuds),
+                    leadingIcon = appIcon(R.drawable.oui_list_ic_true_wireless_earbuds),
                     trailing = { OneUiSwitch(state.smartExternalDevicesEnabled, viewModel::setSmartExternalDevicesEnabled) },
                     onClick = { viewModel.setSmartExternalDevicesEnabled(!state.smartExternalDevicesEnabled) }
                 )
                 OneUiListRow(
                     title = s.ignoreDebuggingDevicesTitle,
                     summary = s.ignoreDebuggingDevicesDescription,
-                    leadingIcon = painterResource(R.drawable.oui_custom_code),
+                    leadingIcon = appIcon(R.drawable.oui_custom_code),
                     enabled = state.smartExternalDevicesEnabled,
                     showDivider = false,
                     trailing = {
@@ -804,7 +804,7 @@ fun RulesNetworkConnectionsScreen(
                 OneUiListRow(
                     title = s.accessoryBatteryLiveTitle,
                     summary = s.accessoryBatteryLiveDescription,
-                    leadingIcon = painterResource(R.drawable.oui_systemui_ic_buds4_pair_solid),
+                    leadingIcon = appIcon(R.drawable.oui_systemui_ic_buds4_pair_solid),
                     trailing = {
                         OneUiSwitch(
                             checked = state.accessoryBatteryLiveEnabled,
@@ -816,7 +816,7 @@ fun RulesNetworkConnectionsScreen(
                 OneUiListRow(
                     title = s.accessoryBatteryBudsTitle,
                     summary = s.accessoryBatteryBudsDescription,
-                    leadingIcon = painterResource(R.drawable.oui_list_ic_true_wireless_earbuds),
+                    leadingIcon = appIcon(R.drawable.oui_list_ic_true_wireless_earbuds),
                     enabled = state.accessoryBatteryLiveEnabled,
                     trailing = {
                         OneUiSwitch(
@@ -830,7 +830,7 @@ fun RulesNetworkConnectionsScreen(
                 OneUiListRow(
                     title = s.accessoryBatteryWatchesTitle,
                     summary = s.accessoryBatteryWatchesDescription,
-                    leadingIcon = painterResource(R.drawable.oui_list_ic_wearable),
+                    leadingIcon = appIcon(R.drawable.oui_list_ic_wearable),
                     enabled = state.accessoryBatteryLiveEnabled,
                     trailing = {
                         OneUiSwitch(
@@ -844,7 +844,7 @@ fun RulesNetworkConnectionsScreen(
                 OneUiListRow(
                     title = s.accessoryBatteryOtherTitle,
                     summary = s.accessoryBatteryOtherDescription,
-                    leadingIcon = painterResource(R.drawable.oui_ic_audio_bluetooth),
+                    leadingIcon = appIcon(R.drawable.oui_ic_audio_bluetooth),
                     enabled = state.accessoryBatteryLiveEnabled,
                     trailing = {
                         OneUiSwitch(
@@ -860,7 +860,7 @@ fun RulesNetworkConnectionsScreen(
                     title = "Device icons",
                     value = if (customIconCount > 0) "Auto · $customIconCount custom" else "Auto",
                     summary = "Auto-detects mice, keyboards, earbuds, watches, TVs & more, or choose a custom One UI icon per device.",
-                    leadingIcon = painterResource(R.drawable.oui_list_ic_sound_accessory_default),
+                    leadingIcon = appIcon(R.drawable.oui_list_ic_sound_accessory_default),
                     enabled = state.accessoryBatteryLiveEnabled,
                     onClick = openDeviceIconsSheet
                 )
@@ -875,7 +875,7 @@ fun RulesNetworkConnectionsScreen(
                         else -> "Shizuku not running"
                     },
                     summary = "Reads Galaxy Watch battery from Samsung Battery Widget via Shizuku.",
-                    leadingIcon = painterResource(R.drawable.oui_list_ic_wearable),
+                    leadingIcon = appIcon(R.drawable.oui_list_ic_wearable),
                     enabled = watchShizukuEnabled,
                     showDivider = false,
                     onClick = {
@@ -891,7 +891,7 @@ fun RulesNetworkConnectionsScreen(
                 OneUiListRow(
                     title = s.chargingLiveTitle,
                     summary = s.chargingLiveDescription,
-                    leadingIcon = painterResource(R.drawable.oui_ic_charging_noti),
+                    leadingIcon = appIcon(R.drawable.oui_ic_charging_noti),
                     showDivider = false,
                     trailing = {
                         OneUiSwitch(
@@ -994,7 +994,7 @@ private fun AccessoryDeviceIconsSheet(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
-                            painter = painterResource(R.drawable.oui_ic_audio_bluetooth),
+                            painter = appIcon(R.drawable.oui_ic_audio_bluetooth),
                             contentDescription = null,
                             tint = c.onSurfaceVariant,
                             modifier = Modifier.size(28.dp)
@@ -1040,7 +1040,7 @@ private fun AccessoryDeviceIconsSheet(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        painter = painterResource(device.effectiveType.iconRes),
+                                        painter = appIcon(device.effectiveType.iconRes),
                                         contentDescription = null,
                                         tint = if (device.connected) c.accent else c.onSurface,
                                         modifier = Modifier.size(20.dp)
@@ -1076,7 +1076,7 @@ private fun AccessoryDeviceIconsSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        painter = painterResource(R.drawable.oui_custom_back),
+                        painter = appIcon(R.drawable.oui_custom_back),
                         contentDescription = "Back",
                         tint = c.onSurface,
                         modifier = Modifier.size(18.dp)
@@ -1139,7 +1139,7 @@ private fun AccessoryDeviceIconsSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                painter = painterResource(selectedDevice.detectedType.iconRes),
+                                painter = appIcon(selectedDevice.detectedType.iconRes),
                                 contentDescription = null,
                                 tint = if (isAutoSelected) c.accent else c.onSurface,
                                 modifier = Modifier.size(24.dp)
@@ -1234,7 +1234,7 @@ private fun AccessoryDeviceIconsSheet(
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Icon(
-                                            painter = painterResource(tileIconRes),
+                                            painter = appIcon(tileIconRes),
                                             contentDescription = null,
                                             tint = if (selected) c.accent else c.onSurface,
                                             modifier = Modifier.size(24.dp)
@@ -1275,7 +1275,7 @@ fun RulesMiscellaneousScreen(
                 OneUiListRow(
                     title = s.mediaPlaybackTitle,
                     summary = s.mediaPlaybackDescription,
-                    leadingIcon = painterResource(R.drawable.oui_ic_audio_media_note),
+                    leadingIcon = appIcon(R.drawable.oui_ic_audio_media_note),
                     trailing = { OneUiSwitch(state.smartMediaEnabled, viewModel::setSmartMediaEnabled) },
                     onClick = { viewModel.setSmartMediaEnabled(!state.smartMediaEnabled) }
                 )
@@ -1314,21 +1314,21 @@ fun RulesMiscellaneousScreen(
                 OneUiListRow(
                     title = s.callsTitle,
                     summary = s.callsDescription,
-                    leadingIcon = painterResource(R.drawable.oui_ic_audio_call),
+                    leadingIcon = appIcon(R.drawable.oui_ic_audio_call),
                     trailing = { OneUiSwitch(state.smartCallsEnabled, viewModel::setSmartCallsEnabled) },
                     onClick = { viewModel.setSmartCallsEnabled(!state.smartCallsEnabled) }
                 )
                 OneUiListRow(
                     title = s.navigationMapsTitle,
                     summary = s.navigationMapsDescription,
-                    leadingIcon = painterResource(R.drawable.oui_list_ic_car),
+                    leadingIcon = appIcon(R.drawable.oui_list_ic_car),
                     trailing = { OneUiSwitch(state.smartNavigationEnabled, viewModel::setSmartNavigationEnabled) },
                     onClick = { viewModel.setSmartNavigationEnabled(!state.smartNavigationEnabled) }
                 )
                 OneUiListRow(
                     title = s.weatherBroadcastsTitle,
                     summary = s.weatherBroadcastsDescription,
-                    leadingIcon = painterResource(R.drawable.oui_ic_info),
+                    leadingIcon = appIcon(R.drawable.oui_ic_info),
                     showDivider = false,
                     trailing = { OneUiSwitch(state.smartWeatherEnabled, viewModel::setSmartWeatherEnabled) },
                     onClick = { viewModel.setSmartWeatherEnabled(!state.smartWeatherEnabled) }
@@ -1372,7 +1372,7 @@ fun RulesPerAppBehaviorScreen(
         avoidKeyboard = true,
         actions = listOf(
             OneUiAction(
-                icon = painterResource(R.drawable.oui_custom_more_vert),
+                icon = appIcon(R.drawable.oui_custom_more_vert),
                 label = "More",
                 onClick = { showOverflowSheet = true }
             )
@@ -1398,7 +1398,7 @@ fun RulesPerAppBehaviorScreen(
                 OneUiListRow(
                     title = s.defaultsTitle,
                     summary = s.defaultsSubtitle,
-                    leadingIcon = painterResource(R.drawable.oui_tw_ic_ab_setting_mtrl),
+                    leadingIcon = appIcon(R.drawable.oui_tw_ic_ab_setting_mtrl),
                     leadingCircleColor = c.accent,
                     showDivider = false,
                     onClick = { showDefaultsSheet = true }
@@ -1491,7 +1491,7 @@ fun RulesPerAppBehaviorScreen(
             OneUiCardGroup(containerColor = c.background) {
                 OneUiListRow(
                     title = s.exportLabel,
-                    leadingIcon = painterResource(R.drawable.oui_custom_download),
+                    leadingIcon = appIcon(R.drawable.oui_custom_download),
                     onClick = {
                         showOverflowSheet = false
                         viewModel.exportPresentationOverrides()
@@ -1499,7 +1499,7 @@ fun RulesPerAppBehaviorScreen(
                 )
                 OneUiListRow(
                     title = s.importLabel,
-                    leadingIcon = painterResource(R.drawable.oui_custom_upload),
+                    leadingIcon = appIcon(R.drawable.oui_custom_upload),
                     showDivider = false,
                     onClick = {
                         showOverflowSheet = false
@@ -1616,7 +1616,7 @@ private fun AppPresentationEditorSheet(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.oui_tw_ic_ab_setting_mtrl),
+                                painter = appIcon(R.drawable.oui_tw_ic_ab_setting_mtrl),
                                 contentDescription = null,
                                 tint = c.background,
                                 modifier = Modifier.size(20.dp)
@@ -1857,7 +1857,7 @@ private fun PerAppColorPickerSection(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_stat_liveupdate),
+                            painter = appIcon(R.drawable.ic_stat_liveupdate),
                             contentDescription = null,
                             tint = previewOnPillColor,
                             modifier = Modifier.size(14.dp)
@@ -2018,7 +2018,7 @@ private fun PerAppColorPickerSection(
                                     ) {
                                         if (selected) {
                                             Icon(
-                                                painter = painterResource(R.drawable.oui_custom_check),
+                                                painter = appIcon(R.drawable.oui_custom_check),
                                                 contentDescription = preset.name,
                                                 tint = checkTint,
                                                 modifier = Modifier.size(16.dp)

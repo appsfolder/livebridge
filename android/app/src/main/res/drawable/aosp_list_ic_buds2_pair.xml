@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AOSP / Material Design monochrome glyph: Material compact in-ear buds pair -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.5,7C4.57,7 3,8.57 3,10.5c0,1.56 1.02,2.88 2.43,3.33L5,17h2.5l0.6,-3.25C9.2,13.17 10,11.94 10,10.5 10,8.57 8.43,7 6.5,7z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M17.5,7c-1.93,0 -3.5,1.57 -3.5,3.5 0,1.44 0.8,2.67 1.9,3.25L16.5,17H19l-0.43,-3.17C19.98,13.38 21,12.06 21,10.5 21,8.57 19.43,7 17.5,7z" />
+</vector>

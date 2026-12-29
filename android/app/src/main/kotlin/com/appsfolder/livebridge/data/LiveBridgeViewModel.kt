@@ -7,7 +7,11 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.appsfolder.livebridge.liveupdate.AccessoryBatteryLiveMonitor
+import com.appsfolder.livebridge.liveupdate.ChargingLiveMonitor
 import com.appsfolder.livebridge.liveupdate.ConverterPrefs
+import com.appsfolder.livebridge.liveupdate.LauncherIconSwitcher
+import com.appsfolder.livebridge.liveupdate.LiveBridgeTileService
 import com.appsfolder.livebridge.liveupdate.LiveParserDictionaryLoader
 import com.appsfolder.livebridge.liveupdate.LiveUpdateNotificationListenerService
 import com.appsfolder.livebridge.liveupdate.UpdateCheckScheduler
@@ -109,6 +113,7 @@ data class LiveBridgeUiState(
     val hyperBridgeEnabled: Boolean = false,
     val aospCuttingEnabled: Boolean = false,
     val aospCuttingLength: Int = 7,
+    val oneUiIconsEnabled: Boolean = true,
     // Settings: App Config
     val appThemeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val hapticsEnabled: Boolean = true,
@@ -244,6 +249,7 @@ class LiveBridgeViewModel(application: Application) : AndroidViewModel(applicati
                 hyperBridgeEnabled = prefs.getHyperBridgeEnabled(),
                 aospCuttingEnabled = prefs.getAospCuttingEnabled(),
                 aospCuttingLength = prefs.getAospCuttingLength(),
+                oneUiIconsEnabled = prefs.getOneUiIconsEnabled(),
                 appThemeMode = AppThemeMode.from(prefs.getAppThemeMode()),
                 hapticsEnabled = prefs.getHapticsEnabled(),
                 appLanguageTag = prefs.getAppLanguageTag(),
@@ -687,6 +693,18 @@ class LiveBridgeViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(aospCuttingLength = clamped) }
     }
 
+    fun setOneUiIconsEnabled(v: Boolean) {
+        repo.prefs.setOneUiIconsEnabled(v)
+        _uiState.update { it.copy(oneUiIconsEnabled = v) }
+        val app = getApplication<Application>()
+        LauncherIconSwitcher.apply(app, v)
+        LiveUpdateNotificationListenerService.invalidateSnapshotCache()
+        ChargingLiveMonitor.syncNow(app)
+        AccessoryBatteryLiveMonitor.syncNow(app)
+        LiveBridgeTileService.requestStateSync(app)
+        repo.syncNetworkSpeedForegroundService()
+    }
+
     // Settings: App Config
     fun setAppThemeMode(mode: AppThemeMode) {
         repo.prefs.setAppThemeMode(mode.id)
@@ -987,6 +1005,10 @@ class LiveBridgeViewModel(application: Application) : AndroidViewModel(applicati
         val ok = repo.importSettingsBackup(raw)
         if (ok) {
             refreshAllState()
+            val app = getApplication<Application>()
+            LauncherIconSwitcher.apply(app, repo.prefs.getOneUiIconsEnabled())
+            ChargingLiveMonitor.syncNow(app)
+            AccessoryBatteryLiveMonitor.syncNow(app)
             _recentsChanged.tryEmit(repo.prefs.getHideFromRecentsEnabled())
             showToast(_uiState.value.strings.liveBridgeSettingsImported)
         } else {

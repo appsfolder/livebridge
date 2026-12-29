@@ -67,13 +67,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -338,7 +341,7 @@ fun OneUiCheckIndicator(checked: Boolean, modifier: Modifier = Modifier) {
     ) {
         if (checked) {
             Icon(
-                painter = painterResource(R.drawable.oui_custom_check),
+                painter = appIcon(R.drawable.oui_custom_check),
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(14.dp)
@@ -493,7 +496,7 @@ fun OneUiExpandableSearchPill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painterResource(R.drawable.oui_custom_search),
+                appIcon(R.drawable.oui_custom_search),
                 contentDescription = null,
                 tint = c.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
@@ -518,7 +521,7 @@ fun OneUiExpandableSearchPill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painterResource(R.drawable.oui_custom_search),
+                appIcon(R.drawable.oui_custom_search),
                 contentDescription = null,
                 tint = c.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
@@ -546,7 +549,7 @@ fun OneUiExpandableSearchPill(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    painterResource(R.drawable.oui_fab_sys_close),
+                    appIcon(R.drawable.oui_fab_sys_close),
                     contentDescription = "Clear search",
                     tint = c.onSurface,
                     modifier = Modifier.size(18.dp)
@@ -695,10 +698,10 @@ fun OneUiToastHost(
 }
 
 /**
- * Samsung One UI 4-dot circular indeterminate loading indicator (`sesl_progress_circle`).
- * Four alternating blue & green dots rotate smoothly clockwise while breathing inward and outward
- * using Samsung's symmetric `SineInOut33` progress easing. Reads animation phase inside `Canvas`
- * so frames only invalidate draw without triggering recomposition.
+ * Samsung One UI 4-dot circular indeterminate loading indicator (`sesl_progress_circle`),
+ * switching to an AOSP / Material 3 Expressive wavy circular loading ring when
+ * [LocalUseOneUiIcons] is `false`. Reads animation phase inside `Canvas` so frames
+ * only invalidate draw without triggering recomposition.
  */
 @Composable
 fun OneUiLoadingIndicator(
@@ -707,6 +710,15 @@ fun OneUiLoadingIndicator(
     primaryColor: Color = OneUi.colors.accent,
     secondaryColor: Color = OneUiLightColors.positive
 ) {
+    if (!LocalUseOneUiIcons.current) {
+        AospWavyLoadingIndicator(
+            modifier = modifier,
+            size = size,
+            color = primaryColor
+        )
+        return
+    }
+
     val infinite = rememberInfiniteTransition(label = "oneUiLoading")
     val phase = infinite.animateFloat(
         initialValue = 0f,
@@ -751,9 +763,110 @@ fun OneUiLoadingIndicator(
     }
 }
 
+private const val AOSP_WAVY_ROTATION_MS = 1800
+private const val AOSP_WAVY_SWEEP_MS = 1350
+private const val AOSP_WAVY_RIPPLE_MS = 900
+private const val AOSP_WAVY_LINEAR_SWEEP_MS = 1200
+
 /**
- * Samsung One UI 6dp rounded linear progress bar (determinate or indeterminate).
- * Matches One UI usage/download bars without Material 3's stop-indicator dot or track gap.
+ * AOSP / Material 3 Expressive indeterminate circular wavy loading indicator.
+ * Renders a smooth rotating and breathing sinusoidal wavy arc with a subtle gap-separated track.
+ */
+@Composable
+private fun AospWavyLoadingIndicator(
+    modifier: Modifier = Modifier,
+    size: Dp = 24.dp,
+    color: Color = OneUi.colors.accent
+) {
+    val infinite = rememberInfiniteTransition(label = "aospWavyLoading")
+    val rotationPhase = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = AOSP_WAVY_ROTATION_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "aospWavyRotation"
+    )
+    val sweepPhase = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = AOSP_WAVY_SWEEP_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "aospWavySweep"
+    )
+    val wavePhase = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = AOSP_WAVY_RIPPLE_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "aospWavyRipple"
+    )
+    val wavePath = remember { Path() }
+
+    Canvas(modifier = modifier.size(size)) {
+        val minDim = this.size.minDimension
+        val cx = this.size.width / 2f
+        val cy = this.size.height / 2f
+        val strokeWidth = (minDim * 0.115f).coerceAtLeast(2.dp.toPx())
+        val waveAmplitude = minDim * 0.068f
+        val baseRadius = (minDim * 0.5f - strokeWidth * 0.5f - waveAmplitude - minDim * 0.02f)
+            .coerceAtLeast(1f)
+        val waveCount = 8
+
+        val breath = 0.5f - 0.5f * cos(sweepPhase.value * 2.0 * PI).toFloat()
+        val sweepDeg = 75f + 195f * breath
+        val startDeg = rotationPhase.value * 360f + (1f - breath) * 45f
+        val waveOffset = wavePhase.value * 2.0 * PI
+
+        val gapDeg = 22f
+        val trackSweep = 360f - sweepDeg - gapDeg * 2f
+        if (trackSweep > 4f) {
+            drawArc(
+                color = color.copy(alpha = 0.16f),
+                startAngle = startDeg + sweepDeg + gapDeg,
+                sweepAngle = trackSweep,
+                useCenter = false,
+                topLeft = Offset(cx - baseRadius, cy - baseRadius),
+                size = Size(baseRadius * 2f, baseRadius * 2f),
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            )
+        }
+
+        val steps = 72
+        wavePath.reset()
+        for (i in 0..steps) {
+            val frac = i.toFloat() / steps
+            val angleRad = (startDeg + sweepDeg * frac) * (PI / 180.0)
+            val r = baseRadius + waveAmplitude * sin(waveCount * angleRad - waveOffset).toFloat()
+            val x = cx + r * cos(angleRad).toFloat()
+            val y = cy + r * sin(angleRad).toFloat()
+            if (i == 0) {
+                wavePath.moveTo(x, y)
+            } else {
+                wavePath.lineTo(x, y)
+            }
+        }
+        drawPath(
+            path = wavePath,
+            color = color,
+            style = Stroke(
+                width = strokeWidth,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
+        )
+    }
+}
+
+/**
+ * Samsung One UI 6dp rounded linear progress bar (determinate or indeterminate),
+ * switching to an AOSP / Material 3 Expressive wavy linear progress wave when
+ * [LocalUseOneUiIcons] is `false`.
  */
 @Composable
 fun OneUiLinearProgressBar(
@@ -762,6 +875,16 @@ fun OneUiLinearProgressBar(
     color: Color = OneUi.colors.accent,
     trackColor: Color = OneUi.colors.surfaceContainer
 ) {
+    if (!LocalUseOneUiIcons.current) {
+        AospWavyLinearProgressBar(
+            progress = progress,
+            modifier = modifier,
+            color = color,
+            trackColor = trackColor
+        )
+        return
+    }
+
     val isDeterminate = progress != null && progress > 0f
     if (isDeterminate) {
         val animatedProgress by animateFloatAsState(
@@ -813,6 +936,131 @@ fun OneUiLinearProgressBar(
                 size = Size(barWidth, size.height),
                 cornerRadius = radius
             )
+        }
+    }
+}
+
+/**
+ * AOSP / Material 3 Expressive wavy linear progress bar (determinate or indeterminate).
+ * Renders an animated scrolling sine wave for active progress paired with a flat rounded track.
+ */
+@Composable
+private fun AospWavyLinearProgressBar(
+    progress: Float?,
+    modifier: Modifier = Modifier,
+    color: Color = OneUi.colors.accent,
+    trackColor: Color = OneUi.colors.surfaceContainer
+) {
+    val isDeterminate = progress != null && progress > 0f
+    val infinite = rememberInfiniteTransition(label = "aospWavyLinear")
+    val wavePhase = infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = AOSP_WAVY_RIPPLE_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "aospWavyLinearWave"
+    )
+    val wavePath = remember { Path() }
+
+    if (isDeterminate) {
+        val animatedProgress by animateFloatAsState(
+            targetValue = progress!!.coerceIn(0f, 1f),
+            animationSpec = tween(OneUiDuration.Short, easing = OneUiEasing.Default),
+            label = "aospWavyLinearProgress"
+        )
+        Canvas(modifier = modifier.height(10.dp)) {
+            val strokeWidth = 3.2.dp.toPx()
+            val pad = strokeWidth / 2f
+            val centerY = size.height / 2f
+            val amplitude = ((size.height - strokeWidth) * 0.42f).coerceAtLeast(1f)
+            val wavelength = 20.dp.toPx()
+            val phaseRad = wavePhase.value * 2.0 * PI
+            val usableWidth = (size.width - strokeWidth).coerceAtLeast(1f)
+            val activeEndX = (pad + usableWidth * animatedProgress).coerceIn(pad, size.width - pad)
+            val gapPx = 6.dp.toPx()
+
+            val trackStartX = activeEndX + gapPx
+            if (trackStartX < size.width - pad) {
+                drawLine(
+                    color = trackColor,
+                    start = Offset(trackStartX, centerY),
+                    end = Offset(size.width - pad, centerY),
+                    strokeWidth = strokeWidth,
+                    cap = StrokeCap.Round
+                )
+            }
+            if (animatedProgress < 0.98f) {
+                drawCircle(
+                    color = color,
+                    radius = strokeWidth * 0.5f,
+                    center = Offset(size.width - pad, centerY)
+                )
+            }
+
+            if (activeEndX > pad + 1f) {
+                val steps = ((activeEndX - pad) / 2f).toInt().coerceIn(8, 240)
+                wavePath.reset()
+                for (i in 0..steps) {
+                    val x = pad + (activeEndX - pad) * (i.toFloat() / steps)
+                    val y = centerY + amplitude * sin((x / wavelength) * 2.0 * PI - phaseRad).toFloat()
+                    if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
+                }
+                drawPath(
+                    path = wavePath,
+                    color = color,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
+        }
+    } else {
+        val sweepPhase = infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(
+                    durationMillis = AOSP_WAVY_LINEAR_SWEEP_MS,
+                    easing = OneUiEasing.SineInOut33
+                ),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "aospWavyLinearSweep"
+        )
+        Canvas(modifier = modifier.height(10.dp)) {
+            val strokeWidth = 3.2.dp.toPx()
+            val pad = strokeWidth / 2f
+            val centerY = size.height / 2f
+            val amplitude = ((size.height - strokeWidth) * 0.42f).coerceAtLeast(1f)
+            val wavelength = 20.dp.toPx()
+            val phaseRad = wavePhase.value * 2.0 * PI
+
+            drawLine(
+                color = trackColor,
+                start = Offset(pad, centerY),
+                end = Offset(size.width - pad, centerY),
+                strokeWidth = strokeWidth,
+                cap = StrokeCap.Round
+            )
+
+            val barWidth = (size.width * 0.42f).coerceAtLeast(strokeWidth * 2f)
+            val rawStart = -barWidth + (size.width + barWidth) * sweepPhase.value
+            val xStart = rawStart.coerceAtLeast(pad)
+            val xEnd = (rawStart + barWidth).coerceAtMost(size.width - pad)
+            if (xEnd > xStart + 1f) {
+                val steps = ((xEnd - xStart) / 2f).toInt().coerceIn(8, 160)
+                wavePath.reset()
+                for (i in 0..steps) {
+                    val x = xStart + (xEnd - xStart) * (i.toFloat() / steps)
+                    val y = centerY + amplitude * sin((x / wavelength) * 2.0 * PI - phaseRad).toFloat()
+                    if (i == 0) wavePath.moveTo(x, y) else wavePath.lineTo(x, y)
+                }
+                drawPath(
+                    path = wavePath,
+                    color = color,
+                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
         }
     }
 }
