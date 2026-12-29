@@ -668,8 +668,13 @@ fun SettingsTabScreen(
                 )
                 OneUiListRow(
                     title = s.backupRestoreTitle,
-                    showDivider = false,
                     onClick = { onNavigate(Routes.SETTINGS_BACKUP) }
+                )
+                OneUiListRow(
+                    title = s.liveNotificationsGuideRowTitle,
+                    summary = s.liveNotificationsGuideRowSubtitle,
+                    showDivider = false,
+                    onClick = { onNavigate(Routes.WELCOME_GUIDE) }
                 )
             }
         }

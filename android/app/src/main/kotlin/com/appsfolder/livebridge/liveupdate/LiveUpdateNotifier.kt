@@ -1520,6 +1520,16 @@ object LiveUpdateNotifier {
         }
     }
 
+    internal fun reviveSourceKeyOnFreshPost(sourceKey: String) {
+        if (sourceKey.isBlank()) return
+        synchronized(stateLock) {
+            userDismissedMirrorKeys.remove(sourceKey)
+            userDismissedMirrorKeys.removeAll(sourceContentRevisions.remove(sourceKey))
+            sbnToAggregateKey[sourceKey]?.let(userDismissedMirrorKeys::remove)
+            sbnToOtpAggregateKey[sourceKey]?.let(userDismissedMirrorKeys::remove)
+        }
+    }
+
     fun cancelMirrored(context: Context, sbn: StatusBarNotification) =
         cancelMirroredSourceKey(context, sbn.key)
 
@@ -1586,7 +1596,7 @@ object LiveUpdateNotifier {
             sourceKeys
         }
         MirrorActionHelper.clearActionsForNotification(sbn.id)
-        dismissedSourceKeys.forEach(LiveUpdateNotificationListenerService::cancelSnoozedSource)
+        dismissedSourceKeys.forEach(LiveUpdateNotificationListenerService::stopFastPollForSnoozedSource)
     }
 
     fun dismissFromWatch(context: Context, notificationId: Int) {
@@ -1613,7 +1623,7 @@ object LiveUpdateNotifier {
         MirrorActionHelper.clearActionsForNotification(notificationId)
         NotificationManagerCompat.from(context).cancel(notificationId)
         WearBridge.cancelLiveUpdate(context, notificationId)
-        dismissedSourceKeys.forEach(LiveUpdateNotificationListenerService::cancelSnoozedSource)
+        dismissedSourceKeys.forEach(LiveUpdateNotificationListenerService::stopFastPollForSnoozedSource)
     }
 
     fun handleMirroredActionDismiss(

@@ -82,11 +82,11 @@ fun SettingsUpdateScreen(
     state: LiveBridgeUiState,
     viewModel: LiveBridgeViewModel,
     onBack: () -> Unit,
-    onOpenUrl: (String) -> Unit
+    onOpenUrl: (String) -> Unit,
+    onOpenGuide: () -> Unit = {}
 ) {
     val s = state.strings
     val c = OneUi.colors
-    var showSetupGuide by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.updateAvailable) {
         if (state.updateAvailable && (state.releaseNotes.isBlank() || state.latestReleaseApkUrl.isBlank())) {
@@ -241,18 +241,10 @@ fun SettingsUpdateScreen(
                             modifier = Modifier.size(22.dp)
                         )
                     },
-                    onClick = { showSetupGuide = true }
+                    onClick = onOpenGuide
                 )
             }
         }
-    }
-
-    if (showSetupGuide) {
-        LiveNotificationsSetupGuideSheet(
-            strings = s,
-            onOpenDeveloperOptions = { viewModel.openDeveloperOptionsSettings() },
-            onDismiss = { showSetupGuide = false }
-        )
     }
 }
 

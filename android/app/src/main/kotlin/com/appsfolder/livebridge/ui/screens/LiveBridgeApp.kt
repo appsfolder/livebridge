@@ -3,7 +3,11 @@ package com.appsfolder.livebridge.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,6 +40,8 @@ import com.appsfolder.livebridge.data.LiveBridgeViewModel
 import com.appsfolder.livebridge.ui.oneui.LocalOneUiScreenPhase
 import com.appsfolder.livebridge.ui.oneui.OneUi
 import com.appsfolder.livebridge.ui.oneui.OneUiAdaptiveNavRail
+import com.appsfolder.livebridge.ui.oneui.OneUiDuration
+import com.appsfolder.livebridge.ui.oneui.OneUiEasing
 import com.appsfolder.livebridge.ui.oneui.OneUiFloatingBottomBar
 import com.appsfolder.livebridge.ui.oneui.OneUiNavIconAnimation
 import com.appsfolder.livebridge.ui.oneui.OneUiNavItem
@@ -65,6 +71,7 @@ object Routes {
     const val SETTINGS_TEXT_FILTERS = "settings/text_filters"
     const val SETTINGS_SOURCE_CHANNELS = "settings/source_channels"
     const val SETTINGS_BACKUP = "settings/backup"
+    const val WELCOME_GUIDE = "welcome/guide"
 }
 
 @Composable
@@ -199,7 +206,13 @@ fun LiveBridgeApp(
             }
             composable(Routes.SETTINGS_UPDATE) {
                 ProvideScreenPhase {
-                    SettingsUpdateScreen(state, viewModel, onBack = popBack, onOpenUrl = openUrl)
+                    SettingsUpdateScreen(
+                        state = state,
+                        viewModel = viewModel,
+                        onBack = popBack,
+                        onOpenUrl = openUrl,
+                        onOpenGuide = { navController.navigate(Routes.WELCOME_GUIDE) }
+                    )
                 }
             }
             composable(Routes.SETTINGS_EXPERIMENTAL) {
@@ -243,6 +256,16 @@ fun LiveBridgeApp(
                     SettingsBackupRestoreScreen(state, viewModel, onBack = popBack)
                 }
             }
+            composable(Routes.WELCOME_GUIDE) {
+                ProvideScreenPhase {
+                    WelcomeGuideScreen(
+                        state = state,
+                        viewModel = viewModel,
+                        isFirstRun = false,
+                        onFinish = popBack
+                    )
+                }
+            }
         }
 
         OneUiToastHost(
@@ -253,11 +276,16 @@ fun LiveBridgeApp(
                 .padding(bottom = 84.dp)
         )
 
-        if (!state.isLoading && !state.liveNotificationsGuideSeen) {
-            LiveNotificationsSetupGuideSheet(
-                strings = state.strings,
-                onOpenDeveloperOptions = { viewModel.openDeveloperOptionsSettings() },
-                onDismiss = { viewModel.markLiveNotificationsGuideSeen() }
+        AnimatedVisibility(
+            visible = !state.isLoading && !state.liveNotificationsGuideSeen,
+            enter = fadeIn(tween(OneUiDuration.Default, easing = OneUiEasing.Default)),
+            exit = fadeOut(tween(OneUiDuration.Short, easing = OneUiEasing.Exit))
+        ) {
+            WelcomeGuideScreen(
+                state = state,
+                viewModel = viewModel,
+                isFirstRun = true,
+                onFinish = { viewModel.markLiveNotificationsGuideSeen() }
             )
         }
     }

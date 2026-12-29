@@ -43,4 +43,83 @@ class SourceNotificationLifecycleTest {
         state.posted("chat")
         assertTrue(state.reconcile(setOf("chat"), setOf("chat")).isEmpty())
     }
+
+    @Test fun postedReturnsTrueOnlyWhenRecoveringFromIntentionalRemoval() {
+        val state = SourceNotificationLifecycle()
+        assertFalse(state.posted("whatsapp-chat"))
+        assertFalse(state.posted("whatsapp-chat"))
+
+        state.retainMirrorAfterRemoval("whatsapp-chat")
+        assertTrue(state.posted("whatsapp-chat"))
+        assertFalse(state.posted("whatsapp-chat"))
+    }
+
+    @Test fun clearableMessagingNotificationsAreCancelledNeverSnoozed() {
+        assertFalse(
+            OriginalDismissStrategy.shouldSnoozeInsteadOfCancel(
+                isOngoing = false,
+                isClearable = true,
+                isProgressDedup = false,
+                progressMax = -1,
+                progressIndeterminate = false
+            )
+        )
+        assertFalse(
+            OriginalDismissStrategy.shouldSnoozeInsteadOfCancel(
+                isOngoing = false,
+                isClearable = true,
+                isProgressDedup = false,
+                progressMax = 0,
+                progressIndeterminate = false
+            )
+        )
+    }
+
+    @Test fun ongoingNonClearableAndProgressNotificationsStillSnooze() {
+        assertTrue(
+            OriginalDismissStrategy.shouldSnoozeInsteadOfCancel(
+                isOngoing = true,
+                isClearable = true,
+                isProgressDedup = false,
+                progressMax = 0,
+                progressIndeterminate = false
+            )
+        )
+        assertTrue(
+            OriginalDismissStrategy.shouldSnoozeInsteadOfCancel(
+                isOngoing = false,
+                isClearable = false,
+                isProgressDedup = false,
+                progressMax = 0,
+                progressIndeterminate = false
+            )
+        )
+        assertTrue(
+            OriginalDismissStrategy.shouldSnoozeInsteadOfCancel(
+                isOngoing = false,
+                isClearable = true,
+                isProgressDedup = true,
+                progressMax = 0,
+                progressIndeterminate = false
+            )
+        )
+        assertTrue(
+            OriginalDismissStrategy.shouldSnoozeInsteadOfCancel(
+                isOngoing = false,
+                isClearable = true,
+                isProgressDedup = false,
+                progressMax = 100,
+                progressIndeterminate = false
+            )
+        )
+        assertTrue(
+            OriginalDismissStrategy.shouldSnoozeInsteadOfCancel(
+                isOngoing = false,
+                isClearable = true,
+                isProgressDedup = false,
+                progressMax = 0,
+                progressIndeterminate = true
+            )
+        )
+    }
 }

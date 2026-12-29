@@ -63,6 +63,19 @@ class ConverterPrefs(context: Context) {
         prefs.edit().putBoolean("live_notifications_guide_seen", value).apply()
     }
 
+    internal fun ensureLegacyInteractiveSnoozeRecoveryWindow(nowMs: Long, windowMs: Long): Long {
+        val existing = prefs.getLong("legacy_interactive_snooze_recovery_until_ms", 0L)
+        if (existing > 0L) return existing
+        val untilMs = nowMs + windowMs
+        prefs.edit().putLong("legacy_interactive_snooze_recovery_until_ms", untilMs).apply()
+        return untilMs
+    }
+
+    internal fun isLegacyInteractiveSnoozeRecoveryActive(nowMs: Long): Boolean {
+        val untilMs = prefs.getLong("legacy_interactive_snooze_recovery_until_ms", 0L)
+        return untilMs > 0L && nowMs < untilMs
+    }
+
     fun getBlockedSourceChannelsRaw(): String = prefs.getString("blocked_source_channels", "{}") ?: "{}"
 
     fun setBlockedSourceChannelsRaw(value: String) {
