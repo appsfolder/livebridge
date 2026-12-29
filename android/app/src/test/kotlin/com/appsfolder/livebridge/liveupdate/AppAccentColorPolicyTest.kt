@@ -39,13 +39,21 @@ class AppAccentColorPolicyTest {
         )
         assertEquals(0xFFE8453C.toInt(), customResolved)
 
-        val autoFromSource = AppAccentColorPolicy.resolveColor(
+        val autoPrefersVibrantAppIconColor = AppAccentColorPolicy.resolveColor(
+            mode = AppAccentColorMode.AUTO,
+            customArgb = null,
+            sourceNotificationColor = 0xFF282828.toInt(), // YouTube dark gray source.color
+            extractedAppIconColor = 0xFFFF0000.toInt() // YouTube red icon
+        )
+        assertEquals(0xFFFF0000.toInt(), autoPrefersVibrantAppIconColor)
+
+        val autoFallsBackToVibrantSourceWhenIconMonochrome = AppAccentColorPolicy.resolveColor(
             mode = AppAccentColorMode.AUTO,
             customArgb = null,
             sourceNotificationColor = 0xFF1FAF38.toInt(),
-            extractedAppIconColor = 0xFF8B5CF6.toInt()
+            extractedAppIconColor = 0xFF3A3A3D.toInt()
         )
-        assertEquals(0xFF1FAF38.toInt(), autoFromSource)
+        assertEquals(0xFF1FAF38.toInt(), autoFallsBackToVibrantSourceWhenIconMonochrome)
 
         val autoFromIconWhenSourceMissing = AppAccentColorPolicy.resolveColor(
             mode = AppAccentColorMode.AUTO,

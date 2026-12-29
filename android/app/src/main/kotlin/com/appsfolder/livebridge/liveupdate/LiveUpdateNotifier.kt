@@ -2160,6 +2160,7 @@ object LiveUpdateNotifier {
 
         val extractedIconColor = if (appPresentationOverride.accentColorMode == AppAccentColorMode.AUTO) {
             resolveExtractedAppAccentColor(context, sbn.packageName)
+                ?: extractAccentColorFromBitmap(sourceLargeIcon)
         } else {
             null
         }
@@ -4550,15 +4551,9 @@ object LiveUpdateNotifier {
         return NativeAppStrings.text(context, "Copy code", "Скопировать код", "Copiar código", "Code kopieren", "Kodu kopyala")
     }
 
-    private fun resolveExtractedAppAccentColor(context: Context, packageName: String): Int? {
-        val key = packageName.trim().lowercase(Locale.ROOT)
-        if (key.isEmpty()) return null
-        val cached = appIconColorCache[key]
-        if (cached != null) {
-            return cached.takeIf { it != NO_EXTRACTED_COLOR }
-        }
-        val extracted = runCatching {
-            val bitmap = resolveAppLargeIconBitmap(context, packageName) ?: return@runCatching null
+    private fun extractAccentColorFromBitmap(bitmap: Bitmap?): Int? {
+        bitmap ?: return null
+        return runCatching {
             val sampleSize = 24
             val scaled = if (bitmap.width != sampleSize || bitmap.height != sampleSize) {
                 Bitmap.createScaledBitmap(bitmap, sampleSize, sampleSize, true)
@@ -4570,6 +4565,16 @@ object LiveUpdateNotifier {
             if (scaled !== bitmap) scaled.recycle()
             AppAccentColorPolicy.extractDominantColorFromPixels(pixels)
         }.getOrNull()
+    }
+
+    private fun resolveExtractedAppAccentColor(context: Context, packageName: String): Int? {
+        val key = packageName.trim().lowercase(Locale.ROOT)
+        if (key.isEmpty()) return null
+        val cached = appIconColorCache[key]
+        if (cached != null) {
+            return cached.takeIf { it != NO_EXTRACTED_COLOR }
+        }
+        val extracted = extractAccentColorFromBitmap(resolveAppLargeIconBitmap(context, packageName))
         appIconColorCache[key] = extracted ?: NO_EXTRACTED_COLOR
         return extracted
     }

@@ -32,7 +32,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -263,19 +262,19 @@ private fun GuidePageShell(
 @Composable
 private fun GuideHeroIcon(
     drawableRes: Int,
-    tintBackground: Color,
 ) {
+    val c = OneUi.colors
     Box(
         modifier = Modifier
             .size(68.dp)
             .clip(CircleShape)
-            .background(tintBackground),
+            .background(c.surface),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             painter = painterResource(drawableRes),
             contentDescription = null,
-            tint = Color.White,
+            tint = c.onSurface,
             modifier = Modifier.size(34.dp)
         )
     }
@@ -284,7 +283,6 @@ private fun GuideHeroIcon(
 @Composable
 private fun GuideWelcomePage(state: LiveBridgeUiState) {
     val s = state.strings
-    val c = OneUi.colors
     GuidePageShell(
         title = s.guidePage1Title,
         subtitle = s.guidePage1Subtitle,
@@ -294,20 +292,17 @@ private fun GuideWelcomePage(state: LiveBridgeUiState) {
             OneUiListRow(
                 title = s.guideFeature1Title,
                 summary = s.guideFeature1Body,
-                leadingIcon = painterResource(R.drawable.oui_ic_summarize_notification),
-                leadingCircleColor = c.accent
+                leadingIcon = painterResource(R.drawable.oui_ic_summarize_notification)
             )
             OneUiListRow(
                 title = s.guideFeature2Title,
                 summary = s.guideFeature2Body,
-                leadingIcon = painterResource(R.drawable.oui_custom_check),
-                leadingCircleColor = c.positive
+                leadingIcon = painterResource(R.drawable.oui_custom_check)
             )
             OneUiListRow(
                 title = s.guideFeature3Title,
                 summary = s.guideFeature3Body,
                 leadingIcon = painterResource(R.drawable.oui_list_ic_wearable),
-                leadingCircleColor = c.warning,
                 showDivider = false
             )
         }
@@ -325,10 +320,7 @@ private fun GuidePermissionsSetupPage(
         title = s.guidePage2Title,
         subtitle = s.guidePage2Subtitle,
         heroSlot = {
-            GuideHeroIcon(
-                drawableRes = R.drawable.oui_ic_category_security_privacy,
-                tintBackground = c.accent
-            )
+            GuideHeroIcon(drawableRes = R.drawable.oui_ic_category_security_privacy)
         }
     ) {
         OneUiCardGroup {
@@ -464,35 +456,28 @@ private fun GuideStatusPill(
 @Composable
 private fun GuideRulesAndAppsPage(state: LiveBridgeUiState) {
     val s = state.strings
-    val c = OneUi.colors
     GuidePageShell(
         title = s.guidePage3Title,
         subtitle = s.guidePage3Subtitle,
         heroSlot = {
-            GuideHeroIcon(
-                drawableRes = R.drawable.oui_ic_note_task_shortcut_keyguard,
-                tintBackground = c.accent
-            )
+            GuideHeroIcon(drawableRes = R.drawable.oui_ic_note_task_shortcut_keyguard)
         }
     ) {
         OneUiCardGroup {
             OneUiListRow(
                 title = s.guideRuleSmartTitle,
                 summary = s.guideRuleSmartBody,
-                leadingIcon = painterResource(R.drawable.oui_custom_galaxy_ai),
-                leadingCircleColor = c.accent
+                leadingIcon = painterResource(R.drawable.oui_custom_galaxy_ai)
             )
             OneUiListRow(
                 title = s.guideRuleBypassTitle,
                 summary = s.guideRuleBypassBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_summarize_notification),
-                leadingCircleColor = c.positive
+                leadingIcon = painterResource(R.drawable.oui_ic_summarize_notification)
             )
             OneUiListRow(
                 title = s.guideRulePerAppTitle,
                 summary = s.guideRulePerAppBody,
                 leadingIcon = painterResource(R.drawable.oui_tw_ic_ab_edit_mtrl),
-                leadingCircleColor = c.warning,
                 showDivider = false
             )
         }
@@ -502,35 +487,28 @@ private fun GuideRulesAndAppsPage(state: LiveBridgeUiState) {
 @Composable
 private fun GuideActionsAndMonitorsPage(state: LiveBridgeUiState) {
     val s = state.strings
-    val c = OneUi.colors
     GuidePageShell(
         title = s.guidePage4Title,
         subtitle = s.guidePage4Subtitle,
         heroSlot = {
-            GuideHeroIcon(
-                drawableRes = R.drawable.oui_ic_charging_noti,
-                tintBackground = c.positive
-            )
+            GuideHeroIcon(drawableRes = R.drawable.oui_ic_charging_noti)
         }
     ) {
         OneUiCardGroup {
             OneUiListRow(
                 title = s.guideActionsTitle,
                 summary = s.guideActionsBody,
-                leadingIcon = painterResource(R.drawable.oui_list_ic_accessmsg),
-                leadingCircleColor = c.accent
+                leadingIcon = painterResource(R.drawable.oui_list_ic_accessmsg)
             )
             OneUiListRow(
                 title = s.guideSoundsTitle,
                 summary = s.guideSoundsBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_notifications_sound),
-                leadingCircleColor = c.warning
+                leadingIcon = painterResource(R.drawable.oui_ic_notifications_sound)
             )
             OneUiListRow(
                 title = s.guideMonitorsTitle,
                 summary = s.guideMonitorsBody,
                 leadingIcon = painterResource(R.drawable.oui_systemui_ic_buds4_pair_solid),
-                leadingCircleColor = c.positive,
                 showDivider = false
             )
         }
@@ -545,30 +523,24 @@ private fun GuideTipsAndReliabilityPage(state: LiveBridgeUiState) {
         title = s.guidePage5Title,
         subtitle = s.guidePage5Subtitle,
         heroSlot = {
-            GuideHeroIcon(
-                drawableRes = R.drawable.oui_ic_category_battery_performance,
-                tintBackground = c.accent
-            )
+            GuideHeroIcon(drawableRes = R.drawable.oui_ic_category_battery_performance)
         }
     ) {
         OneUiCardGroup {
             OneUiListRow(
                 title = s.guideTipBatteryTitle,
                 summary = s.guideTipBatteryBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_category_battery_performance),
-                leadingCircleColor = c.positive
+                leadingIcon = painterResource(R.drawable.oui_ic_category_battery_performance)
             )
             OneUiListRow(
                 title = s.guideTipFiltersTitle,
                 summary = s.guideTipFiltersBody,
-                leadingIcon = painterResource(R.drawable.oui_ic_quick_settings),
-                leadingCircleColor = c.accent
+                leadingIcon = painterResource(R.drawable.oui_ic_quick_settings)
             )
             OneUiListRow(
                 title = s.guideTipBackupTitle,
                 summary = s.guideTipBackupBody,
                 leadingIcon = painterResource(R.drawable.oui_ic_info),
-                leadingCircleColor = c.warning,
                 showDivider = false
             )
         }

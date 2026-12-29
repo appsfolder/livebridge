@@ -67,13 +67,30 @@ internal object AppAccentColorPolicy {
         return when (mode) {
             AppAccentColorMode.CUSTOM -> normalizeOpaqueColor(customArgb) ?: defaultColor
             AppAccentColorMode.AUTO -> {
-                val usableSource = sanitizeSourceColor(sourceNotificationColor)
-                usableSource
+                val vibrantIcon = sanitizeVibrantColor(extractedAppIconColor)
+                val vibrantSource = sanitizeVibrantColor(sourceNotificationColor)
+                vibrantIcon
+                    ?: vibrantSource
+                    ?: sanitizeSourceColor(sourceNotificationColor)
                     ?: normalizeOpaqueColor(extractedAppIconColor)
                     ?: defaultColor
             }
             AppAccentColorMode.DEFAULT -> defaultColor
         }
+    }
+
+    private fun sanitizeVibrantColor(argb: Int?): Int? {
+        val opaque = sanitizeSourceColor(argb ?: 0) ?: return null
+        val r = ((opaque shr 16) and 0xFF) / 255.0
+        val g = ((opaque shr 8) and 0xFF) / 255.0
+        val b = (opaque and 0xFF) / 255.0
+        val cMax = max(r, max(g, b))
+        val cMin = min(r, min(g, b))
+        val delta = cMax - cMin
+        val sat = if (cMax <= 0.0001) 0.0 else delta / cMax
+        // Skip near-black, near-white, or low-saturation neutral grays (e.g. #282828 YouTube dark gray).
+        if (cMax < 0.18 || sat < 0.22 || delta < 0.08 || (cMax > 0.94 && sat < 0.15)) return null
+        return opaque
     }
 
     private fun sanitizeSourceColor(sourceColor: Int): Int? {
