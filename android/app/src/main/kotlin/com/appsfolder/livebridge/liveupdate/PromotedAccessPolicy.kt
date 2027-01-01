@@ -1,4 +1,4 @@
-package com.appsfolder.livebridge.liveupdate
+package com.kakao.taxi.liveupdate
 
 internal object PromotedAccessPolicy {
     fun status(apiAvailable: Boolean, granted: Boolean?, settingsAvailable: Boolean): String = when {

@@ -29,7 +29,6 @@ class _SettingsExperimentalScreenState
 
   bool _otpDedupEnabled = false;
   bool _smartDedupEnabled = false;
-  bool _ignoreDebuggingDevices = false;
   bool _animatedIslandEnabled = false;
   int _animatedIslandUpdateFrequencyMs = 2250;
   double _animatedIslandSliderValue = 150;
@@ -48,8 +47,6 @@ class _SettingsExperimentalScreenState
           LiveBridgePlatform.getOtpRemoveOriginalMessageEnabled();
       final Future<bool> smartDedupFuture =
           LiveBridgePlatform.getSmartRemoveOriginalMessageEnabled();
-      final Future<bool> ignoreDebuggingDevicesFuture =
-          LiveBridgePlatform.getSmartExternalDevicesIgnoreDebugging();
       final Future<bool> animatedIslandEnabledFuture =
           LiveBridgePlatform.getAnimatedIslandEnabled();
       final Future<int> animatedIslandUpdateFrequencyFuture =
@@ -57,7 +54,6 @@ class _SettingsExperimentalScreenState
 
       final bool otpDedupEnabled = await otpDedupFuture;
       final bool smartDedupEnabled = await smartDedupFuture;
-      final bool ignoreDebuggingDevices = await ignoreDebuggingDevicesFuture;
       final bool animatedIslandEnabled = await animatedIslandEnabledFuture;
       final int animatedIslandUpdateFrequencyMs =
           await animatedIslandUpdateFrequencyFuture;
@@ -74,7 +70,6 @@ class _SettingsExperimentalScreenState
       setState(() {
         _otpDedupEnabled = otpDedupEnabled;
         _smartDedupEnabled = smartDedupEnabled;
-        _ignoreDebuggingDevices = ignoreDebuggingDevices;
         _animatedIslandEnabled = animatedIslandEnabled;
         _animatedIslandUpdateFrequencyMs = normalizedFrequencyMs;
         _animatedIslandSliderValue = _sliderPositionForMs(
@@ -98,14 +93,6 @@ class _SettingsExperimentalScreenState
     }
     setState(() => _smartDedupEnabled = value);
     await LiveBridgePlatform.setSmartRemoveOriginalMessageEnabled(value);
-  }
-
-  Future<void> _setIgnoreDebuggingDevices(bool value) async {
-    if (value == _ignoreDebuggingDevices) {
-      return;
-    }
-    setState(() => _ignoreDebuggingDevices = value);
-    await LiveBridgePlatform.setSmartExternalDevicesIgnoreDebugging(value);
   }
 
   Future<void> _setAnimatedIslandEnabled(bool value) async {
@@ -183,20 +170,6 @@ class _SettingsExperimentalScreenState
           final bool nextValue = !_smartDedupEnabled;
           unawaited(LiveBridgeHaptics.toggle(nextValue));
           unawaited(_setSmartDedupEnabled(nextValue));
-        },
-      ),
-      LbListItemData(
-        title: strings.ignoreDebuggingDevicesTitle,
-        description: strings.ignoreDebuggingDevicesDescription,
-        showChevron: false,
-        toggleValue: _ignoreDebuggingDevices,
-        onToggle: (bool value) {
-          unawaited(_setIgnoreDebuggingDevices(value));
-        },
-        onTap: () {
-          final bool nextValue = !_ignoreDebuggingDevices;
-          unawaited(LiveBridgeHaptics.toggle(nextValue));
-          unawaited(_setIgnoreDebuggingDevices(nextValue));
         },
       ),
     ];

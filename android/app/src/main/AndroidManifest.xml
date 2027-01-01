@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -63,13 +64,24 @@
         </service>
 
         <service
-            android:name=".liveupdate.networkspeed.NetworkSpeedForegroundService"
+            android:name=".liveupdate.NetworkSpeedForegroundService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
         >
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Displays a user-enabled ongoing notification with locally measured network traffic speed"
+            />
+        </service>
+
+        <service
+            android:name=".liveupdate.FlashlightForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+        >
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps flashlight active and mirrors a segmented control in a Now Bar test notification"
             />
         </service>
 
@@ -91,10 +103,14 @@
             android:name=".liveupdate.OtpCopyReceiver"
             android:exported="false"
         />
-
         <receiver
-            android:name=".liveupdate.MirrorContentIntentReceiver"
+            android:name=".liveupdate.NotificationCapsuleActionReceiver"
             android:exported="false"
+        />
+
+        <meta-data
+            android:name="com.samsung.android.support.ongoing_activity"
+            android:value="true"
         />
 
         <meta-data android:name="flutterEmbedding" android:value="2" />

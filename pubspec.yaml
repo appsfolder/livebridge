@@ -1,7 +1,7 @@
 name: livebridge
 description: "Bridge regular Android notifications into Live Updates."
 publish_to: "none"
-version: 2.2.1+71
+version: 2.2.1+14130
 
 environment:
   sdk: ^3.9.2

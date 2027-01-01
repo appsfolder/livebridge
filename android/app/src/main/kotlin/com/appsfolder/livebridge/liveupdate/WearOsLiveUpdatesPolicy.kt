@@ -1,4 +1,4 @@
-package com.appsfolder.livebridge.liveupdate
+package com.kakao.taxi.liveupdate
 
 internal object WearOsLiveUpdatesPolicy {
     // Android 17 (API 37). Wear OS 7 adds native bridging of ongoing Live Updates.

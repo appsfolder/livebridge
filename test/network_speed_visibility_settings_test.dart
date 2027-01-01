@@ -20,6 +20,10 @@ void main() {
       switch (call.method) {
         case 'getNetworkSpeedMinThresholdBytesPerSecond':
           return 0;
+        case 'getNetworkSpeedNotificationColorArgb':
+          return 0xFF0F766E;
+        case 'getNetworkSpeedDisplayMode':
+          return 'total';
         case 'getNetworkSpeedHideWhenLocked':
           return hide;
         case 'setNetworkSpeedHideWhenLocked':

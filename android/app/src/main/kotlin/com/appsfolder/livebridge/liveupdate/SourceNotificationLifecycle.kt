@@ -1,4 +1,4 @@
-package com.appsfolder.livebridge.liveupdate
+package com.kakao.taxi.liveupdate
 
 /** Worker-thread owned. Tracks keys only; never retains notification images/content. */
 internal class SourceNotificationLifecycle {
