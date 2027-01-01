@@ -54,7 +54,8 @@ class LbProfileCard extends StatelessWidget {
                       width: LbSpacing.profileCardAvatarSize,
                       height: LbSpacing.profileCardAvatarSize,
                       child: Center(
-                        child: avatarChild ??
+                        child:
+                            avatarChild ??
                             LbIcon(
                               symbol: icon!,
                               size: LbSpacing.profileCardIconSize,

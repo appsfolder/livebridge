@@ -1,4 +1,5 @@
-# LiveBridge
+﻿# LiveBridge
+> This app is a fork of the [livebridge](https://github.com/appsfolder/livebridge), which uses the Samsung whitelisted and closed API for the Now Bar and uses a spoof for com.locnall.KimGiSa to avoid whitelist
 
 LiveBridge is a Flutter Android app with native Kotlin logic that converts regular notifications into Android Live Updates (Live Activity-like UX on Android 16+)
 
@@ -60,6 +61,7 @@ LiveBridge is made for users first. You do not need to build the project yoursel
 ## Exclusive features
 
 - Xiaomi's native Hyper Island (shout out to [D4vidDf](https://github.com/D4vidDf/HyperIsland-ToolKit))
+- Samsung Now Bar API 
 
 ## Requirements
 
@@ -68,8 +70,6 @@ LiveBridge is made for users first. You do not need to build the project yoursel
 - Android 16+ device
 
 ## Quick Start
-
-Developer setup:
 
 ```bash
 flutter pub get
@@ -126,4 +126,4 @@ APK builds or other binaries.
 
 - [D4vidDf](https://github.com/D4vidDf/HyperIsland-ToolKit) for the Hyper Island toolkit
 - [RossSihovsk](https://github.com/RossSihovsk/LiveMedia) for the Live Media
-- [realMoai](https://github.com/realMoai/NowbarMeter) & [Mystery00](https://github.com/Mystery00/PixelMeter) for the Network stats
+

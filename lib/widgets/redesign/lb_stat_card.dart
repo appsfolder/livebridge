@@ -78,10 +78,7 @@ class LbStatCard extends StatelessWidget {
 }
 
 class _LbStatCardText extends StatelessWidget {
-  const _LbStatCardText({
-    required this.text,
-    required this.style,
-  });
+  const _LbStatCardText({required this.text, required this.style});
 
   final String text;
   final TextStyle style;

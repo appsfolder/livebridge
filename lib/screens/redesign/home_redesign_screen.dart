@@ -30,12 +30,12 @@ import 'rules_otp_codes_screen.dart';
 import 'rules_network_connections_screen.dart';
 import 'rules_miscellaneous_screen.dart';
 import 'rules_bypass_screen.dart';
+import 'rules_notification_capsule_screen.dart';
 import 'rules_per_app_behavior_screen.dart';
 import 'rules_progress_screen.dart';
 import 'rules_runtime.dart';
 import 'rules_smart_conversion_screen.dart';
 import 'settings_report_bug_screen.dart';
-import 'settings_brand_specific_screen.dart';
 import 'settings_experimental_screen.dart';
 import 'settings_permissions_screen.dart';
 import 'settings_support_screen.dart';
@@ -502,10 +502,20 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  Future<void> _openGithub() async {
+  Future<void> _openUpstreamGithub() async {
     unawaited(LiveBridgeHaptics.openSurface());
     final bool opened = await _launchExternalUrl(
       Uri.parse('https://github.com/appsfolder/livebridge'),
+    );
+    if (!opened && mounted) {
+      showLbToast(context, message: AppStrings.of(context).githubOpenFailed);
+    }
+  }
+
+  Future<void> _openForkGithub() async {
+    unawaited(LiveBridgeHaptics.openSurface());
+    final bool opened = await _launchExternalUrl(
+      Uri.parse('https://github.com/Spottq/livebridge'),
     );
     if (!opened && mounted) {
       showLbToast(context, message: AppStrings.of(context).githubOpenFailed);
@@ -554,16 +564,16 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
     return _pushRulesDetailScreen(const RulesBypassScreen());
   }
 
+  Future<void> _openRulesNotificationCapsuleScreen() {
+    return _pushRulesDetailScreen(const RulesNotificationCapsuleScreen());
+  }
+
   Future<void> _openPermissionsScreen() {
     return _pushRulesDetailScreen(const SettingsPermissionsScreen());
   }
 
   Future<void> _openExperimentalScreen() {
     return _pushRulesDetailScreen(const SettingsExperimentalScreen());
-  }
-
-  Future<void> _openBrandSpecificScreen() {
-    return _pushRulesDetailScreen(const SettingsBrandSpecificScreen());
   }
 
   Future<void> _openAppConfigScreen() {
@@ -779,7 +789,12 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
               secondaryText: strings.statusByPrefix,
               secondaryAccentText: 'appsfolder',
               secondaryAccentOnTap: () {
-                unawaited(_openGithub());
+                unawaited(_openUpstreamGithub());
+              },
+              secondaryTrailingText: ' & ',
+              secondaryTrailingAccentText: 'spotty',
+              secondaryTrailingAccentOnTap: () {
+                unawaited(_openForkGithub());
               },
               toggleOffset: _masterToggleWobbleOffset.value,
               toggleHapticsEnabled: false,
@@ -944,6 +959,16 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
       ),
     ];
 
+    final List<LbListItemData> capsuleItems = <LbListItemData>[
+      LbListItemData(
+        title: strings.smartNotificationCapsuleTitle,
+        onTap: () {
+          unawaited(LiveBridgeHaptics.selection());
+          unawaited(_openRulesNotificationCapsuleScreen());
+        },
+      ),
+    ];
+
     return _buildTabScaffold(
       topInset: topInset,
       bottomInset: bottomInset,
@@ -970,6 +995,11 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
           items: secondaryItems,
           rowHeight: LbSpacing.recentRowHeight,
         ),
+        const SizedBox(height: LbSpacing.statCardGap),
+        LbListComponent(
+          items: capsuleItems,
+          rowHeight: LbSpacing.recentRowHeight,
+        ),
       ],
     );
   }
@@ -986,13 +1016,6 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
         onTap: () {
           unawaited(LiveBridgeHaptics.selection());
           unawaited(_openExperimentalScreen());
-        },
-      ),
-      LbListItemData(
-        title: strings.brandSpecificTitle,
-        onTap: () {
-          unawaited(LiveBridgeHaptics.selection());
-          unawaited(_openBrandSpecificScreen());
         },
       ),
       LbListItemData(

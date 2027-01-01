@@ -6,9 +6,11 @@ import '../../l10n/app_strings.dart';
 import '../../models/app_models.dart';
 import '../../theme/livebridge_tokens.dart';
 import '../../utils/livebridge_haptics.dart';
+import '../notification_color_picker.dart';
 import 'lb_icon.dart';
 import 'lb_installed_app_avatar.dart';
 import 'lb_list_component.dart';
+import 'lb_modal_bottom_sheet.dart';
 import 'lb_selection_indicator.dart';
 
 class LbAppPresentationEditorSheet extends StatefulWidget {
@@ -32,17 +34,32 @@ class LbAppPresentationEditorSheet extends StatefulWidget {
 
 class _LbAppPresentationEditorSheetState
     extends State<LbAppPresentationEditorSheet> {
+  late AppNotificationIconSource _iconSource = widget.value.iconSource;
   late AppPresentationTitleSource _titleSource =
       widget.value.effectiveTitleSource;
   late AppPresentationContentSource _contentSource =
       widget.value.effectiveContentSource;
   late bool _removeOriginalMessage = widget.value.removeOriginalMessage;
+  late int? _notificationColorArgb = widget.value.notificationColorArgb;
+  late bool _notificationColorEnabled = widget.value.notificationColorEnabled;
 
   AppPresentationOverride get _currentValue => widget.value.copyWith(
+    iconSource: _iconSource,
     titleSource: _titleSource,
     contentSource: _contentSource,
     removeOriginalMessage: _removeOriginalMessage,
+    notificationColorArgb: _notificationColorArgb,
+    notificationColorEnabled: _notificationColorEnabled,
   );
+
+  Future<void> _setIconSource(AppNotificationIconSource value) async {
+    if (value == _iconSource) {
+      return;
+    }
+    setState(() => _iconSource = value);
+    unawaited(LiveBridgeHaptics.selection());
+    widget.onChanged(_currentValue);
+  }
 
   Future<void> _setTitleSource(AppPresentationTitleSource value) async {
     if (value == _titleSource) {
@@ -50,6 +67,48 @@ class _LbAppPresentationEditorSheetState
     }
     setState(() => _titleSource = value);
     unawaited(LiveBridgeHaptics.selection());
+    widget.onChanged(_currentValue);
+  }
+
+  Future<void> _setCustomNotificationColorEnabled(bool value) async {
+    if (_notificationColorEnabled == value) {
+      return;
+    }
+    setState(() {
+      _notificationColorEnabled = value;
+      _notificationColorArgb ??= defaultNotificationColorArgb;
+    });
+    unawaited(LiveBridgeHaptics.toggle(value));
+    widget.onChanged(_currentValue);
+  }
+
+  Future<void> _openNotificationColorPicker() async {
+    final AppStrings strings = AppStrings.of(context);
+    final int? selectedColor = await showLbModalBottomSheet<int>(
+      context: context,
+      builder: (BuildContext context) {
+        return NotificationColorPickerSheet(
+          title: strings.selectNotificationColorTitle,
+          doneLabel: strings.save,
+          initialColorArgb:
+              _notificationColorArgb ?? defaultNotificationColorArgb,
+        );
+      },
+    );
+    if (selectedColor == null || !mounted) {
+      return;
+    }
+    setState(() => _notificationColorArgb = selectedColor);
+    unawaited(LiveBridgeHaptics.selection());
+    widget.onChanged(_currentValue);
+  }
+
+  void _resetNotificationColor() {
+    if (_notificationColorArgb == defaultNotificationColorArgb) {
+      return;
+    }
+    setState(() => _notificationColorArgb = defaultNotificationColorArgb);
+    unawaited(LiveBridgeHaptics.warning());
     widget.onChanged(_currentValue);
   }
 
@@ -152,6 +211,96 @@ class _LbAppPresentationEditorSheetState
         ),
         const SizedBox(height: LbSpacing.xl),
         Text(
+          strings.appPresentationIconSourceLabel,
+          style: LbTextStyles.title.copyWith(color: palette.textSecondary),
+        ),
+        const SizedBox(height: LbSpacing.sm),
+        LbListComponent(
+          items: <LbListItemData>[
+            LbListItemData(
+              title: strings.appPresentationIconApp,
+              showChevron: false,
+              trailingWidget: LbSelectionIndicator(
+                selected: _iconSource == AppNotificationIconSource.app,
+              ),
+              onTap: () {
+                unawaited(_setIconSource(AppNotificationIconSource.app));
+              },
+            ),
+            LbListItemData(
+              title: strings.appPresentationIconNotification,
+              showChevron: false,
+              trailingWidget: LbSelectionIndicator(
+                selected: _iconSource == AppNotificationIconSource.notification,
+              ),
+              onTap: () {
+                unawaited(
+                  _setIconSource(AppNotificationIconSource.notification),
+                );
+              },
+            ),
+          ],
+          backgroundColor: groupedBackground,
+          rowHeight: LbSpacing.recentRowHeight,
+          extendDividersToEnd: true,
+        ),
+        const SizedBox(height: LbSpacing.xl),
+        Text(
+          strings.notificationColorTitle,
+          style: LbTextStyles.title.copyWith(color: palette.textSecondary),
+        ),
+        const SizedBox(height: LbSpacing.sm),
+        LbListComponent(
+          items: <LbListItemData>[
+            LbListItemData(
+              title: strings.customNotificationColorTitle,
+              showChevron: false,
+              toggleValue: _notificationColorEnabled,
+              toggleTriggerHaptics: false,
+              onToggle: (bool value) {
+                unawaited(_setCustomNotificationColorEnabled(value));
+              },
+              onTap: () {
+                unawaited(
+                  _setCustomNotificationColorEnabled(
+                    !_notificationColorEnabled,
+                  ),
+                );
+              },
+            ),
+            if (_notificationColorArgb != null)
+              LbListItemData(
+                title: _formatNotificationColorHex(_notificationColorArgb!),
+                showChevron: false,
+                leadingChild: NotificationColorSwatch(
+                  colorArgb: _notificationColorArgb!,
+                ),
+                trailingWidgetWidth: 44,
+                trailingWidget: IconButton(
+                  tooltip: strings.resetToDefault,
+                  onPressed: _resetNotificationColor,
+                  icon: LbIcon(
+                    symbol: LbIconSymbol.restore,
+                    size: 20,
+                    color: palette.textSecondary,
+                  ),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 40,
+                    height: 40,
+                  ),
+                ),
+                onTap: () {
+                  unawaited(_openNotificationColorPicker());
+                },
+              ),
+          ],
+          backgroundColor: groupedBackground,
+          rowHeight: LbSpacing.recentRowHeight,
+          extendDividersToEnd: true,
+        ),
+        const SizedBox(height: LbSpacing.xl),
+        Text(
           strings.titleSourceTitle,
           style: LbTextStyles.title.copyWith(color: palette.textSecondary),
         ),
@@ -235,4 +384,9 @@ class _LbAppPresentationEditorSheetState
       ],
     );
   }
+}
+
+String _formatNotificationColorHex(int colorArgb) {
+  final int rgb = colorArgb & 0x00FFFFFF;
+  return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
 }

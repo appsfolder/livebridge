@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../l10n/app_strings.dart';
+import '../../models/app_models.dart';
 import '../../platform/livebridge_platform.dart';
 import '../../theme/livebridge_tokens.dart';
 import '../../utils/livebridge_haptics.dart';
@@ -24,6 +25,10 @@ class _RulesMiscellaneousScreenState extends State<RulesMiscellaneousScreen> {
   bool _showMediaOnLock = false;
   bool _useSymbolsInMediaPlayer = false;
   bool _weatherEnabled = false;
+  bool _weatherLockscreenOnly = false;
+  bool _chargingInfoEnabled = false;
+  bool _smartFlashlightEnabled = false;
+  FlashlightCapability _flashlightCapability = const FlashlightCapability();
 
   @override
   void initState() {
@@ -47,6 +52,14 @@ class _RulesMiscellaneousScreenState extends State<RulesMiscellaneousScreen> {
           LiveBridgePlatform.getSmartMediaPlaybackUseSymbolsInPlayer();
       final Future<bool> weatherFuture =
           LiveBridgePlatform.getSmartWeatherEnabled();
+      final Future<bool> weatherLockscreenOnlyFuture =
+          LiveBridgePlatform.getSmartWeatherLockscreenOnly();
+      final Future<bool> chargingInfoFuture =
+          LiveBridgePlatform.getSmartChargingInfoEnabled();
+      final Future<bool> flashlightEnabledFuture =
+          LiveBridgePlatform.getSmartFlashlightEnabled();
+      final Future<FlashlightCapability> flashlightCapabilityFuture =
+          LiveBridgePlatform.getFlashlightCapability();
 
       final bool navigationEnabled = await navigationFuture;
       final bool callsEnabled = await callsFuture;
@@ -54,6 +67,11 @@ class _RulesMiscellaneousScreenState extends State<RulesMiscellaneousScreen> {
       final bool showMediaOnLock = await showMediaOnLockFuture;
       final bool useSymbolsInMediaPlayer = await useSymbolsInMediaPlayerFuture;
       final bool weatherEnabled = await weatherFuture;
+      final bool weatherLockscreenOnly = await weatherLockscreenOnlyFuture;
+      final bool chargingInfoEnabled = await chargingInfoFuture;
+      final bool flashlightEnabled = await flashlightEnabledFuture;
+      final FlashlightCapability flashlightCapability =
+          await flashlightCapabilityFuture;
 
       if (!mounted) {
         return;
@@ -66,6 +84,10 @@ class _RulesMiscellaneousScreenState extends State<RulesMiscellaneousScreen> {
         _showMediaOnLock = showMediaOnLock;
         _useSymbolsInMediaPlayer = useSymbolsInMediaPlayer;
         _weatherEnabled = weatherEnabled;
+        _weatherLockscreenOnly = weatherLockscreenOnly;
+        _chargingInfoEnabled = chargingInfoEnabled;
+        _smartFlashlightEnabled = flashlightEnabled;
+        _flashlightCapability = flashlightCapability;
       });
     } catch (_) {}
   }
@@ -116,6 +138,52 @@ class _RulesMiscellaneousScreenState extends State<RulesMiscellaneousScreen> {
     }
     setState(() => _weatherEnabled = value);
     await LiveBridgePlatform.setSmartWeatherEnabled(value);
+  }
+
+  Future<void> _setWeatherLockscreenOnly(bool value) async {
+    if (value == _weatherLockscreenOnly) {
+      return;
+    }
+    setState(() => _weatherLockscreenOnly = value);
+    await LiveBridgePlatform.setSmartWeatherLockscreenOnly(value);
+  }
+
+  Future<void> _setChargingInfoEnabled(bool value) async {
+    if (value == _chargingInfoEnabled) {
+      return;
+    }
+    setState(() => _chargingInfoEnabled = value);
+    await LiveBridgePlatform.setSmartChargingInfoEnabled(value);
+  }
+
+  Future<void> _setSmartFlashlightEnabled(bool value) async {
+    if (!_flashlightCapability.available && value) {
+      return;
+    }
+    setState(() => _smartFlashlightEnabled = value);
+    await LiveBridgePlatform.setSmartFlashlightEnabled(value);
+
+    final bool actualEnabled =
+        await LiveBridgePlatform.getSmartFlashlightEnabled();
+    final FlashlightCapability capability =
+        await LiveBridgePlatform.getFlashlightCapability();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _smartFlashlightEnabled = actualEnabled;
+      _flashlightCapability = capability;
+    });
+  }
+
+  String _flashlightSubtitle(AppStrings strings) {
+    if (!_flashlightCapability.available) {
+      return strings.smartFlashlightUnavailableSubtitle;
+    }
+    if (!_flashlightCapability.supportsInteractiveLevels) {
+      return strings.smartFlashlightUnsupportedSubtitle;
+    }
+    return strings.smartFlashlightSubtitle;
   }
 
   @override
@@ -217,6 +285,60 @@ class _RulesMiscellaneousScreenState extends State<RulesMiscellaneousScreen> {
           unawaited(_setWeatherEnabled(nextValue));
         },
       ),
+      LbListItemData(
+        title: strings.smartWeatherLockscreenOnlyTitle,
+        description: strings.smartWeatherLockscreenOnlySubtitle,
+        showChevron: false,
+        enabled: _weatherEnabled,
+        toggleValue: _weatherLockscreenOnly,
+        onToggle: _weatherEnabled
+            ? (bool value) {
+                unawaited(_setWeatherLockscreenOnly(value));
+              }
+            : null,
+        onTap: _weatherEnabled
+            ? () {
+                final bool nextValue = !_weatherLockscreenOnly;
+                unawaited(LiveBridgeHaptics.toggle(nextValue));
+                unawaited(_setWeatherLockscreenOnly(nextValue));
+              }
+            : null,
+      ),
+      LbListItemData(
+        title: strings.smartChargingInfoTitle,
+        description: strings.smartChargingInfoSubtitle,
+        showChevron: false,
+        toggleValue: _chargingInfoEnabled,
+        onToggle: (bool value) {
+          unawaited(_setChargingInfoEnabled(value));
+        },
+        onTap: () {
+          final bool nextValue = !_chargingInfoEnabled;
+          unawaited(LiveBridgeHaptics.toggle(nextValue));
+          unawaited(_setChargingInfoEnabled(nextValue));
+        },
+      ),
+    ];
+    final List<LbListItemData> flashlightItems = <LbListItemData>[
+      LbListItemData(
+        title: strings.smartFlashlightTitle,
+        description: _flashlightSubtitle(strings),
+        showChevron: false,
+        enabled: _flashlightCapability.available,
+        toggleValue: _smartFlashlightEnabled,
+        onToggle: _flashlightCapability.available
+            ? (bool value) {
+                unawaited(_setSmartFlashlightEnabled(value));
+              }
+            : null,
+        onTap: _flashlightCapability.available
+            ? () {
+                final bool nextValue = !_smartFlashlightEnabled;
+                unawaited(LiveBridgeHaptics.toggle(nextValue));
+                unawaited(_setSmartFlashlightEnabled(nextValue));
+              }
+            : null,
+      ),
     ];
 
     return LbDetailScreen(
@@ -227,9 +349,15 @@ class _RulesMiscellaneousScreenState extends State<RulesMiscellaneousScreen> {
           rowHeight: LbSpacing.recentRowHeight,
           extendDividersToEnd: true,
         ),
-        const SizedBox(height: LbSpacing.md),
+        const SizedBox(height: LbSpacing.detailSectionGap),
         LbListComponent(
           items: otherItems,
+          rowHeight: LbSpacing.recentRowHeight,
+          extendDividersToEnd: true,
+        ),
+        const SizedBox(height: LbSpacing.detailSectionGap),
+        LbListComponent(
+          items: flashlightItems,
           rowHeight: LbSpacing.recentRowHeight,
           extendDividersToEnd: true,
         ),

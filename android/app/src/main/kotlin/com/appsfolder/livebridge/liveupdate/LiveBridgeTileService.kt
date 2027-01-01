@@ -1,4 +1,4 @@
-package com.appsfolder.livebridge.liveupdate
+package com.kakao.taxi.liveupdate
 
 import android.content.ComponentName
 import android.content.Context
@@ -7,14 +7,15 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
-import androidx.core.app.NotificationManagerCompat
-import com.appsfolder.livebridge.liveupdate.networkspeed.NetworkSpeedController
 
 class LiveBridgeTileService : TileService() {
     private val prefs by lazy { ConverterPrefs(applicationContext) }
 
     override fun onStartListening() {
         super.onStartListening()
+        if (isUnsupportedDevice()) {
+            enforceUnsupportedState()
+        }
         updateTile()
     }
 
@@ -28,29 +29,41 @@ class LiveBridgeTileService : TileService() {
     }
 
     private fun toggleConverter() {
+        if (isUnsupportedDevice()) {
+            enforceUnsupportedState()
+            updateTile()
+            return
+        }
+
         val newValue = !prefs.getConverterEnabled()
         prefs.setConverterEnabled(newValue)
         if (!newValue) {
-            LiveUpdateNotifier.clearRuntimeState()
-            NotificationManagerCompat.from(applicationContext).cancelAll()
+            LiveUpdateNotifier.cancelAllMirrored(applicationContext)
         } else {
             requestNotificationListenerRebindIfPossible()
         }
         syncKeepAliveForegroundService()
-        syncNetworkSpeedForegroundService()
+        syncNetworkSpeedService()
         updateTile()
     }
 
     private fun updateTile() {
         val tile = qsTile ?: return
-        val enabled = prefs.getConverterEnabled()
+        val unsupported = isUnsupportedDevice()
+        val enabled = !unsupported && prefs.getConverterEnabled()
         tile.state = if (enabled) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = "LiveBridge"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            tile.subtitle = if (enabled) {
-                NativeAppStrings.text(this, "Enabled", "Включено", "Activado", "Aktiviert")
-            } else {
-                NativeAppStrings.text(this, "Disabled", "Выключено", "Desactivado", "Deaktiviert")
+            tile.subtitle = when {
+                unsupported -> NativeAppStrings.text(
+                    this,
+                    "Samsung only",
+                    "Только Samsung",
+                    "Solo Samsung",
+                    "Nur Samsung"
+                )
+                enabled -> NativeAppStrings.text(this, "Enabled", "Включено", "Activado", "Aktiviert")
+                else -> NativeAppStrings.text(this, "Disabled", "Выключено", "Desactivado", "Deaktiviert")
             }
         }
         tile.updateTile()
@@ -60,12 +73,32 @@ class LiveBridgeTileService : TileService() {
         val shouldRun =
             prefs.getConverterEnabled() &&
                     prefs.getKeepAliveForegroundEnabled() &&
-                    isNotificationListenerEnabled()
+                    isNotificationListenerEnabled() &&
+                    !DeviceBlocker.isBlockedDevice()
         if (shouldRun) {
             KeepAliveForegroundService.start(applicationContext)
         } else {
             KeepAliveForegroundService.stop(applicationContext)
         }
+    }
+
+    private fun syncNetworkSpeedService() {
+        if (prefs.getNetworkSpeedEnabled() && !DeviceBlocker.isBlockedDevice()) {
+            NetworkSpeedForegroundService.sync(applicationContext)
+        } else {
+            NetworkSpeedForegroundService.stop(applicationContext)
+        }
+    }
+
+    private fun enforceUnsupportedState() {
+        prefs.setConverterEnabled(false)
+        LiveUpdateNotifier.cancelAllMirrored(applicationContext)
+        KeepAliveForegroundService.stop(applicationContext)
+        NetworkSpeedForegroundService.stop(applicationContext)
+    }
+
+    private fun isUnsupportedDevice(): Boolean {
+        return DeviceBlocker.isBlockedDevice()
     }
 
     private fun requestNotificationListenerRebindIfPossible() {
@@ -80,10 +113,6 @@ class LiveBridgeTileService : TileService() {
                 ComponentName(applicationContext, LiveUpdateNotificationListenerService::class.java)
             )
         }
-    }
-
-    private fun syncNetworkSpeedForegroundService() {
-        NetworkSpeedController.sync(applicationContext, prefs)
     }
 
     private fun isNotificationListenerEnabled(): Boolean {

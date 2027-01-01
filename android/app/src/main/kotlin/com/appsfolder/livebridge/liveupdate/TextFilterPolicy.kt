@@ -1,4 +1,4 @@
-package com.appsfolder.livebridge.liveupdate
+package com.kakao.taxi.liveupdate
 
 internal data class TextFilterPolicy(val allow: List<String> = emptyList(), val deny: List<String> = emptyList(), val all: Boolean = false) {
     fun allows(text: String): Boolean {

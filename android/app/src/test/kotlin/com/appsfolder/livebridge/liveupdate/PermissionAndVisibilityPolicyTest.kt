@@ -1,6 +1,5 @@
-package com.appsfolder.livebridge.liveupdate
+package com.kakao.taxi.liveupdate
 
-import com.appsfolder.livebridge.liveupdate.networkspeed.NetworkSpeedVisibilityPolicy
 import org.junit.Assert.*
 import org.junit.Test
 

@@ -1,7 +1,8 @@
-package com.appsfolder.livebridge.liveupdate
+﻿package com.kakao.taxi.liveupdate
 
 import android.app.Notification
 import android.app.NotificationChannel
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ClipData
@@ -9,13 +10,18 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
 import android.graphics.RectF
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import android.icu.text.BreakIterator
 import android.media.MediaMetadata
@@ -26,13 +32,22 @@ import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
+import android.os.Bundle
+import android.os.BatteryManager
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.graphics.drawable.IconCompat
-import com.appsfolder.livebridge.R
+import com.kakao.taxi.R
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -41,22 +56,45 @@ import kotlin.random.Random
 object LiveUpdateNotifier {
     const val CHANNEL_ID = "livebridge_promoted_updates"
     private const val TWO_GIS_PACKAGE = "ru.dublgis.dgismobile"
+    private const val YANDEX_MAPS_PACKAGE = "ru.yandex.yandexmaps"
+    private const val YANGO_MAPS_PACKAGE = "com.yango.maps.android"
+    private const val SAMSUNG_TRAY_ICON_SIZE = 48
 
     private const val CHANNEL_NAME = "LiveBridge Updates"
     private const val TAG = "LiveUpdateNotifier"
+    private const val MEDIA_ONGOING_ACTIVITY_MARKER = "mediaongoingactivity"
     private const val MAX_MIRRORED_ACTIONS = 3
     private const val OTP_REPEAT_SUPPRESS_MS = 60_000L
     private const val OTP_AUTOCOPY_COPIED_SHOW_DELAY_MS = 1_000L
     private const val OTP_AUTOCOPY_COPIED_SHOW_DURATION_MS = 1_500L
+    private const val AOSP_ISLAND_TEXT_LIMIT = 7
     private const val CALL_DURATION_REFRESH_MS = 1_000L
-    private const val SMART_ISLAND_ANIMATION_MIN_DELAY_MS = 2_000L
-    private const val SMART_ISLAND_ANIMATION_MAX_DELAY_MS = 3_000L
-    private const val SMART_ISLAND_TOKEN_MAX_LENGTH = 20
-    private const val PROGRAMMATIC_MIRROR_CANCEL_GRACE_MS = 2_000L
-    private const val FOOD_DELIVERY_AGGREGATE_ENTITY = "delivery"
-    private const val LOCKSCREEN_CONTENT_HIDDEN_TEXT = "Content hidden"
-
-    private val OTP_CODE_LENGTH = 4..8
+    private const val NOTIFICATION_CAPSULE_ID = 41242
+    private const val CHARGING_INFO_ID = 41243
+    private const val NOTIFICATION_CAPSULE_KEY_PREFIX = "notification_capsule:"
+    private const val NOTIFICATION_CAPSULE_CHIP_COLOR = 0xFF5E5867.toInt()
+    private const val CHARGING_INFO_FAST_COLOR = 0xFF65DE6B.toInt()
+    private const val CHARGING_INFO_SUPER_FAST_COLOR = 0xFF24D9C7.toInt()
+    private const val CHARGING_INFO_SUPER_FAST_2_COLOR = 0xFF35BDF7.toInt()
+    private const val CHARGING_INFO_LOW_BATTERY_COLOR = 0xFFE53935.toInt()
+    private const val BATTERY_EXTRA_MAX_CHARGING_CURRENT = "max_charging_current"
+    private const val BATTERY_EXTRA_MAX_CHARGING_VOLTAGE = "max_charging_voltage"
+    private const val CHARGING_INFO_APPEAR_DELAY_MS = 3_000L
+    private const val LOW_BATTERY_THRESHOLD_PERCENT = 15
+    private const val SYSTEMUI_PACKAGE = "com.android.systemui"
+    private const val LOW_BATTERY_TAG = "low_battery"
+    private const val LOW_BATTERY_CHANNEL_ID = "LOWBAT"
+    private const val NOTIFICATION_CAPSULE_MAX_APP_NAMES = 25
+    private const val NOTIFICATION_CAPSULE_MAX_MESSAGE_LINES = 2
+    private const val NOTIFICATION_CAPSULE_SINGLE_LINE_GRAPHEME_LIMIT = 40
+    private const val NOTIFICATION_CAPSULE_IMAGE_MAX_EDGE = 768
+    private const val NOTIFICATION_EXTRA_PICTURE_ICON = "android.pictureIcon"
+    private val KNOWN_NAVIGATION_PACKAGES = setOf(
+        YANDEX_MAPS_PACKAGE,
+        YANGO_MAPS_PACKAGE,
+        "com.google.android.apps.maps",
+        "com.waze"
+    )
     private val NATIVE_IN_CALL_PACKAGES = setOf(
         "com.samsung.android.incallui",
         "com.samsung.android.dialer",
@@ -73,6 +111,59 @@ object LiveUpdateNotifier {
         "com.discord.canary",
         "com.hammerandchisel.discord"
     )
+    private val CALL_MIRROR_EXCLUDED_PACKAGES = setOf(
+        "com.whatsapp",
+        "com.whatsapp.w4b"
+    )
+    private val NOTIFICATION_CAPSULE_EXCLUDED_PACKAGES = setOf(
+        "android",
+        "com.android.systemui",
+        "com.samsung.android.app.aodservice",
+        "com.samsung.android.providers.context"
+    )
+    private val TIKTOK_PACKAGES = setOf(
+        "com.zhiliaoapp.musically",
+        "com.ss.android.ugc.aweme",
+        "com.ss.android.ugc.trill"
+    )
+    private val NAVIGATION_DISTANCE_PATTERN = Regex(
+        "(?<!\\d)\\d{1,4}(?:[\\s.,]\\d{1,2})?\\s*(?:км|km|м|m|mi|ft|миль|фут)\\b",
+        setOf(RegexOption.IGNORE_CASE)
+    )
+    private val DELIVERY_ETA_INLINE_PATTERN = Regex(
+        "(?<!\\d)(\\d{1,3})\\s*(мин(?:\\.|ут[\\p{L}]*)?|mins?|minutes?|ч(?:\\.|ас(?:а|ов)?)?|hrs?|hours?|h)(?=$|\\s|[,.;:!?)\\]])",
+        setOf(RegexOption.IGNORE_CASE)
+    )
+    private val DELIVERY_ETA_NUMBER_PATTERN = Regex("^\\d{1,3}$")
+    private val DELIVERY_ETA_UNIT_PATTERN = Regex(
+        "^(?:мин(?:\\.|ут[\\p{L}]*)?|mins?|minutes?|ч(?:\\.|ас(?:а|ов)?)?|hrs?|hours?|h)$",
+        setOf(RegexOption.IGNORE_CASE)
+    )
+    private val TEXT_PROGRESS_PERCENT_PATTERN = Regex("(?<!\\d)(\\d{1,3})\\s*%")
+    private val LOW_BATTERY_TITLE_PERCENT_PATTERN = Regex("(?<!\\d)\\d{1,3}\\s*%")
+    private val TEXT_PROGRESS_DISCOUNT_CONTEXT_PATTERN = Regex(
+        "(скид|акци|промокод|промо|купон|распрод|кэшб[еэ]к|кешб[еэ]к|discount|promo|coupon|sale|cashback|off\\b|выгод|bonus|бонус|save|deal|special\\s+offer|limited\\s+time|дарим|подар)",
+        setOf(RegexOption.IGNORE_CASE)
+    )
+    private val TEXT_PROGRESS_OFFER_CONTEXT_PATTERN = Regex(
+        "(при\\s+заказ|при\\s+покуп|minimum\\s+order|order\\s+from|в\\s+приложени\\S*\\s+акци)",
+        setOf(RegexOption.IGNORE_CASE)
+    )
+    private val TEXT_PROGRESS_MONEY_CONTEXT_PATTERN = Regex(
+        "(\\d{2,7}\\s*(?:₽|руб\\.?|рубл(?:ей|я|ь)?|rur|usd|eur|\\$|€|kzt|тенге))",
+        setOf(RegexOption.IGNORE_CASE)
+    )
+    private const val SMART_ISLAND_ANIMATION_MIN_DELAY_MS = 2_000L
+    private const val SMART_ISLAND_ANIMATION_MAX_DELAY_MS = 3_000L
+    private const val PROGRAMMATIC_MIRROR_CANCEL_GRACE_MS = 2_000L
+    private const val FOOD_DELIVERY_AGGREGATE_ENTITY = "delivery"
+    private const val LOCKSCREEN_CONTENT_HIDDEN_TEXT = "Content hidden"
+
+    private val OTP_CODE_LENGTH = 4..8
+    private val weatherHighLowPattern = Regex(
+        """\bhighs?\s+([+\-−]?\d{1,3})\s*(?:°\s*(?:c|f|с|ф)?|℃|℉)?(?:\s*(?:to|-|–|—)\s*[+\-−]?\d{1,3}\s*(?:°\s*(?:c|f|с|ф)?|℃|℉)?)?[^\n]{0,40}?\blows?\s+([+\-−]?\d{1,3})\s*(?:°\s*(?:c|f|с|ф)?|℃|℉)?""",
+        setOf(RegexOption.IGNORE_CASE)
+    )
     private val FALLBACK_PRIVACY_REDACTION_PLACEHOLDERS = setOf(
         "sensitive content hidden",
         "content hidden",
@@ -85,23 +176,23 @@ object LiveUpdateNotifier {
     private val mediaProgressOnlyPattern = Regex("""^\d{1,3}\s*%$""")
     private val callDurationPattern = Regex("""(?<![\d:+-])(?:\d{1,2}:)?\d{1,2}:\d{2}(?!\d)""")
     private val callIncomingTextPattern = Regex(
-        """(^|\s)(incoming|ringing|\u0432\u0445\u043e\u0434\u044f\u0449\p{L}*|\u0437\u0432\u043e\u043d\u0438\u0442|\u6765\u7535|\u4f86\u96fb)(\s|$)""",
+        """(^|\s)(incoming|ringing|входящ\p{L}*|звонит|来电|來電)(\s|$)""",
         setOf(RegexOption.IGNORE_CASE)
     )
     private val callDialingTextPattern = Regex(
-        """^\s*(calling|dialing|\u043d\u0430\u0431\u043e\u0440|\u0432\u044b\u0437\u044b\u0432\u0430\u044e|\u0441\u043e\u0435\u0434\u0438\u043d\u0435\u043d\u0438\u0435)\b.*""",
+        """^\s*(calling|dialing|набор|вызываю|соединение)\b.*""",
         setOf(RegexOption.IGNORE_CASE)
     )
     private val callAnswerActionPattern = Regex(
-        """(answer|accept|decline|reject|\u043f\u0440\u0438\u043d\u044f\u0442\u044c|\u043e\u0442\u0432\u0435\u0442\u0438\u0442\u044c|\u043e\u0442\u043a\u043b\u043e\u043d\u0438\u0442\u044c|\u63a5\u542c|\u62d2\u7edd|\u63a5\u807d|\u62d2\u7d55)""",
+        """(answer|accept|decline|reject|принять|ответить|отклонить|接听|拒绝|接聽|拒絕)""",
         setOf(RegexOption.IGNORE_CASE)
     )
     private val callEndActionPattern = Regex(
-        """(^|\s)(end|end\s*call|hang\s*up|hangup|disconnect|leave|\u0437\u0430\u0432\u0435\u0440\u0448\p{L}*|\u043e\u0442\u0431\u043e\u0439|\u0441\u0431\u0440\u043e\u0441\u0438\u0442\u044c|\u043e\u0442\u043a\u043b\u044e\u0447\p{L}*|\u043f\u043e\u043a\u0438\u043d\u0443\u0442\u044c|\u6302\u65ad|\u639b\u65b7|\u7ed3\u675f|\u7d50\u675f|encerrar|terminar)(\s|$)""",
+        """(^|\s)(end|end\s*call|hang\s*up|hangup|disconnect|leave|заверш\p{L}*|отбой|сбросить|отключ\p{L}*|покинуть|挂断|掛斷|结束|結束|encerrar|terminar)(\s|$)""",
         setOf(RegexOption.IGNORE_CASE)
     )
     private val callActiveTextPattern = Regex(
-        """((?:ongoing|active).{0,40}\bcall\b|call\s+in\s+progress|on\s+call|in\s+call|(?:voice|\u0433\u043e\u043b\u043e\u0441\u043e\u0432\p{L}*(?:\s+\u0441\u0432\u044f\u0437\p{L}*)?).{0,60}(?:connected|\u043f\u043e\u0434\u043a\u043b\u044e\u0447\p{L}*)|\u0440\u0430\u0437\u0433\u043e\u0432\u043e\u0440|\u0438\u0434[\u0435\u0451]\u0442\s+\u0437\u0432\u043e\u043d\u043e\u043a|\u0442\u0435\u043a\u0443\u0449\u0438\u0439\s+\u0437\u0432\u043e\u043d\u043e\u043a|\u901a\u8bdd\u4e2d|\u901a\u8a71\u4e2d)""",
+        """((?:ongoing|active).{0,40}\bcall\b|call\s+in\s+progress|on\s+call|in\s+call|(?:voice|голосов\p{L}*(?:\s+связ\p{L}*)?).{0,60}(?:connected|подключ\p{L}*)|разговор|ид[её]т\s+звонок|текущий\s+звонок|通话中|通話中)""",
         setOf(RegexOption.IGNORE_CASE)
     )
     private val callEndedTextPattern = Regex(
@@ -109,11 +200,11 @@ object LiveUpdateNotifier {
         setOf(RegexOption.IGNORE_CASE)
     )
     private val callContextTextPattern = Regex(
-        """(\bcall\b|\bvoice\s+(?:chat|channel|connection|connected)\b|\u0433\u043e\u043b\u043e\u0441\u043e\u0432\p{L}*(?:\s+\u0441\u0432\u044f\u0437\p{L}*)?|\u0437\u0432\u043e\u043d\u043e\u043a|\u0432\u044b\u0437\u043e\u0432|\u0440\u0430\u0437\u0433\u043e\u0432\u043e\u0440|\u901a\u8bdd|\u901a\u8a71)""",
+        """(\bcall\b|\bvoice\s+(?:chat|channel|connection|connected)\b|голосов\p{L}*(?:\s+связ\p{L}*)?|звонок|вызов|разговор|通话|通話)""",
         setOf(RegexOption.IGNORE_CASE)
     )
     private val discordVoiceConnectedPattern = Regex(
-        """(\bvoice\s+(?:connected|connection|channel)\b|\u0433\u043e\u043b\u043e\u0441\u043e\u0432\p{L}*(?:\s+\u0441\u0432\u044f\u0437\p{L}*)?\s+\u043f\u043e\u0434\u043a\u043b\u044e\u0447\p{L}*)""",
+        """(\bvoice\s+(?:connected|connection|channel)\b|голосов\p{L}*(?:\s+связ\p{L}*)?\s+подключ\p{L}*)""",
         setOf(RegexOption.IGNORE_CASE)
     )
     private val weatherCelsiusPattern =
@@ -132,7 +223,22 @@ object LiveUpdateNotifier {
         IconCompat.createWithBitmap(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
     }
     private val progressColor = Color.valueOf(15f / 255f, 118f / 255f, 110f / 255f, 1f).toArgb()
-    private val animationHandler = NotificationProcessing.handler
+    private const val SAMSUNG_EXTRA_CHIP_BG_COLOR = "android.ongoingActivityNoti.chipBgColor"
+    private const val SAMSUNG_EXTRA_ACTION_BG_COLOR = "android.ongoingActivityNoti.actionBgColor"
+    private const val SAMSUNG_EXTRA_ACTION_TYPE = "android.ongoingActivityNoti.actionType"
+    private const val SAMSUNG_EXTRA_ACTION_PRIMARY_SET = "android.ongoingActivityNoti.actionPrimarySet"
+    private const val NOWBAR_EXTRA_ACTION_ID = "com.nowbar.action.ID"
+    private const val NOWBAR_EXTRA_ACTION_SEMANTIC = "com.nowbar.action.SEMANTIC"
+    private const val NOWBAR_EXTRA_DELETE_INTENT = "com.nowbar.ongoing.DELETE_INTENT"
+    private const val NOWBAR_EXTRA_DISMISSIBLE = "com.nowbar.ongoing.DISMISSIBLE"
+    private const val NOWBAR_ACTION_SEMANTIC_DELETE = "DELETE"
+    private const val NOTIFICATION_CAPSULE_CLEAR_ACTION_ID = "notification_capsule_clear"
+    private const val CHARGING_INFO_POWER_SAVE_ACTION_ID = "charging_info_power_save"
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val appIconCacheLock = Any()
+    private val appIconCache = mutableMapOf<String, AppIconAssets>()
+    private val missingAppIconPackages = mutableSetOf<String>()
+    private val animationHandler = mainHandler
     private var channelSignature: String? = null
     private var channelsCheckedAt = 0L
 
@@ -148,11 +254,89 @@ object LiveUpdateNotifier {
     private val smartAnimationStates = mutableMapOf<String, SmartAnimationState>()
     private val callMirrorStates = mutableMapOf<String, CallMirrorState>()
     private val mirrorKeysByNotificationId = mutableMapOf<Int, String>()
+    private val sourceSnapshotsByMirrorKey = mutableMapOf<String, StatusBarNotification>()
     private val userDismissedMirrorKeys = mutableSetOf<String>()
     private val sourceContentRevisions = NotificationRevisionPolicy()
     private val programmaticMirrorCancelDeadlines = mutableMapOf<Int, Long>()
+    private val notificationCapsuleIds = mutableSetOf<Int>()
+    private var chargingInfoDelayScheduled = false
+    private var chargingInfoDelayGeneration = 0L
+    private var chargingInfoVisible = false
+    private var retainedLowBatterySnapshot: RetainedLowBatterySnapshot? = null
     private var callMirrorGenerationCounter = 0L
     private var animationGenerationCounter = 0L
+
+    private data class AppIconAssets(
+        val smallIcon: IconCompat?,
+        val largeIconBitmap: Bitmap?
+    )
+
+    private data class NotificationCapsuleExpandedContent(
+        val title: String,
+        val body: String?,
+        val image: Bitmap?
+    )
+
+    private data class NotificationCapsuleMessageLine(
+        val conversationKey: String?,
+        val text: String,
+        val timestampMs: Long,
+        val sourcePostTimeMs: Long,
+        val sourceKey: String,
+        val messageIndex: Int
+    )
+
+    private data class ChargingInfoSnapshot(
+        val percent: Int,
+        val title: String,
+        val collapsedText: String,
+        val expandedText: String,
+        val iconRes: Int,
+        val color: Int,
+        val lowBattery: Boolean,
+        val lowBatteryPowerSavingAction: LowBatteryPowerSavingAction? = null
+    )
+
+    private data class LowBatterySystemText(
+        val title: String?,
+        val collapsedText: String,
+        val expandedText: String,
+        val powerSavingAction: LowBatteryPowerSavingAction?
+    )
+
+    private data class RetainedLowBatterySnapshot(
+        val titleTemplate: String?,
+        val collapsedText: String,
+        val expandedText: String,
+        val powerSavingAction: LowBatteryPowerSavingAction?
+    )
+
+    private data class LowBatteryPowerSavingAction(
+        val title: String,
+        val pendingIntent: PendingIntent
+    )
+
+    private enum class ChargingInfoSpeed(
+        val iconRes: Int,
+        val color: Int
+    ) {
+        CHARGING(
+            iconRes = R.drawable.ic_charging_bolt,
+            color = CHARGING_INFO_FAST_COLOR
+        ),
+        FAST(
+            iconRes = R.drawable.ic_charging_bolt,
+            color = CHARGING_INFO_FAST_COLOR
+        ),
+        SUPER_FAST(
+            iconRes = R.drawable.ic_charging_double_bolt,
+            color = CHARGING_INFO_SUPER_FAST_COLOR
+        ),
+        SUPER_FAST_2(
+            iconRes = R.drawable.ic_charging_double_bolt,
+            color = CHARGING_INFO_SUPER_FAST_2_COLOR
+        )
+    }
 
     @Synchronized
     fun ensureChannel(context: Context) {
@@ -161,16 +345,18 @@ object LiveUpdateNotifier {
         }
 
         val prefs = ConverterPrefs(context)
-        val soundEnabled = prefs.getConvertedNotificationSoundEnabled()
-        val vibrationEnabled = prefs.getConvertedNotificationVibrationEnabled()
-        val signature = "${NativeAppStrings.language(context)}|${prefs.getHideLockscreenContentEnabled()}|$soundEnabled|$vibrationEnabled"
+        val signature = "${NativeAppStrings.language(context)}|${prefs.getHideLockscreenContentEnabled()}"
         val now = SystemClock.elapsedRealtime()
         if (signature == channelSignature && now - channelsCheckedAt < 60_000L) return
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         MirrorNotificationChannel.entries.forEach { channel ->
             ensureMirrorChannel(manager, context, channel, audible = false, vibrating = false)
-            if (soundEnabled || vibrationEnabled) {
-                ensureMirrorChannel(manager, context, channel, soundEnabled, vibrationEnabled)
+            // Converted notifications are always silent; drop channels left by the removed sound/vibration options.
+            listOf(true to false, false to true, true to true).forEach { (audible, vibrating) ->
+                val legacyId = channel.id(audible, vibrating)
+                if (manager.getNotificationChannel(legacyId) != null) {
+                    manager.deleteNotificationChannel(legacyId)
+                }
             }
         }
         channelSignature = signature
@@ -258,10 +444,80 @@ object LiveUpdateNotifier {
             smartAnimationStates.clear()
             callMirrorStates.clear()
             mirrorKeysByNotificationId.clear()
+            sourceSnapshotsByMirrorKey.clear()
             userDismissedMirrorKeys.clear()
             sourceContentRevisions.clear()
             programmaticMirrorCancelDeadlines.clear()
+            notificationCapsuleIds.clear()
+            chargingInfoDelayScheduled = false
+            chargingInfoDelayGeneration += 1
+            chargingInfoVisible = false
+            retainedLowBatterySnapshot = null
         }
+        synchronized(appIconCacheLock) {
+            appIconCache.clear()
+            missingAppIconPackages.clear()
+        }
+    }
+
+    fun cancelAllMirrored(context: Context) {
+        clearRuntimeState()
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val manager = NotificationManagerCompat.from(context)
+        notificationManager.activeNotifications
+            .filter { isMirrorNotificationChannel(it.notification.channelId) }
+            .forEach { statusBarNotification ->
+                manager.cancel(statusBarNotification.id)
+            }
+    }
+
+    fun refreshWeatherMirrors(context: Context, prefs: ConverterPrefs): Int {
+        val candidates = synchronized(stateLock) {
+            val weatherSources = aggregateStates
+                .filterKeys { smartRuleIdFromAggregateKey(it) == "weather" }
+                .values
+                .flatMap { state -> state.sourcesBySbnKey.values.map { it.sbn } }
+            (weatherSources + sourceSnapshotsByMirrorKey.values)
+                .distinctBy { it.key }
+        }
+        var refreshed = 0
+        candidates.forEach { sbn ->
+            if (maybeMirror(context, prefs, sbn).mirrored) {
+                refreshed += 1
+            }
+        }
+        return refreshed
+    }
+
+    fun cancelWeatherMirrors(context: Context): Int {
+        val manager = NotificationManagerCompat.from(context)
+        val aggregateKeys = synchronized(stateLock) {
+            aggregateStates.keys
+                .filter { smartRuleIdFromAggregateKey(it) == "weather" }
+                .toList()
+        }
+        if (aggregateKeys.isEmpty()) {
+            return 0
+        }
+
+        val notificationIds = synchronized(stateLock) {
+            aggregateKeys.map { aggregateKey ->
+                val state = aggregateStates.remove(aggregateKey)
+                state?.activeSbnKeys?.forEach { sbnKey ->
+                    if (sbnToAggregateKey[sbnKey] == aggregateKey) {
+                        sbnToAggregateKey.remove(sbnKey)
+                    }
+                }
+                smartAnimationGenerations.remove(aggregateKey)
+                smartAnimationStates.remove(aggregateKey)
+                userDismissedMirrorKeys.remove(aggregateKey)
+                sourceSnapshotsByMirrorKey.remove(aggregateKey)
+                mirrorIdForKey(aggregateKey)
+            }
+        }
+        notificationIds.forEach { cancelMirroredNotification(manager, it) }
+        return notificationIds.size
     }
 
     fun cancelCallMirrors(context: Context): Int {
@@ -286,6 +542,852 @@ object LiveUpdateNotifier {
             cancelMirroredNotification(manager, notificationId)
         }
         return notificationIds.size
+    }
+
+    fun refreshNotificationCapsule(
+        context: Context,
+        prefs: ConverterPrefs,
+        snapshots: Collection<StatusBarNotification>
+    ): Int {
+        if (
+            !prefs.getSmartNotificationCapsuleEnabled() ||
+            !prefs.getConverterEnabled() ||
+            DeviceBlocker.isBlockedDevice()
+        ) {
+            cancelNotificationCapsule(context)
+            return 0
+        }
+
+        val childGroupKeys = snapshots
+            .asSequence()
+            .filterNot { sbn -> sbn.packageName == context.packageName }
+            .filterNot { sbn -> sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0 }
+            .map { sbn -> sbn.groupKey }
+            .filter { groupKey -> groupKey.isNotBlank() }
+            .toSet()
+        val candidates = snapshots
+            .asSequence()
+            .filter { sbn -> isNotificationCapsuleCandidate(context, sbn) }
+            .distinctBy { sbn -> sbn.key }
+            .toList()
+        val sources = candidates
+            .filter { sbn ->
+                sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 ||
+                    sbn.groupKey !in childGroupKeys
+            }
+            .sortedByDescending { sbn -> notificationCapsuleRecencyTime(sbn) }
+        if (sources.isEmpty()) {
+            cancelNotificationCapsule(context)
+            return 0
+        }
+
+        val visibleSources = sources
+            .filterNot { sbn -> prefs.isNotificationCapsulePackageExcluded(sbn.packageName) }
+        if (visibleSources.isEmpty()) {
+            cancelNotificationCapsule(context)
+            return 0
+        }
+
+        val totalCount = visibleSources.sumOf { sbn ->
+            notificationCapsuleItemCount(sbn.notification)
+        }
+        ensureChannel(context)
+        val manager = NotificationManagerCompat.from(context)
+        val desiredIds = mutableSetOf<Int>()
+        val appGroups = visibleSources
+            .groupBy { sbn -> sbn.packageName.lowercase(Locale.ROOT) }
+            .values
+            .sortedByDescending { group ->
+                group.maxOfOrNull { sbn -> notificationCapsuleRecencyTime(sbn) } ?: 0L
+            }
+
+        fun postGeneralCapsule(generalSources: List<StatusBarNotification>) {
+            if (generalSources.isEmpty()) {
+                return
+            }
+            desiredIds.add(NOTIFICATION_CAPSULE_ID)
+            val count = generalSources.sumOf { sbn ->
+                notificationCapsuleItemCount(sbn.notification)
+            }
+            val title = notificationCapsuleTitle(context, count)
+            val appNames = generalSources
+                .map { sbn -> notificationCapsuleAppLabel(context, sbn.packageName) }
+                .distinct()
+                .take(NOTIFICATION_CAPSULE_MAX_APP_NAMES)
+                .joinToString(", ")
+            val notification = buildNotificationCapsuleNotification(
+                context = context,
+                title = title,
+                description = appNames,
+                postTime = generalSources.maxOfOrNull { sbn ->
+                    notificationCapsuleRecencyTime(sbn)
+                }
+                    ?: System.currentTimeMillis(),
+                notificationId = NOTIFICATION_CAPSULE_ID,
+                smallIcon = IconCompat.createWithResource(
+                    context,
+                    R.drawable.ic_notification_capsule
+                ),
+                largeIcon = null,
+                clearSourceKeys = generalSources.map { sbn -> sbn.key },
+                showClearAction = prefs.getNotificationCapsuleClearActionEnabled()
+            )
+            notifyNotificationCapsule(manager, NOTIFICATION_CAPSULE_ID, notification)
+        }
+
+        fun postAppCapsule(groupSources: List<StatusBarNotification>) {
+            if (groupSources.isEmpty()) {
+                return
+            }
+            val packageName = groupSources.first().packageName
+            val notificationId = notificationCapsuleIdForPackage(packageName)
+            desiredIds.add(notificationId)
+            val count = groupSources.sumOf { sbn ->
+                notificationCapsuleItemCount(sbn.notification)
+            }
+            val appName = notificationCapsuleAppLabel(context, packageName)
+            val countText = notificationCapsuleTitle(context, count)
+            val expandedContent = notificationCapsuleExpandedContent(
+                context = context,
+                sources = groupSources,
+                fallbackTitle = appName
+            )
+            val appIconAssets = resolveAppIconAssets(context, packageName)
+            val notification = buildNotificationCapsuleNotification(
+                context = context,
+                title = appName,
+                description = countText,
+                expandedTitle = expandedContent.title,
+                expandedDescription = expandedContent.body ?: countText,
+                expandedImage = expandedContent.image,
+                postTime = groupSources.maxOfOrNull { sbn ->
+                    notificationCapsuleRecencyTime(sbn)
+                }
+                    ?: System.currentTimeMillis(),
+                notificationId = notificationId,
+                smallIcon = appIconAssets?.smallIcon ?: IconCompat.createWithResource(
+                    context,
+                    R.drawable.ic_notification_capsule
+                ),
+                largeIcon = appIconAssets?.largeIconBitmap,
+                contentIntent = notificationCapsuleSourceContentIntent(groupSources),
+                clearSourceKeys = groupSources.map { sbn -> sbn.key },
+                showClearAction = prefs.getNotificationCapsuleClearActionEnabled()
+            )
+            notifyNotificationCapsule(manager, notificationId, notification)
+        }
+
+        if (
+            prefs.getNotificationCapsuleSmartEnabled() &&
+            appGroups.size == 1
+        ) {
+            postAppCapsule(appGroups.first())
+        } else if (
+            !prefs.getNotificationCapsuleSmartEnabled() &&
+            prefs.getNotificationCapsuleMode() == "per_app"
+        ) {
+            appGroups.forEach(::postAppCapsule)
+        } else {
+            postGeneralCapsule(visibleSources)
+        }
+
+        cancelStaleNotificationCapsules(context, desiredIds)
+        return totalCount
+    }
+
+    fun cancelNotificationCapsule(context: Context) {
+        val ids = mutableSetOf(NOTIFICATION_CAPSULE_ID)
+        synchronized(stateLock) {
+            ids.addAll(notificationCapsuleIds)
+            notificationCapsuleIds.clear()
+        }
+        ids.addAll(activeNotificationCapsuleIds(context))
+        val manager = NotificationManagerCompat.from(context)
+        ids.forEach { notificationId ->
+            runCatching {
+                manager.cancel(notificationId)
+            }.onFailure { error ->
+                Log.e(TAG, "Failed to cancel notification capsule", error)
+            }
+        }
+    }
+
+    fun refreshChargingInfo(
+        context: Context,
+        prefs: ConverterPrefs,
+        batteryIntent: Intent? = null,
+        activeNotifications: Collection<StatusBarNotification> = emptyList(),
+        delayAppearance: Boolean = true
+    ): Boolean {
+        if (
+            !prefs.getSmartChargingInfoEnabled() ||
+            !prefs.getConverterEnabled() ||
+            DeviceBlocker.isBlockedDevice()
+        ) {
+            cancelChargingInfo(context)
+            return false
+        }
+
+        val snapshot = resolveChargingInfoSnapshot(
+            context = context,
+            batteryIntent = batteryIntent ?: stickyBatteryIntent(context),
+            activeNotifications = activeNotifications
+        )
+        if (snapshot == null) {
+            cancelChargingInfo(context)
+            return false
+        }
+
+        if (delayAppearance && !snapshot.lowBattery && !isChargingInfoActive(context)) {
+            scheduleChargingInfoAppearance(context)
+            return false
+        }
+
+        ensureChannel(context)
+        val notification = buildChargingInfoNotification(context, snapshot)
+        return runCatching {
+            NotificationManagerCompat.from(context).notify(CHARGING_INFO_ID, notification)
+            synchronized(stateLock) {
+                chargingInfoDelayScheduled = false
+                chargingInfoDelayGeneration += 1
+                chargingInfoVisible = true
+            }
+        }.onFailure { error ->
+            Log.e(TAG, "Failed to post charging info capsule", error)
+        }.isSuccess
+    }
+
+    fun cancelChargingInfo(context: Context) {
+        synchronized(stateLock) {
+            chargingInfoDelayScheduled = false
+            chargingInfoDelayGeneration += 1
+            chargingInfoVisible = false
+            retainedLowBatterySnapshot = null
+        }
+        runCatching {
+            NotificationManagerCompat.from(context).cancel(CHARGING_INFO_ID)
+        }.onFailure { error ->
+            Log.e(TAG, "Failed to cancel charging info capsule", error)
+        }
+    }
+
+    private fun scheduleChargingInfoAppearance(context: Context) {
+        val appContext = context.applicationContext
+        val generation = synchronized(stateLock) {
+            if (chargingInfoDelayScheduled) {
+                return
+            }
+            chargingInfoDelayScheduled = true
+            chargingInfoDelayGeneration += 1
+            chargingInfoDelayGeneration
+        }
+        mainHandler.postDelayed(
+            {
+                val shouldRun = synchronized(stateLock) {
+                    chargingInfoDelayScheduled && chargingInfoDelayGeneration == generation
+                }
+                if (!shouldRun) {
+                    return@postDelayed
+                }
+                synchronized(stateLock) {
+                    chargingInfoDelayScheduled = false
+                }
+                refreshChargingInfo(
+                    context = appContext,
+                    prefs = ConverterPrefs(appContext),
+                    batteryIntent = null,
+                    delayAppearance = false
+                )
+            },
+            CHARGING_INFO_APPEAR_DELAY_MS
+        )
+    }
+
+    private fun isChargingInfoActive(context: Context): Boolean {
+        synchronized(stateLock) {
+            if (chargingInfoVisible) {
+                return true
+            }
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return false
+        }
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return false
+        return runCatching {
+            notificationManager.activeNotifications.any { sbn ->
+                sbn.packageName == context.packageName && sbn.id == CHARGING_INFO_ID
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun buildChargingInfoNotification(
+        context: Context,
+        snapshot: ChargingInfoSnapshot
+    ): Notification {
+        val title = snapshot.title
+        val collapsedText = snapshot.collapsedText
+        val expandedText = snapshot.expandedText
+        val icon = IconCompat.createWithResource(context, snapshot.iconRes)
+        val builder = NotificationCompat.Builder(
+            context,
+            MirrorNotificationChannel.CHARGING_INFO.id
+        )
+            .setSmallIcon(snapshot.iconRes)
+            .setContentTitle(title)
+            .setContentText(collapsedText)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(expandedText))
+            .setColor(snapshot.color)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setDefaults(0)
+            .setWhen(System.currentTimeMillis())
+            .setShowWhen(false)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(Notification.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setRequestPromotedOngoing(true)
+            .setShortCriticalText(title)
+
+        if (snapshot.lowBattery && !isPowerSaveMode(context)) {
+            snapshot.lowBatteryPowerSavingAction?.let { action ->
+                builder.addAction(buildLowBatteryPowerSavingAction(context, action))
+                builder.addExtras(buildChargingInfoActionExtras())
+            }
+        }
+
+        notificationCapsuleContentIntent(context, CHARGING_INFO_ID)?.let(builder::setContentIntent)
+
+        @Suppress("DEPRECATION")
+        val bridgeSource = Notification().apply {
+            color = snapshot.color
+            extras = Bundle()
+        }
+        SamsungLiveUpdateReparser(context).applyNowBarBridge(
+            builder = builder,
+            source = bridgeSource,
+            sourcePackageName = context.packageName,
+            primaryText = title,
+            secondaryText = expandedText,
+            nowBarPrimaryText = title,
+            nowBarSecondaryText = collapsedText,
+            chipText = if (snapshot.lowBattery) expandedText else title,
+            chipIcon = icon,
+            nowBarIcon = icon,
+            rightIcon = null,
+            suppressSourceRemoteViews = true,
+            suppressSourceNowBarRemoteView = true,
+            hasProgress = false,
+            progressValue = 0,
+            progressMax = 0,
+            showSecondaryInNowBar = collapsedText.isNotBlank(),
+            disableNowBarRemoteView = true,
+            reuseNotificationRemoteViews = false,
+            lockscreenOnly = true
+        )
+        return SamsungOneUi7NowBarCompat.markEligible(builder.build())
+    }
+
+    private fun buildLowBatteryPowerSavingAction(
+        context: Context,
+        action: LowBatteryPowerSavingAction
+    ): NotificationCompat.Action {
+        return NotificationCompat.Action.Builder(
+            transparentActionIcon,
+            action.title,
+            action.pendingIntent
+        ).addExtras(
+            Bundle().apply {
+                putString(NOWBAR_EXTRA_ACTION_ID, CHARGING_INFO_POWER_SAVE_ACTION_ID)
+            }
+        ).build()
+    }
+
+    private fun buildChargingInfoActionExtras(): Bundle {
+        return Bundle().apply {
+            putInt(SAMSUNG_EXTRA_ACTION_TYPE, 1)
+            putInt(SAMSUNG_EXTRA_ACTION_PRIMARY_SET, 0)
+        }
+    }
+
+    private fun isPowerSaveMode(context: Context): Boolean {
+        val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            ?: return false
+        return powerManager.isPowerSaveMode
+    }
+
+    private fun chargingInfoExpandedText(
+        speedLabel: String,
+        remainingText: String
+    ): String {
+        return if (remainingText.isBlank()) {
+            speedLabel
+        } else {
+            "$speedLabel\n$remainingText"
+        }
+    }
+
+    private fun chargingInfoRemainingText(context: Context, remainingMinutes: Int?): String {
+        return when {
+            remainingMinutes == null -> chargingInfoChargingText(context)
+            remainingMinutes <= 0 -> chargingInfoFullText(context)
+            else -> chargingInfoUntilFullText(context, remainingMinutes)
+        }
+    }
+
+    private fun chargingInfoSpeedLabel(context: Context, speed: ChargingInfoSpeed): String {
+        return when (speed) {
+            ChargingInfoSpeed.CHARGING -> chargingInfoChargingText(context)
+            ChargingInfoSpeed.FAST -> when (appLocale(context)) {
+                AppLocale.RU -> "Быстрая зарядка"
+                AppLocale.TR -> "Hızlı şarj"
+                AppLocale.PT_BR -> "Carregamento rápido"
+                AppLocale.ZH_HANS -> "快速充电"
+                AppLocale.ZH_HANT -> "快速充電"
+                AppLocale.KO -> "고속 충전"
+                AppLocale.EN -> "Fast charging"
+            }
+            ChargingInfoSpeed.SUPER_FAST -> when (appLocale(context)) {
+                AppLocale.RU -> "Очень быстрая зарядка"
+                AppLocale.TR -> "Süper hızlı şarj"
+                AppLocale.PT_BR -> "Carregamento super-rápido"
+                AppLocale.ZH_HANS -> "超快速充电"
+                AppLocale.ZH_HANT -> "超快速充電"
+                AppLocale.KO -> "초고속 충전"
+                AppLocale.EN -> "Super fast charging"
+            }
+            ChargingInfoSpeed.SUPER_FAST_2 -> when (appLocale(context)) {
+                AppLocale.RU -> "Очень быстрая зарядка 2.0"
+                AppLocale.TR -> "Süper hızlı şarj 2.0"
+                AppLocale.PT_BR -> "Carregamento super-rápido 2.0"
+                AppLocale.ZH_HANS -> "超快速充电 2.0"
+                AppLocale.ZH_HANT -> "超快速充電 2.0"
+                AppLocale.KO -> "초고속 충전 2.0"
+                AppLocale.EN -> "Super fast charging 2.0"
+            }
+        }
+    }
+
+    private fun chargingInfoChargingText(context: Context): String {
+        return when (appLocale(context)) {
+            AppLocale.RU -> "Зарядка"
+            AppLocale.TR -> "Şarj oluyor"
+            AppLocale.PT_BR -> "Carregando"
+            AppLocale.ZH_HANS -> "正在充电"
+            AppLocale.ZH_HANT -> "正在充電"
+            AppLocale.KO -> "충전 중"
+            AppLocale.EN -> "Charging"
+        }
+    }
+
+    private fun chargingInfoFullText(context: Context): String {
+        return when (appLocale(context)) {
+            AppLocale.RU -> "Заряжено"
+            AppLocale.TR -> "Dolu"
+            AppLocale.PT_BR -> "Completo"
+            AppLocale.ZH_HANS -> "已充满"
+            AppLocale.ZH_HANT -> "已充滿"
+            AppLocale.KO -> "완충됨"
+            AppLocale.EN -> "Full"
+        }
+    }
+
+    private fun chargingInfoUntilFullText(context: Context, remainingMinutes: Int): String {
+        return when (appLocale(context)) {
+            AppLocale.RU -> "$remainingMinutes мин до полного заряда"
+            AppLocale.TR -> "Dolmaya $remainingMinutes dk"
+            AppLocale.PT_BR -> "$remainingMinutes min até completar"
+            AppLocale.ZH_HANS -> "距离充满还有 $remainingMinutes 分钟"
+            AppLocale.ZH_HANT -> "距離充滿還有 $remainingMinutes 分鐘"
+            AppLocale.KO -> "완충까지 ${remainingMinutes}분"
+            AppLocale.EN -> "$remainingMinutes min until full"
+        }
+    }
+
+    private fun resolveChargingInfoSnapshot(
+        context: Context,
+        batteryIntent: Intent?,
+        activeNotifications: Collection<StatusBarNotification>
+    ): ChargingInfoSnapshot? {
+        batteryIntent ?: return null
+        val level = batteryIntent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = batteryIntent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
+            .takeIf { it > 0 }
+            ?: 100
+        if (level < 0) {
+            return null
+        }
+        val percent = ((level * 100f) / scale).roundToInt().coerceIn(0, 100)
+        val status = batteryIntent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+        val plugged = batteryIntent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+        val isCharging =
+            status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                status == BatteryManager.BATTERY_STATUS_FULL ||
+                plugged != 0
+        if (isCharging) {
+            clearRetainedLowBatterySnapshot()
+            return chargingInfoSnapshot(
+                context = context,
+                batteryIntent = batteryIntent,
+                percent = percent
+            )
+        }
+
+        if (percent > LOW_BATTERY_THRESHOLD_PERCENT) {
+            clearRetainedLowBatterySnapshot()
+            return null
+        }
+        lowBatterySystemText(activeNotifications, percent)?.let { lowBatteryText ->
+            rememberRetainedLowBatterySnapshot(lowBatteryText)
+            return lowBatterySnapshot(percent, lowBatteryText)
+        }
+        return retainedLowBatterySnapshot()?.let { retained ->
+            lowBatterySnapshot(percent, retained)
+        }
+    }
+
+    private fun chargingInfoSnapshot(
+        context: Context,
+        batteryIntent: Intent,
+        percent: Int
+    ): ChargingInfoSnapshot {
+        val remainingText = chargingInfoRemainingText(
+            context = context,
+            remainingMinutes = remainingChargingMinutes(context, batteryIntent, percent)
+        )
+        val speed = resolveChargingInfoSpeed(batteryIntent)
+        val speedLabel = chargingInfoSpeedLabel(context, speed)
+        return ChargingInfoSnapshot(
+            percent = percent,
+            title = "$percent%",
+            collapsedText = remainingText,
+            expandedText = chargingInfoExpandedText(speedLabel, remainingText),
+            iconRes = speed.iconRes,
+            color = speed.color,
+            lowBattery = false
+        )
+    }
+
+    private fun lowBatterySnapshot(
+        percent: Int,
+        lowBatteryText: LowBatterySystemText
+    ): ChargingInfoSnapshot {
+        return ChargingInfoSnapshot(
+            percent = percent,
+            title = lowBatteryTitleForPercent(lowBatteryText.title, percent),
+            collapsedText = lowBatteryText.collapsedText,
+            expandedText = lowBatteryText.expandedText,
+            iconRes = R.drawable.ic_charging_bolt,
+            color = CHARGING_INFO_LOW_BATTERY_COLOR,
+            lowBattery = true,
+            lowBatteryPowerSavingAction = lowBatteryText.powerSavingAction
+        )
+    }
+
+    private fun lowBatterySnapshot(
+        percent: Int,
+        retained: RetainedLowBatterySnapshot
+    ): ChargingInfoSnapshot {
+        return ChargingInfoSnapshot(
+            percent = percent,
+            title = lowBatteryTitleForPercent(retained.titleTemplate, percent),
+            collapsedText = retained.collapsedText,
+            expandedText = retained.expandedText,
+            iconRes = R.drawable.ic_charging_bolt,
+            color = CHARGING_INFO_LOW_BATTERY_COLOR,
+            lowBattery = true,
+            lowBatteryPowerSavingAction = retained.powerSavingAction
+        )
+    }
+
+    private fun rememberRetainedLowBatterySnapshot(lowBatteryText: LowBatterySystemText) {
+        synchronized(stateLock) {
+            retainedLowBatterySnapshot = RetainedLowBatterySnapshot(
+                titleTemplate = lowBatteryText.title,
+                collapsedText = lowBatteryText.collapsedText,
+                expandedText = lowBatteryText.expandedText,
+                powerSavingAction = lowBatteryText.powerSavingAction
+            )
+        }
+    }
+
+    private fun retainedLowBatterySnapshot(): RetainedLowBatterySnapshot? {
+        return synchronized(stateLock) {
+            retainedLowBatterySnapshot
+        }
+    }
+
+    private fun clearRetainedLowBatterySnapshot() {
+        synchronized(stateLock) {
+            retainedLowBatterySnapshot = null
+        }
+    }
+
+    private fun lowBatteryTitleForPercent(titleTemplate: String?, percent: Int): String {
+        val fallback = lowBatteryFallbackTitle(percent)
+        val title = titleTemplate?.trim()?.takeIf { it.isNotEmpty() } ?: return fallback
+        val percentText = "$percent%"
+        if (LOW_BATTERY_TITLE_PERCENT_PATTERN.containsMatchIn(title)) {
+            return LOW_BATTERY_TITLE_PERCENT_PATTERN.replace(title, percentText)
+        }
+        return "$title $percentText"
+    }
+
+    private fun lowBatterySystemText(
+        activeNotifications: Collection<StatusBarNotification>,
+        percent: Int
+    ): LowBatterySystemText? {
+        return activeNotifications
+            .asSequence()
+            .filter(::isLowBatterySystemNotification)
+            .sortedByDescending { sbn -> sbn.postTime }
+            .firstNotNullOfOrNull { sbn -> parseLowBatterySystemText(sbn, percent) }
+    }
+
+    private fun isLowBatterySystemNotification(sbn: StatusBarNotification): Boolean {
+        if (sbn.packageName != SYSTEMUI_PACKAGE) {
+            return false
+        }
+        if (sbn.tag == LOW_BATTERY_TAG) {
+            return true
+        }
+        if (sbn.notification.channelId?.equals(LOW_BATTERY_CHANNEL_ID, ignoreCase = true) == true) {
+            return true
+        }
+        val title = NotificationTextNormalizer.normalize(
+            sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE)
+                ?: sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE_BIG)
+        ) ?: return false
+        return title.contains("battery power", ignoreCase = true) ||
+            title.contains("low battery", ignoreCase = true)
+    }
+
+    private fun parseLowBatterySystemText(
+        sbn: StatusBarNotification,
+        percent: Int
+    ): LowBatterySystemText? {
+        val notification = sbn.notification
+        val extras = notification.extras
+        val title = NotificationTextNormalizer.normalize(
+            extras.getCharSequence(Notification.EXTRA_TITLE)
+                ?: extras.getCharSequence(Notification.EXTRA_TITLE_BIG)
+        )?.takeIf { text -> text.contains("$percent%") || text.isNotBlank() }
+        val body = lowBatteryBodyText(notification) ?: return null
+        val actionText = notification.actions
+            ?.firstNotNullOfOrNull { action ->
+                NotificationTextNormalizer.normalize(action.title)
+            }
+        val (collapsedText, expandedText) = splitLowBatteryBodyText(body, actionText)
+            ?: return null
+        return LowBatterySystemText(
+            title = title,
+            collapsedText = collapsedText,
+            expandedText = expandedText,
+            powerSavingAction = lowBatteryPowerSavingAction(notification)
+        )
+    }
+
+    private fun lowBatteryPowerSavingAction(
+        notification: Notification
+    ): LowBatteryPowerSavingAction? {
+        val actions = notification.actions?.filter { action ->
+            action.actionIntent != null &&
+                !NotificationTextNormalizer.normalize(action.title).isNullOrBlank()
+        }.orEmpty()
+        if (actions.isEmpty()) {
+            return null
+        }
+        val action = actions.firstOrNull { action ->
+            val title = NotificationTextNormalizer.normalize(action.title)
+                ?.lowercase(Locale.ROOT)
+                .orEmpty()
+            title.contains("power") ||
+                title.contains("saving") ||
+                title.contains("энерг") ||
+                title.contains("эконом") ||
+                title.contains("省电") ||
+                title.contains("省電") ||
+                title.contains("절전")
+        } ?: actions.first()
+        val title = NotificationTextNormalizer.normalize(action.title) ?: return null
+        val pendingIntent = action.actionIntent ?: return null
+        return LowBatteryPowerSavingAction(
+            title = title,
+            pendingIntent = pendingIntent
+        )
+    }
+
+    private fun lowBatteryBodyText(notification: Notification): String? {
+        val extras = notification.extras
+        val directText = listOf(
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT),
+            extras.getCharSequence(Notification.EXTRA_TEXT),
+            extras.getCharSequence(Notification.EXTRA_SUB_TEXT),
+            extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)
+        ).firstNotNullOfOrNull(NotificationTextNormalizer::normalize)
+        if (directText != null) {
+            return directText
+        }
+        return extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.mapNotNull(NotificationTextNormalizer::normalize)
+            ?.joinToString(" ")
+            ?.takeIf { it.isNotBlank() }
+    }
+
+    private fun splitLowBatteryBodyText(
+        body: String,
+        actionText: String?
+    ): Pair<String, String>? {
+        val normalizedBody = NotificationTextNormalizer.normalize(body) ?: return null
+        val normalizedAction = actionText?.trim()?.takeIf { it.isNotEmpty() }
+        val actionIndex = normalizedAction
+            ?.let { normalizedBody.indexOf(it, ignoreCase = true) }
+            ?.takeIf { it > 0 }
+        if (actionIndex != null) {
+            val collapsedText = normalizedBody.substring(0, actionIndex).trim()
+            val actionLine = normalizedBody.substring(actionIndex).trim()
+            if (collapsedText.isNotEmpty() && actionLine.isNotEmpty()) {
+                return collapsedText to "$collapsedText\n$actionLine"
+            }
+        }
+        return normalizedBody to normalizedBody
+    }
+
+    private fun lowBatteryFallbackTitle(percent: Int): String {
+        return "Battery power $percent%"
+    }
+
+    private fun stickyBatteryIntent(context: Context): Intent? {
+        return runCatching {
+            @Suppress("DEPRECATION")
+            context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull()
+    }
+
+    private fun remainingChargingMinutes(
+        context: Context,
+        batteryIntent: Intent,
+        percent: Int
+    ): Int? {
+        if (percent >= 100) {
+            return 0
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
+            val millis = runCatching {
+                batteryManager?.computeChargeTimeRemaining() ?: -1L
+            }.getOrDefault(-1L)
+            if (millis > 0L) {
+                return ((millis + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+            }
+        }
+
+        batteryLongExtra(batteryIntent, "remain")?.let { seconds ->
+            if (seconds >= 0L) {
+                return ((seconds + 59L) / 60L).toInt().coerceAtLeast(1)
+            }
+        }
+        batteryLongExtra(batteryIntent, "remaining_charging_time")?.let { seconds ->
+            if (seconds >= 0L) {
+                return ((seconds + 59L) / 60L).toInt().coerceAtLeast(1)
+            }
+        }
+        batteryLongExtra(batteryIntent, "charge_time_remaining")?.let { seconds ->
+            if (seconds >= 0L) {
+                return ((seconds + 59L) / 60L).toInt().coerceAtLeast(1)
+            }
+        }
+        batteryLongExtra(batteryIntent, "charge_time_remaining_ms")?.let { millis ->
+            if (millis >= 0L) {
+                return ((millis + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
+            }
+        }
+        return null
+    }
+
+    private fun resolveChargingInfoSpeed(batteryIntent: Intent): ChargingInfoSpeed {
+        chargingPowerWatts(batteryIntent)?.let { watts ->
+            return when {
+                watts <= 10f -> ChargingInfoSpeed.CHARGING
+                watts >= 40f -> ChargingInfoSpeed.SUPER_FAST_2
+                watts >= 22f -> ChargingInfoSpeed.SUPER_FAST
+                else -> ChargingInfoSpeed.FAST
+            }
+        }
+
+        val chargerType = batteryIntExtra(batteryIntent, "charger_type")
+        if (chargerType != null && chargerType >= 4) {
+            return ChargingInfoSpeed.SUPER_FAST_2
+        }
+        if (
+            batteryBooleanExtra(batteryIntent, "hvc") == true ||
+            (chargerType != null && chargerType >= 3)
+        ) {
+            return ChargingInfoSpeed.SUPER_FAST
+        }
+        return ChargingInfoSpeed.FAST
+    }
+
+    private fun chargingPowerWatts(batteryIntent: Intent): Float? {
+        val currentUa = batteryIntent.getIntExtra(
+            BATTERY_EXTRA_MAX_CHARGING_CURRENT,
+            -1
+        ).takeIf { it > 0 } ?: return null
+        val maxVoltageUv = batteryIntent.getIntExtra(
+            BATTERY_EXTRA_MAX_CHARGING_VOLTAGE,
+            -1
+        ).takeIf { it > 0 }
+        val currentVoltageMv = batteryIntent.getIntExtra(
+            BatteryManager.EXTRA_VOLTAGE,
+            -1
+        ).takeIf { it > 0 }
+        val voltageUv = maxVoltageUv ?: currentVoltageMv?.let { it * 1000 }
+        if (voltageUv == null || voltageUv <= 0) {
+            return null
+        }
+        return (currentUa.toDouble() * voltageUv.toDouble() / 1_000_000_000_000.0)
+            .toFloat()
+            .takeIf { it > 0f }
+    }
+
+    private fun batteryIntExtra(intent: Intent, key: String): Int? {
+        return when (val value = intent.extras?.get(key)) {
+            is Int -> value
+            is Long -> value.toInt()
+            is Float -> value.toInt()
+            is Double -> value.toInt()
+            is Number -> value.toInt()
+            is String -> value.trim().toIntOrNull()
+            else -> null
+        }
+    }
+
+    private fun batteryLongExtra(intent: Intent, key: String): Long? {
+        return when (val value = intent.extras?.get(key)) {
+            is Long -> value
+            is Int -> value.toLong()
+            is Float -> value.toLong()
+            is Double -> value.toLong()
+            is Number -> value.toLong()
+            is String -> value.trim().toLongOrNull()
+            else -> null
+        }
+    }
+
+    private fun batteryBooleanExtra(intent: Intent, key: String): Boolean? {
+        return when (val value = intent.extras?.get(key)) {
+            is Boolean -> value
+            is Number -> value.toInt() != 0
+            is String -> when (value.trim().lowercase(Locale.ROOT)) {
+                "true", "1", "yes", "on" -> true
+                "false", "0", "no", "off" -> false
+                else -> null
+            }
+            else -> null
+        }
     }
 
     fun maybeMirror(context: Context, prefs: ConverterPrefs, sbn: StatusBarNotification): MirrorResult {
@@ -356,14 +1458,35 @@ object LiveUpdateNotifier {
                 return notMirroredResult()
             }
             val source = sbn.notification
+            val sourceHasEffectiveProgress = hasEffectiveProgress(sbn.packageName, source)
+            val samsungBridge = SamsungBridgePreprocessor.build(
+                context = context,
+                prefs = prefs,
+                sbn = sbn,
+                sourceHasNativeProgress = sourceHasEffectiveProgress
+            )
             val mediaPlaybackSmartEnabled = prefs.getSmartMediaPlaybackEnabled()
             val bypassesRules = prefs.shouldBypassAllRulesForPackage(sbn.packageName)
             val callMirrorSnapshot = if (prefs.getSmartCallsEnabled()) {
-                detectActiveCallMirrorSnapshot(sbn)
+                detectActiveCallMirrorSnapshot(
+                    sbn = sbn,
+                    samsungReparse = samsungBridge.reparsePayload
+                )
             } else {
                 null
             }
             if (callMirrorSnapshot != null) {
+                val nativeInCallMirror = isNativeInCallNotification(sbn)
+                val callSamsungBridge = if (nativeInCallMirror) {
+                    SamsungBridgeContext(
+                        enabled = samsungBridge.enabled,
+                        reparsePayload = null,
+                        hasNativeOrSamsungProgress = false,
+                        hasCustomRemoteCard = false
+                    )
+                } else {
+                    samsungBridge
+                }
                 if (!bypassesRules &&
                     !passesBaseFilters(prefs, sbn, parserDictionary, mediaPlaybackSmartEnabled)
                 ) {
@@ -382,6 +1505,7 @@ object LiveUpdateNotifier {
                     context = context,
                     sbn = sbn,
                     appPresentationOverride = appPresentationOverride,
+                    samsungBridge = callSamsungBridge,
                     snapshot = callMirrorSnapshot
                 )
                 val notification = buildMirroredNotification(
@@ -393,6 +1517,7 @@ object LiveUpdateNotifier {
                     otpOverride = null,
                     smartShortTextOverride = null,
                     requestPromoted = true,
+                    samsungBridge = callSamsungBridge,
                     allowNavigationIconHeuristics = false,
                     callMirrorActive = true,
                     callChronometerStartWallClockMs = callStartedAtWallClockMs
@@ -409,11 +1534,15 @@ object LiveUpdateNotifier {
                     progressOverride = null,
                     otpOverride = null,
                     smartShortTextOverride = null,
+                    samsungBridge = callSamsungBridge,
                     allowNavigationIconHeuristics = false,
                     callMirrorActive = true,
                     callChronometerStartWallClockMs = callStartedAtWallClockMs
                 )
-                return mirroredResult()
+                return mirroredResult(
+                    notificationId = mirrorIdForKey(sbn.key),
+                    mirrorKey = sbn.key
+                )
             } else if (source.category == Notification.CATEGORY_CALL) {
                 val staleAggregateIds = synchronized(stateLock) {
                     clearAggregateTrackingForSbnKeyLocked(sbn.key)
@@ -422,7 +1551,7 @@ object LiveUpdateNotifier {
                 cancelMirroredNotification(manager, mirrorIdForKey(sbn.key))
                 return notMirroredResult()
             }
-            if (bypassesRules) {
+            if (prefs.shouldBypassAllRulesForPackage(sbn.packageName)) {
                 val staleAggregateIds = synchronized(stateLock) {
                     clearAggregateTrackingForSbnKeyLocked(sbn.key)
                 }
@@ -437,6 +1566,7 @@ object LiveUpdateNotifier {
                     otpOverride = null,
                     smartShortTextOverride = null,
                     requestPromoted = true,
+                    samsungBridge = samsungBridge,
                     allowNavigationIconHeuristics = false
                 )
                 notifyWithPromotionFallback(
@@ -451,9 +1581,13 @@ object LiveUpdateNotifier {
                     progressOverride = null,
                     otpOverride = null,
                     smartShortTextOverride = null,
+                    samsungBridge = samsungBridge,
                     allowNavigationIconHeuristics = false
                 )
-                return mirroredResult()
+                return mirroredResult(
+                    notificationId = mirrorIdForKey(sbn.key),
+                    mirrorKey = sbn.key
+                )
             }
             if (!passesBaseFilters(prefs, sbn, parserDictionary, mediaPlaybackSmartEnabled)) {
                 val staleAggregateIds = synchronized(stateLock) {
@@ -463,9 +1597,7 @@ object LiveUpdateNotifier {
                 cancelMirroredNotification(manager, mirrorIdForKey(sbn.key))
                 return notMirroredResult()
             }
-            val nativeProgressEnabled = prefs.getOnlyWithProgress()
-            val hasNativeProgress = nativeProgressEnabled &&
-                    hasEffectiveProgress(sbn.packageName, source)
+            val hasNativeProgress = samsungBridge.hasNativeOrSamsungProgress
             val animatedIslandEnabled = prefs.getAnimatedIslandEnabled()
             val isMediaPlaybackNotification = mediaPlaybackSmartEnabled &&
                     isLikelyMediaPlaybackNotification(source)
@@ -591,7 +1723,10 @@ object LiveUpdateNotifier {
                         textOverride = mediaText,
                         largeIconOverride = mediaLargeIcon
                     )
-                    mirroredResult()
+                    mirroredResult(
+                        notificationId = mirrorIdForKey(sbn.key),
+                        mirrorKey = sbn.key
+                    )
                 }
 
                 otpMatch != null -> {
@@ -662,7 +1797,8 @@ object LiveUpdateNotifier {
                             progressOverride = null,
                             otpOverride = otpMatch,
                             smartShortTextOverride = null,
-                            requestPromoted = true
+                            requestPromoted = true,
+                            samsungBridge = samsungBridge
                         )
                         notifyWithPromotionFallback(
                             context = context,
@@ -675,7 +1811,8 @@ object LiveUpdateNotifier {
                             mirrorChannel = MirrorNotificationChannel.OTP_CODES,
                             progressOverride = null,
                             otpOverride = otpMatch,
-                            smartShortTextOverride = null
+                            smartShortTextOverride = null,
+                            samsungBridge = samsungBridge
                         )
                     }
                     if (routeState.shouldAutoCopy) {
@@ -686,12 +1823,17 @@ object LiveUpdateNotifier {
                                 manager = manager,
                                 sbn = sbn,
                                 appPresentationOverride = appPresentationOverride,
-                                otpMatch = otpMatch
+                                otpMatch = otpMatch,
+                                samsungBridge = samsungBridge
                             )
                         }
                     }
                     if (routeState.shouldPublish) {
-                        mirroredResult(dedupKind = MirrorDedupKind.OTP)
+                        mirroredResult(
+                            notificationId = mirrorIdForKey(otpMatch.aggregateKey),
+                            mirrorKey = otpMatch.aggregateKey,
+                            dedupKind = MirrorDedupKind.OTP
+                        )
                     } else {
                         notMirroredResult()
                     }
@@ -714,7 +1856,8 @@ object LiveUpdateNotifier {
                         ),
                         otpOverride = null,
                         smartShortTextOverride = textProgressMatch.shortText,
-                        requestPromoted = true
+                        requestPromoted = true,
+                        samsungBridge = samsungBridge
                     )
                     notifyWithPromotionFallback(
                         context = context,
@@ -730,9 +1873,13 @@ object LiveUpdateNotifier {
                             max = 100
                         ),
                         otpOverride = null,
-                        smartShortTextOverride = textProgressMatch.shortText
+                        smartShortTextOverride = textProgressMatch.shortText,
+                        samsungBridge = samsungBridge
                     )
-                    mirroredResult()
+                    mirroredResult(
+                        notificationId = mirrorIdForKey(sbn.key),
+                        mirrorKey = sbn.key
+                    )
                 }
 
                 smartMatch != null -> {
@@ -784,7 +1931,22 @@ object LiveUpdateNotifier {
                     val sourceNotification = sourceSbn.notification
                     val smartRuleId = smartRuleIdFromAggregateKey(smartMatch.aggregateKey)
                     val mirrorChannel = mirrorChannelForSmartRule(smartRuleId)
-                    val dedupKind = if (isNotificationDedupEligibleSmartRule(smartRuleId)) {
+                    val deliveryEta = if (smartRuleId == "food") {
+                        extractDeliveryEta(
+                            context = context,
+                            notification = sourceNotification,
+                            packageName = sourceSbn.packageName,
+                            fallbackTitle = sourceSbn.packageName
+                        )
+                    } else {
+                        null
+                    }
+                    // Delivery ETA can be driven by custom RemoteViews; keep that source active
+                    // so periodic snapshot sync can read the current value instead of freezing it.
+                    val dedupKind = if (
+                        deliveryEta == null &&
+                        isNotificationDedupEligibleSmartRule(smartRuleId)
+                    ) {
                         MirrorDedupKind.STATUS
                     } else {
                         MirrorDedupKind.NONE
@@ -825,6 +1987,8 @@ object LiveUpdateNotifier {
                             parserDictionary = parserDictionary
                         ) ?: defaultSmartStatus
 
+                        "food" -> deliveryEta?.text ?: defaultSmartStatus
+
                         "vpn" -> formatDominantVpnTrafficText(vpnTraffic) ?: defaultSmartStatus
 
                         else -> defaultSmartStatus
@@ -838,6 +2002,7 @@ object LiveUpdateNotifier {
                     } else {
                         ProgressOverride(routeState.stageValue, routeState.stageMax)
                     }
+                    val shouldAnimateSmartIsland = animatedIslandEnabled && deliveryEta == null
 
                     val notification = buildMirroredNotification(
                         context = context,
@@ -847,8 +2012,11 @@ object LiveUpdateNotifier {
                         progressOverride = smartProgressOverride,
                         otpOverride = null,
                         smartShortTextOverride = smartStatusText,
+                        compactCodeOverride = routeState.compactOrderCode,
                         smartRuleId = smartRuleId,
-                        requestPromoted = true
+                        requestPromoted = true,
+                        samsungBridge = samsungBridge,
+                        preferSmartShortTextAsPrimary = shouldAnimateSmartIsland
                     )
                     notifyWithPromotionFallback(
                         context = context,
@@ -862,9 +2030,12 @@ object LiveUpdateNotifier {
                         progressOverride = smartProgressOverride,
                         otpOverride = null,
                         smartShortTextOverride = smartStatusText,
-                        smartRuleId = smartRuleId
+                        compactCodeOverride = routeState.compactOrderCode,
+                        smartRuleId = smartRuleId,
+                        samsungBridge = samsungBridge,
+                        preferSmartShortTextAsPrimary = shouldAnimateSmartIsland
                     )
-                    if (animatedIslandEnabled) {
+                    if (shouldAnimateSmartIsland) {
                         val animatedTokens = buildSmartAnimatedIslandTokens(
                             ruleId = smartRuleId,
                             notification = sourceNotification,
@@ -883,10 +2054,17 @@ object LiveUpdateNotifier {
                             progressOverride = smartProgressOverride,
                             smartRuleId = smartRuleId,
                             tokens = animatedTokens,
-                            initialToken = smartStatusText
+                            initialToken = smartStatusText,
+                            compactCodeOverride = routeState.compactOrderCode,
+                            samsungBridge = samsungBridge
                         )
                     }
-                    mirroredResult(dedupKind = dedupKind, retainOriginal = smartRuleId == "external_device")
+                    mirroredResult(
+                        notificationId = mirrorIdForKey(smartMatch.aggregateKey),
+                        mirrorKey = smartMatch.aggregateKey,
+                        dedupKind = dedupKind,
+                        retainOriginal = smartRuleId == "external_device"
+                    )
                 }
 
                 hasNativeProgress -> {
@@ -903,7 +2081,8 @@ object LiveUpdateNotifier {
                         progressOverride = null,
                         otpOverride = null,
                         smartShortTextOverride = null,
-                        requestPromoted = true
+                        requestPromoted = true,
+                        samsungBridge = samsungBridge
                     )
                     notifyWithPromotionFallback(
                         context = context,
@@ -916,9 +2095,13 @@ object LiveUpdateNotifier {
                         mirrorChannel = MirrorNotificationChannel.PROGRESS_NOTIFICATIONS,
                         progressOverride = null,
                         otpOverride = null,
-                        smartShortTextOverride = null
+                        smartShortTextOverride = null,
+                        samsungBridge = samsungBridge
                     )
-                    mirroredResult()
+                    mirroredResult(
+                        notificationId = mirrorIdForKey(sbn.key),
+                        mirrorKey = sbn.key
+                    )
                 }
 
                 else -> {
@@ -969,7 +2152,14 @@ object LiveUpdateNotifier {
         }
     }
 
-    private fun detectActiveCallMirrorSnapshot(sbn: StatusBarNotification): CallMirrorSnapshot? {
+    private fun detectActiveCallMirrorSnapshot(
+        sbn: StatusBarNotification,
+        samsungReparse: SamsungReparsePayload?
+    ): CallMirrorSnapshot? {
+        if (sbn.packageName.lowercase(Locale.ROOT) in CALL_MIRROR_EXCLUDED_PACKAGES) {
+            return null
+        }
+
         val source = sbn.notification
         val ongoing = sbn.isOngoing ||
                 source.flags and Notification.FLAG_ONGOING_EVENT != 0 ||
@@ -980,7 +2170,8 @@ object LiveUpdateNotifier {
 
         val contentTexts = collectCallContentTexts(
             notification = source,
-            fallbackTitle = sbn.packageName
+            fallbackTitle = sbn.packageName,
+            samsungReparse = samsungReparse
         )
         val actionTexts = collectCallActionTexts(source)
         if (contentTexts.any(callEndedTextPattern::containsMatchIn)) {
@@ -1027,8 +2218,7 @@ object LiveUpdateNotifier {
 
     private fun isNativeInCallNotification(sbn: StatusBarNotification): Boolean {
         val packageName = sbn.packageName.lowercase(Locale.ROOT)
-        return packageName in NATIVE_IN_CALL_PACKAGES &&
-                sbn.notification.category == Notification.CATEGORY_CALL
+        return packageName in NATIVE_IN_CALL_PACKAGES
     }
 
     private fun isDiscordVoiceConnectionNotification(
@@ -1056,6 +2246,7 @@ object LiveUpdateNotifier {
         context: Context,
         sbn: StatusBarNotification,
         appPresentationOverride: AppPresentationOverride,
+        samsungBridge: SamsungBridgeContext,
         snapshot: CallMirrorSnapshot
     ): Long {
         val now = System.currentTimeMillis()
@@ -1074,6 +2265,7 @@ object LiveUpdateNotifier {
                 callMirrorStates[sbn.key] = CallMirrorState(
                     sbn = sbn,
                     appPresentationOverride = appPresentationOverride,
+                    samsungBridge = samsungBridge,
                     startedAtWallClockMs = resolvedStart,
                     generation = generation
                 )
@@ -1081,6 +2273,7 @@ object LiveUpdateNotifier {
             } else {
                 existing.sbn = sbn
                 existing.appPresentationOverride = appPresentationOverride
+                existing.samsungBridge = samsungBridge
                 existing.startedAtWallClockMs = resolvedStart
             }
             callMirrorStates[sbn.key]?.startedAtWallClockMs ?: resolvedStart
@@ -1126,6 +2319,7 @@ object LiveUpdateNotifier {
                 CallMirrorFrame(
                     sbn = state.sbn,
                     appPresentationOverride = state.appPresentationOverride,
+                    samsungBridge = state.samsungBridge,
                     startedAtWallClockMs = state.startedAtWallClockMs
                 )
             } ?: return@postDelayed
@@ -1141,6 +2335,7 @@ object LiveUpdateNotifier {
                     otpOverride = null,
                     smartShortTextOverride = null,
                     requestPromoted = true,
+                    samsungBridge = frame.samsungBridge,
                     allowNavigationIconHeuristics = false,
                     callMirrorActive = true,
                     callChronometerStartWallClockMs = frame.startedAtWallClockMs
@@ -1157,6 +2352,7 @@ object LiveUpdateNotifier {
                     progressOverride = null,
                     otpOverride = null,
                     smartShortTextOverride = null,
+                    samsungBridge = frame.samsungBridge,
                     allowNavigationIconHeuristics = false,
                     callMirrorActive = true,
                     callChronometerStartWallClockMs = frame.startedAtWallClockMs
@@ -1272,20 +2468,25 @@ object LiveUpdateNotifier {
 
     private fun collectCallActionTexts(notification: Notification): List<String> {
         return notification.actions
-            ?.mapNotNull { action -> normalizeNotificationText(action.title) }
+            ?.mapNotNull { action -> NotificationTextNormalizer.normalize(action.title) }
             ?.distinct()
             .orEmpty()
     }
 
     private fun collectCallContentTexts(
         notification: Notification,
-        fallbackTitle: String
+        fallbackTitle: String,
+        samsungReparse: SamsungReparsePayload? = null
     ): List<String> {
         val extras = notification.extras
         val parts = mutableListOf<String>()
 
         fun add(value: CharSequence?) {
-            normalizeNotificationText(value)?.let(parts::add)
+            NotificationTextNormalizer.normalize(value)?.let(parts::add)
+        }
+
+        fun addString(value: String?) {
+            value?.let { add(it) }
         }
 
         add(extras.getCharSequence(Notification.EXTRA_TITLE))
@@ -1303,7 +2504,10 @@ object LiveUpdateNotifier {
                 ?.let(Notification.MessagingStyle.Message::getMessagesFromBundleArray)
                 ?.forEach { message -> add(message.text) }
         }
-        extractRemoteViewTexts(notification).forEach { text -> add(text) }
+        extractRemoteViewTexts(notification).forEach { add(it) }
+        addString(samsungReparse?.title)
+        addString(samsungReparse?.text)
+        addString(samsungReparse?.chipText)
 
         if (parts.isEmpty()) {
             parts.add(fallbackTitle)
@@ -1342,6 +2546,7 @@ object LiveUpdateNotifier {
                 val directMirrorId = mirrorIdForKey(sourceKey)
                 userDismissedMirrorKeys.remove(sourceKey)
                 userDismissedMirrorKeys.removeAll(sourceContentRevisions.remove(sourceKey))
+                sourceSnapshotsByMirrorKey.remove(sourceKey)
                 callMirrorStates.remove(sourceKey)
                 mirrorKeysByNotificationId.remove(directMirrorId)
                 clearAggregateTrackingForSbnKeyLocked(sourceKey)
@@ -1360,6 +2565,7 @@ object LiveUpdateNotifier {
         val directMirrorId = mirrorIdForKey(sbn.key)
         val staleAggregateIds = synchronized(stateLock) {
             userDismissedMirrorKeys.remove(sbn.key)
+            sourceSnapshotsByMirrorKey.remove(sbn.key)
             callMirrorStates.remove(sbn.key)
             mirrorKeysByNotificationId.remove(directMirrorId)
             clearAggregateTrackingForSbnKeyLocked(sbn.key)
@@ -1386,6 +2592,8 @@ object LiveUpdateNotifier {
             }
 
             val mirrorKey = mirrorKeysByNotificationId.remove(sbn.id) ?: return
+            sourceSnapshotsByMirrorKey.remove(mirrorKey)
+            callMirrorStates.remove(mirrorKey)
             userDismissedMirrorKeys.add(mirrorKey)
             val sourceKeys = aggregateStates[mirrorKey]?.activeSbnKeys
                 ?: otpAggregateStates[mirrorKey]?.activeSbnKeys ?: setOf(mirrorKey)
@@ -1397,47 +2605,28 @@ object LiveUpdateNotifier {
         }
     }
 
-    fun handleMirroredContentTap(context: Context, sourceKey: String) {
-        val manager = NotificationManagerCompat.from(context)
-        val notificationIds = synchronized(stateLock) {
-            val aggregateKeys = listOfNotNull(
-                sbnToAggregateKey[sourceKey],
-                sbnToOtpAggregateKey[sourceKey]
-            ).toSet()
-            val ids = buildSet {
-                add(mirrorIdForKey(sourceKey))
-                aggregateKeys.forEach { add(mirrorIdForKey(it)) }
-                addAll(clearAggregateTrackingForSbnKeyLocked(sourceKey))
-            }
-            userDismissedMirrorKeys.add(sourceKey)
-            userDismissedMirrorKeys.addAll(aggregateKeys)
-            sourceContentRevisions.dismissed(sourceKey, aggregateKeys + sourceKey)
-            for (key in aggregateKeys + sourceKey) {
-                smartAnimationGenerations.remove(key)
-                smartAnimationStates.remove(key)
-                otpAnimationGenerations.remove(key)
-                callMirrorStates.remove(key)
-            }
-            ids
-        }
-        notificationIds.forEach { notificationId ->
-            cancelMirroredNotification(manager, notificationId)
-        }
-    }
-
     private fun notMirroredResult(retryNeeded: Boolean = false): MirrorResult {
         return MirrorResult(mirrored = false, retryNeeded = retryNeeded)
     }
 
-    private fun mirroredResult(dedupKind: MirrorDedupKind = MirrorDedupKind.NONE, retainOriginal: Boolean = false): MirrorResult {
+    private fun mirroredResult(
+        notificationId: Int,
+        mirrorKey: String,
+        dedupKind: MirrorDedupKind = MirrorDedupKind.NONE,
+        removeSource: Boolean = false,
+        retainOriginal: Boolean = false
+    ): MirrorResult {
         return MirrorResult(
             mirrored = true,
             dedupKind = dedupKind,
+            notificationId = notificationId,
+            mirrorKey = mirrorKey,
+            removeSource = removeSource,
             retainOriginal = retainOriginal
         )
     }
 
-    private fun isMirrorNotificationChannel(channelId: String?): Boolean {
+    fun isMirrorNotificationChannel(channelId: String?): Boolean {
         val normalized = channelId?.trim().orEmpty()
         return normalized.isNotEmpty() &&
                 MirrorNotificationChannel.entries.any { it.matches(normalized) }
@@ -1533,7 +2722,7 @@ object LiveUpdateNotifier {
                 if (isRussian) {
                     MirrorChannelText(
                         name = "Calls",
-                        description = "\u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0435 \u0437\u0432\u043e\u043d\u043a\u0438 \u0441 \u0442\u0430\u0439\u043c\u0435\u0440\u043e\u043c"
+                        description = "Активные звонки с таймером разговора"
                     )
                 } else {
                     MirrorChannelText(
@@ -1571,6 +2760,12 @@ object LiveUpdateNotifier {
                 }
             }
 
+            MirrorNotificationChannel.NOTIFICATION_CAPSULE ->
+                notificationCapsuleChannelText(context)
+
+            MirrorNotificationChannel.CHARGING_INFO ->
+                chargingInfoChannelText(context)
+
             MirrorNotificationChannel.BYPASS -> {
                 if (isRussian) {
                     MirrorChannelText(
@@ -1594,6 +2789,8 @@ object LiveUpdateNotifier {
             MirrorNotificationChannel.CALLS -> MirrorChannelText(NativeAppStrings.text(context, base.name, base.name, "Llamadas", "Anrufe"), NativeAppStrings.text(context, base.description, base.description, "Llamadas activas con duración", "Aktive Anrufe mit Anrufdauer"))
             MirrorNotificationChannel.NETWORK_CONNECTIONS -> MirrorChannelText(NativeAppStrings.text(context, base.name, base.name, "Red y conexiones", "Netzwerk und Verbindungen"), NativeAppStrings.text(context, base.description, base.description, "VPN y dispositivos externos", "VPNs und externe Geräte"))
             MirrorNotificationChannel.MISCELLANEOUS -> MirrorChannelText(NativeAppStrings.text(context, base.name, base.name, "Otras conversiones", "Sonstige Umwandlungen"), NativeAppStrings.text(context, base.description, base.description, "Navegación, tiempo y otras conversiones", "Navigation, Wetter und andere Umwandlungen"))
+            MirrorNotificationChannel.NOTIFICATION_CAPSULE,
+            MirrorNotificationChannel.CHARGING_INFO -> base
             MirrorNotificationChannel.BYPASS -> MirrorChannelText(NativeAppStrings.text(context, base.name, base.name, "Aplicaciones que siempre se convierten", "Apps mit erzwungener Umwandlung"), NativeAppStrings.text(context, base.description, base.description, "Notificaciones de aplicaciones que omiten los filtros", "Benachrichtigungen von Apps ohne Regelfilter"))
         }
         val effects = buildList {
@@ -1619,8 +2816,9 @@ object LiveUpdateNotifier {
         }
 
         val packageNameLower = sbn.packageName.lowercase(Locale.ROOT)
+        val allowTwoGisOverride = packageNameLower == TWO_GIS_PACKAGE
         if (parserDictionary.blockedSourcePackages.contains(packageNameLower) &&
-            packageNameLower != TWO_GIS_PACKAGE
+            !allowTwoGisOverride
         ) {
             return false
         }
@@ -1633,10 +2831,14 @@ object LiveUpdateNotifier {
         sbn: StatusBarNotification
     ): Boolean {
         val packageNameLower = sbn.packageName.lowercase(Locale.ROOT)
+        val allowTwoGisGroupSummary = packageNameLower == TWO_GIS_PACKAGE
         if (appPackageName.isNotEmpty() && sbn.packageName == appPackageName) {
             return false
         }
         val source = sbn.notification
+        if (isPermanentlyBlockedSource(sbn, source)) {
+            return false
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             isMirrorNotificationChannel(source.channelId)
         ) {
@@ -1646,11 +2848,731 @@ object LiveUpdateNotifier {
             return false
         }
         if (source.flags and Notification.FLAG_GROUP_SUMMARY != 0 &&
-            packageNameLower != TWO_GIS_PACKAGE
+            !allowTwoGisGroupSummary
         ) {
             return false
         }
         return true
+    }
+
+    private fun isPermanentlyBlockedSource(
+        sbn: StatusBarNotification,
+        source: Notification
+    ): Boolean {
+        val candidates = buildList {
+            add(sbn.packageName)
+            add(sbn.key)
+            sbn.tag?.let(::add)
+            source.extras.getString(Notification.EXTRA_TEMPLATE)?.let(::add)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                source.channelId?.let(::add)
+            }
+        }
+        return candidates.any { value ->
+            value.lowercase(Locale.ROOT).contains(MEDIA_ONGOING_ACTIVITY_MARKER)
+        }
+    }
+
+    private fun isNotificationCapsuleCandidate(
+        context: Context,
+        sbn: StatusBarNotification
+    ): Boolean {
+        val packageNameLower = sbn.packageName.lowercase(Locale.ROOT)
+        if (sbn.packageName == context.packageName) {
+            return false
+        }
+        if (packageNameLower in NOTIFICATION_CAPSULE_EXCLUDED_PACKAGES) {
+            return false
+        }
+
+        val source = sbn.notification
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            isMirrorNotificationChannel(source.channelId)
+        ) {
+            return false
+        }
+        if (isLikelyMediaPlaybackNotification(source)) {
+            return false
+        }
+        if (isNotificationCapsuleMirroredSource(sbn)) {
+            return false
+        }
+
+        return true
+    }
+
+    private fun isNotificationCapsuleMirroredSource(sbn: StatusBarNotification): Boolean {
+        return synchronized(stateLock) {
+            sourceSnapshotsByMirrorKey.containsKey(sbn.key) ||
+                callMirrorStates.containsKey(sbn.key) ||
+                sbnToAggregateKey.containsKey(sbn.key) ||
+                sbnToOtpAggregateKey.containsKey(sbn.key)
+        }
+    }
+
+    private fun notificationCapsuleItemCount(notification: Notification): Int {
+        val extras = notification.extras ?: return 1
+        val messageCount = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            @Suppress("DEPRECATION")
+            extras.getParcelableArray(Notification.EXTRA_MESSAGES)
+                ?.let(Notification.MessagingStyle.Message::getMessagesFromBundleArray)
+                ?.count { message -> !message.text.isNullOrBlank() } ?: 0
+        } else {
+            0
+        }
+        val lineCount = extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.count { line -> !line.isNullOrBlank() } ?: 0
+
+        return maxOf(messageCount, lineCount, 1)
+    }
+
+    private fun notificationCapsuleRecencyTime(sbn: StatusBarNotification): Long {
+        val source = sbn.notification
+        return latestNotificationCapsuleMessage(source)?.timestamp?.takeIf { it > 0L }
+            ?: source.`when`.takeIf { it > 0L }
+            ?: sbn.postTime
+    }
+
+    private fun latestNotificationCapsuleMessage(
+        notification: Notification
+    ): Notification.MessagingStyle.Message? {
+        val messages = notificationCapsuleMessages(notification)
+        return messages
+            .mapIndexed { index, message -> index to message }
+            .maxWithOrNull(
+                compareBy<Pair<Int, Notification.MessagingStyle.Message>>(
+                    { it.second.timestamp },
+                    { it.first }
+                )
+            )
+            ?.second
+    }
+
+    private fun notificationCapsuleMessages(
+        notification: Notification
+    ): List<Notification.MessagingStyle.Message> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
+            return emptyList()
+        }
+        @Suppress("DEPRECATION")
+        return notification.extras
+            .getParcelableArray(Notification.EXTRA_MESSAGES)
+            ?.let(Notification.MessagingStyle.Message::getMessagesFromBundleArray)
+            ?.filter { message -> !message.text.isNullOrBlank() }
+            .orEmpty()
+    }
+
+    private fun notificationCapsuleExpandedContent(
+        context: Context,
+        sources: List<StatusBarNotification>,
+        fallbackTitle: String
+    ): NotificationCapsuleExpandedContent {
+        val latestSource = sources.maxByOrNull { sbn -> notificationCapsuleRecencyTime(sbn) }
+        val extracted = latestSource?.let { sbn ->
+            extractNotificationCapsuleExpandedContent(
+                context = context,
+                sbn = sbn,
+                fallbackTitle = fallbackTitle
+            )
+        }
+        val groupedMessageBody = if (latestSource != null && extracted != null) {
+            notificationCapsuleGroupedMessageBody(
+                sources = sources,
+                latestSource = latestSource,
+                latestTitle = extracted.title,
+                fallbackTitle = fallbackTitle
+            )
+        } else {
+            null
+        }
+        return extracted?.copy(body = groupedMessageBody ?: extracted.body)
+            ?: NotificationCapsuleExpandedContent(
+                title = fallbackTitle,
+                body = null,
+                image = null
+            )
+    }
+
+    private fun extractNotificationCapsuleExpandedContent(
+        context: Context,
+        sbn: StatusBarNotification,
+        fallbackTitle: String
+    ): NotificationCapsuleExpandedContent? {
+        val source = sbn.notification
+        val extras = source.extras ?: return null
+        val titleCandidates = linkedSetOf<String>()
+        val bodyCandidates = linkedSetOf<String>()
+
+        fun normalize(value: CharSequence?): String? {
+            return NotificationTextNormalizer.normalize(value)
+        }
+
+        fun addTitle(value: CharSequence?) {
+            normalize(value)?.let(titleCandidates::add)
+        }
+
+        fun addBody(value: CharSequence?) {
+            normalize(value)?.let(bodyCandidates::add)
+        }
+
+        val titleLines = sequenceOf(
+            extras.getCharSequence(Notification.EXTRA_TITLE),
+            extras.getCharSequence(Notification.EXTRA_TITLE_BIG)
+        ).flatMap { value ->
+            value?.toString()?.lineSequence() ?: emptySequence()
+        }.mapNotNull(::normalize)
+            .distinct()
+            .toList()
+        val hasExplicitBody = sequenceOf(
+            extras.getCharSequence(Notification.EXTRA_TEXT),
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT),
+            extras.getCharSequence(Notification.EXTRA_SUB_TEXT),
+            extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT),
+            extras.getCharSequence(Notification.EXTRA_INFO_TEXT)
+        ).any { value -> normalize(value) != null } ||
+            extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+                ?.any { value -> normalize(value) != null } == true ||
+            notificationCapsuleMessages(source).isNotEmpty()
+
+        var usedStructuredTitle = false
+        if (!hasExplicitBody && titleLines.size >= 2) {
+            titleCandidates.add(titleLines.first())
+            bodyCandidates.add(titleLines.drop(1).joinToString("\n"))
+            usedStructuredTitle = true
+        } else if (
+            !hasExplicitBody &&
+            titleLines.size == 1 &&
+            sbn.packageName.lowercase(Locale.ROOT) in TIKTOK_PACKAGES
+        ) {
+            val tickerTitle = normalize(source.tickerText)
+            val actionText = titleLines.first()
+            if (!tickerTitle.isNullOrBlank() && !isEquivalentText(tickerTitle, actionText)) {
+                titleCandidates.add(tickerTitle)
+                bodyCandidates.add(actionText)
+                usedStructuredTitle = true
+            }
+        }
+
+        val latestMessage = latestNotificationCapsuleMessage(source)
+        latestMessage?.let { message ->
+            val sender = notificationCapsuleMessageSender(message)
+            if (!sender.isNullOrBlank() &&
+                !isEquivalentText(sender, fallbackTitle) &&
+                titleCandidates.none { title -> isEquivalentText(sender, title) }
+            ) {
+                titleCandidates.add(sender)
+            }
+            addBody(message.text)
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            addTitle(extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE))
+        }
+        if (!usedStructuredTitle) {
+            addTitle(extras.getCharSequence(Notification.EXTRA_TITLE))
+            addTitle(extras.getCharSequence(Notification.EXTRA_TITLE_BIG))
+        }
+
+        extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)
+            ?.asList()
+            ?.asReversed()
+            ?.forEach(::addBody)
+        addBody(extras.getCharSequence(Notification.EXTRA_BIG_TEXT))
+        addBody(extras.getCharSequence(Notification.EXTRA_TEXT))
+        addBody(extras.getCharSequence(Notification.EXTRA_SUB_TEXT))
+        addBody(extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT))
+        addBody(extras.getCharSequence(Notification.EXTRA_INFO_TEXT))
+        extractRemoteViewTexts(source).forEach(::addBody)
+        extractRenderedRemoteViewTexts(
+            context = context,
+            notification = source,
+            packageName = sbn.packageName
+        ).forEach(::addBody)
+
+        val title = titleCandidates.firstOrNull()
+            ?: fallbackTitle.takeIf { it.isNotBlank() }
+            ?: return null
+        val body = bodyCandidates.firstOrNull { candidate ->
+            !isEquivalentText(candidate, title) &&
+                !isEquivalentText(candidate, fallbackTitle)
+        } ?: bodyCandidates.firstOrNull { candidate ->
+            !isEquivalentText(candidate, title)
+        }
+
+        return NotificationCapsuleExpandedContent(
+            title = title,
+            body = body,
+            image = resolveNotificationCapsuleImageBitmap(context, sbn)
+        )
+    }
+
+    private fun notificationCapsuleGroupedMessageBody(
+        sources: List<StatusBarNotification>,
+        latestSource: StatusBarNotification,
+        latestTitle: String,
+        fallbackTitle: String
+    ): String? {
+        val latestConversationKey = notificationCapsuleConversationKey(latestSource.notification)
+            ?: latestTitle.takeUnless { title -> isEquivalentText(title, fallbackTitle) }
+            ?: return null
+        val lines = sources
+            .flatMap(::notificationCapsuleMessageLines)
+            .filter { line ->
+                line.conversationKey?.let { key -> isEquivalentText(key, latestConversationKey) } == true
+            }
+            .filter { line ->
+                !isEquivalentText(line.text, latestConversationKey) &&
+                    !isEquivalentText(line.text, fallbackTitle)
+            }
+            .sortedWith(
+                compareBy<NotificationCapsuleMessageLine>(
+                    { it.timestampMs },
+                    { it.sourcePostTimeMs },
+                    { it.sourceKey },
+                    { it.messageIndex }
+                )
+            )
+        val uniqueLines = mutableListOf<NotificationCapsuleMessageLine>()
+        val seen = mutableSetOf<String>()
+        lines.forEach { line ->
+            val key = "${line.timestampMs}\u0000${line.text}"
+            if (seen.add(key)) {
+                uniqueLines.add(line)
+            }
+        }
+        val selectedLines = uniqueLines.takeLast(NOTIFICATION_CAPSULE_MAX_MESSAGE_LINES)
+        if (selectedLines.size < 2) {
+            return null
+        }
+        val latestLine = selectedLines.last()
+        if (selectedLines.any { line -> !notificationCapsuleFitsSingleLine(line.text) }) {
+            return latestLine.text
+        }
+        return selectedLines.joinToString("\n") { line -> line.text }
+    }
+
+    private fun notificationCapsuleMessageLines(
+        sbn: StatusBarNotification
+    ): List<NotificationCapsuleMessageLine> {
+        val source = sbn.notification
+        val sourceConversationKey = notificationCapsuleConversationKey(source)
+        val messages = notificationCapsuleMessages(source)
+        if (messages.isNotEmpty()) {
+            return messages.mapIndexedNotNull { index, message ->
+                val text = NotificationTextNormalizer.normalize(message.text) ?: return@mapIndexedNotNull null
+                NotificationCapsuleMessageLine(
+                    conversationKey = notificationCapsuleMessageSender(message) ?: sourceConversationKey,
+                    text = text,
+                    timestampMs = message.timestamp.takeIf { it > 0L }
+                        ?: source.`when`.takeIf { it > 0L }
+                        ?: sbn.postTime,
+                    sourcePostTimeMs = sbn.postTime,
+                    sourceKey = sbn.key,
+                    messageIndex = index
+                )
+            }
+        }
+
+        val text = notificationCapsuleSingleLineText(source) ?: return emptyList()
+        val conversationKey = sourceConversationKey ?: return emptyList()
+        return listOf(
+            NotificationCapsuleMessageLine(
+                conversationKey = conversationKey,
+                text = text,
+                timestampMs = source.`when`.takeIf { it > 0L } ?: sbn.postTime,
+                sourcePostTimeMs = sbn.postTime,
+                sourceKey = sbn.key,
+                messageIndex = 0
+            )
+        )
+    }
+
+    private fun notificationCapsuleMessageSender(
+        message: Notification.MessagingStyle.Message
+    ): String? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            NotificationTextNormalizer.normalize(message.senderPerson?.name)
+        } else {
+            @Suppress("DEPRECATION")
+            NotificationTextNormalizer.normalize(message.sender)
+        }
+    }
+
+    private fun notificationCapsuleConversationKey(notification: Notification): String? {
+        latestNotificationCapsuleMessage(notification)
+            ?.let(::notificationCapsuleMessageSender)
+            ?.let { sender -> return sender }
+        val extras = notification.extras ?: return null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            NotificationTextNormalizer.normalize(
+                extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
+            )?.let { return it }
+        }
+        return sequenceOf(
+            extras.getCharSequence(Notification.EXTRA_TITLE),
+            extras.getCharSequence(Notification.EXTRA_TITLE_BIG)
+        ).mapNotNull(NotificationTextNormalizer::normalize)
+            .firstOrNull()
+    }
+
+    private fun notificationCapsuleSingleLineText(notification: Notification): String? {
+        val extras = notification.extras ?: return null
+        return sequenceOf(
+            extras.getCharSequence(Notification.EXTRA_TEXT),
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT),
+            extras.getCharSequence(Notification.EXTRA_SUB_TEXT),
+            extras.getCharSequence(Notification.EXTRA_SUMMARY_TEXT),
+            extras.getCharSequence(Notification.EXTRA_INFO_TEXT)
+        ).mapNotNull(NotificationTextNormalizer::normalize)
+            .firstOrNull()
+    }
+
+    private fun notificationCapsuleFitsSingleLine(text: String): Boolean {
+        return notificationCapsuleGraphemeCount(text) <= NOTIFICATION_CAPSULE_SINGLE_LINE_GRAPHEME_LIMIT
+    }
+
+    private fun notificationCapsuleGraphemeCount(text: String): Int {
+        val iterator = BreakIterator.getCharacterInstance(Locale.getDefault())
+        iterator.setText(text)
+        var count = 0
+        while (iterator.next() != BreakIterator.DONE) {
+            count += 1
+        }
+        return count
+    }
+
+    private fun resolveNotificationCapsuleImageBitmap(
+        context: Context,
+        sbn: StatusBarNotification
+    ): Bitmap? {
+        val source = sbn.notification
+        val extras = source.extras
+        sequenceOf(
+            extras.get(Notification.EXTRA_PICTURE),
+            extras.get(NOTIFICATION_EXTRA_PICTURE_ICON)
+        ).forEach { value ->
+            resolveNotificationBitmapValue(context, value)
+                ?.let(::normalizeNotificationCapsuleImageBitmap)
+                ?.let { return it }
+        }
+        return resolveSourceLargeIconBitmap(context, source)
+            ?.let(::normalizeNotificationCapsuleImageBitmap)
+    }
+
+    private fun resolveNotificationBitmapValue(context: Context, value: Any?): Bitmap? {
+        return when (value) {
+            is Bitmap -> value
+            is android.graphics.drawable.Icon -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    iconToBitmap(context, value)
+                } else {
+                    null
+                }
+            }
+            is IconCompat -> runCatching {
+                value.toIcon(context)
+            }.getOrNull()?.let { iconToBitmap(context, it) }
+            else -> null
+        }
+    }
+
+    private fun normalizeNotificationCapsuleImageBitmap(bitmap: Bitmap): Bitmap? {
+        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) {
+            return null
+        }
+        val maxEdge = maxOf(bitmap.width, bitmap.height)
+        if (maxEdge <= NOTIFICATION_CAPSULE_IMAGE_MAX_EDGE) {
+            return bitmap
+        }
+        val scale = NOTIFICATION_CAPSULE_IMAGE_MAX_EDGE.toFloat() / maxEdge.toFloat()
+        val width = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
+        val height = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
+        return runCatching {
+            Bitmap.createScaledBitmap(bitmap, width, height, true)
+        }.getOrNull()
+    }
+
+    private fun notifyNotificationCapsule(
+        manager: NotificationManagerCompat,
+        notificationId: Int,
+        notification: Notification
+    ) {
+        runCatching {
+            manager.notify(notificationId, notification)
+        }.onSuccess {
+            synchronized(stateLock) {
+                notificationCapsuleIds.add(notificationId)
+            }
+        }.onFailure { error ->
+            Log.e(TAG, "Failed to post notification capsule", error)
+        }
+    }
+
+    private fun cancelStaleNotificationCapsules(
+        context: Context,
+        desiredIds: Set<Int>
+    ) {
+        val staleIds = synchronized(stateLock) {
+            notificationCapsuleIds.toMutableSet()
+        }
+        staleIds.addAll(activeNotificationCapsuleIds(context))
+        staleIds.removeAll(desiredIds)
+
+        val manager = NotificationManagerCompat.from(context)
+        staleIds.forEach { notificationId ->
+            runCatching {
+                manager.cancel(notificationId)
+            }.onFailure { error ->
+                Log.e(TAG, "Failed to cancel stale notification capsule", error)
+            }
+        }
+
+        synchronized(stateLock) {
+            notificationCapsuleIds.clear()
+            notificationCapsuleIds.addAll(desiredIds)
+        }
+    }
+
+    private fun activeNotificationCapsuleIds(context: Context): Set<Int> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return emptySet()
+        }
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return runCatching {
+            notificationManager.activeNotifications
+                .asSequence()
+                .filter { sbn -> sbn.packageName == context.packageName }
+                .filter { sbn ->
+                    sbn.notification.channelId == MirrorNotificationChannel.NOTIFICATION_CAPSULE.id
+                }
+                .map { sbn -> sbn.id }
+                .toSet()
+        }.getOrDefault(emptySet())
+    }
+
+    private fun notificationCapsuleIdForPackage(packageName: String): Int {
+        val id = mirrorIdForKey(
+            "$NOTIFICATION_CAPSULE_KEY_PREFIX${packageName.lowercase(Locale.ROOT)}"
+        )
+        return if (id == NOTIFICATION_CAPSULE_ID) {
+            NOTIFICATION_CAPSULE_ID + 1
+        } else {
+            id
+        }
+    }
+
+    private fun notificationCapsuleClearPendingIntent(
+        context: Context,
+        notificationId: Int,
+        sourceKeys: List<String>
+    ): PendingIntent {
+        val normalizedSourceKeys = sourceKeys
+            .map { key -> key.trim() }
+            .filter { key -> key.isNotBlank() }
+        val intent = Intent(context, NotificationCapsuleActionReceiver::class.java).apply {
+            action = NotificationCapsuleActionReceiver.ACTION_CLEAR_NOTIFICATION_KEYS
+            putStringArrayListExtra(
+                NotificationCapsuleActionReceiver.EXTRA_NOTIFICATION_KEYS,
+                ArrayList(normalizedSourceKeys)
+            )
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            mirrorIdForKey("$NOTIFICATION_CAPSULE_KEY_PREFIX$notificationId:clear"),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun notificationCapsuleSourceContentIntent(
+        sources: List<StatusBarNotification>
+    ): PendingIntent? {
+        return sources
+            .sortedByDescending { sbn -> notificationCapsuleRecencyTime(sbn) }
+            .firstNotNullOfOrNull { sbn -> sbn.notification.contentIntent }
+    }
+
+    private fun buildNotificationCapsuleClearAction(
+        context: Context,
+        notificationId: Int,
+        pendingIntent: PendingIntent
+    ): NotificationCompat.Action {
+        return NotificationCompat.Action.Builder(
+            IconCompat.createWithResource(context, R.drawable.ic_clear_24),
+            notificationCapsuleClearActionText(context),
+            pendingIntent
+        ).addExtras(
+            Bundle().apply {
+                putString(
+                    NOWBAR_EXTRA_ACTION_ID,
+                    "$NOTIFICATION_CAPSULE_CLEAR_ACTION_ID:$notificationId"
+                )
+                putString(NOWBAR_EXTRA_ACTION_SEMANTIC, NOWBAR_ACTION_SEMANTIC_DELETE)
+            }
+        ).build()
+    }
+
+    private fun buildNotificationCapsuleDeleteExtras(
+        pendingIntent: PendingIntent
+    ): Bundle {
+        return Bundle().apply {
+            putInt(SAMSUNG_EXTRA_ACTION_TYPE, 1)
+            putInt(SAMSUNG_EXTRA_ACTION_PRIMARY_SET, 0)
+            putParcelable(NOWBAR_EXTRA_DELETE_INTENT, pendingIntent)
+            putBoolean(NOWBAR_EXTRA_DISMISSIBLE, true)
+        }
+    }
+
+    private fun buildNotificationCapsuleNotification(
+        context: Context,
+        title: String,
+        description: String,
+        expandedTitle: String = title,
+        expandedDescription: String = description,
+        expandedImage: Bitmap? = null,
+        postTime: Long,
+        notificationId: Int,
+        smallIcon: IconCompat,
+        largeIcon: Bitmap?,
+        contentIntent: PendingIntent? = null,
+        clearSourceKeys: List<String>,
+        showClearAction: Boolean
+    ): Notification {
+        val builder = NotificationCompat.Builder(
+            context,
+            MirrorNotificationChannel.NOTIFICATION_CAPSULE.id
+        )
+            .setContentTitle(title)
+            .setContentText(description)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setDefaults(0)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setWhen(postTime)
+            .setShowWhen(false)
+            .setColor(NOTIFICATION_CAPSULE_CHIP_COLOR)
+            .setCategory(Notification.CATEGORY_STATUS)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setRequestPromotedOngoing(true)
+            .setSmallIcon(smallIcon)
+
+        largeIcon?.let(builder::setLargeIcon)
+        (contentIntent ?: notificationCapsuleContentIntent(context, notificationId))
+            ?.let(builder::setContentIntent)
+
+        if (description.isNotBlank()) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(description))
+        }
+        val expandedRightIcon = expandedImage?.let { image ->
+            runCatching { IconCompat.createWithBitmap(image) }.getOrNull()
+        }
+        val clearPendingIntent = if (clearSourceKeys.isNotEmpty()) {
+            notificationCapsuleClearPendingIntent(context, notificationId, clearSourceKeys)
+        } else {
+            null
+        }
+        if (showClearAction) {
+            clearPendingIntent?.let { pendingIntent ->
+                builder.addAction(
+                    buildNotificationCapsuleClearAction(
+                        context = context,
+                        notificationId = notificationId,
+                        pendingIntent = pendingIntent
+                    )
+                )
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        val bridgeSource = Notification().apply {
+            color = NOTIFICATION_CAPSULE_CHIP_COLOR
+            extras = Bundle()
+        }
+        SamsungLiveUpdateReparser(context).applyNowBarBridge(
+            builder = builder,
+            source = bridgeSource,
+            sourcePackageName = context.packageName,
+            primaryText = expandedTitle,
+            secondaryText = expandedDescription,
+            nowBarPrimaryText = title,
+            nowBarSecondaryText = description,
+            chipText = title,
+            chipIcon = smallIcon,
+            nowBarIcon = smallIcon,
+            rightIcon = expandedRightIcon,
+            suppressSourceRemoteViews = true,
+            suppressSourceNowBarRemoteView = true,
+            hasProgress = false,
+            progressValue = 0,
+            progressMax = 0,
+            showSecondaryInNowBar = expandedDescription.isNotBlank(),
+            disableNowBarRemoteView = true,
+            reuseNotificationRemoteViews = false,
+            lockscreenOnly = true
+        )
+        clearPendingIntent?.let { pendingIntent ->
+            builder.setDeleteIntent(pendingIntent)
+            builder.addExtras(buildNotificationCapsuleDeleteExtras(pendingIntent))
+        }
+
+        return SamsungOneUi7NowBarCompat.markEligible(builder.build())
+    }
+
+    private fun notificationCapsuleContentIntent(
+        context: Context,
+        notificationId: Int
+    ): PendingIntent? {
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: return null
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(
+            context,
+            notificationId,
+            launchIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun notificationCapsuleTitle(context: Context, count: Int): String {
+        return when (appLocale(context)) {
+            AppLocale.RU -> "$count ${russianNotificationWord(count)}"
+            AppLocale.TR -> "$count bildirim"
+            AppLocale.PT_BR -> if (count == 1) {
+                "1 notificação"
+            } else {
+                "$count notificações"
+            }
+            AppLocale.ZH_HANS -> "$count 条通知"
+            AppLocale.ZH_HANT -> "$count 則通知"
+            AppLocale.KO -> "알림 ${count}개"
+            AppLocale.EN -> if (count == 1) {
+                "1 notification"
+            } else {
+                "$count notifications"
+            }
+        }
+    }
+
+    private fun notificationCapsuleAppLabel(context: Context, packageName: String): String {
+        val normalizedPackageName = packageName.trim()
+        val packageLabel = runCatching {
+            val appInfo = context.packageManager.getApplicationInfo(normalizedPackageName, 0)
+            context.packageManager.getApplicationLabel(appInfo)
+                ?.toString()
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+        if (!packageLabel.isNullOrBlank() &&
+            !packageLabel.equals(normalizedPackageName, ignoreCase = true)
+        ) {
+            return packageLabel
+        }
+        return packageLabel ?: normalizedPackageName.ifBlank {
+            notificationCapsuleSystemLabel(context)
+        }
     }
 
     private fun isPrivacyRedactedNotification(
@@ -1714,6 +3636,37 @@ object LiveUpdateNotifier {
         }
     }
 
+    private fun hiddenSamsungBridgeTexts(): SamsungBridgeTexts {
+        return SamsungBridgeTexts(
+            shouldClearContentText = false,
+            secondaryText = "",
+            chipText = LOCKSCREEN_CONTENT_HIDDEN_TEXT,
+            nowBarPrimaryText = LOCKSCREEN_CONTENT_HIDDEN_TEXT,
+            nowBarSecondaryText = null,
+            showSecondaryInNowBar = false,
+            preferCompactNowBarRemoteView = false,
+            disableNowBarRemoteView = true,
+            disableMiniRemoteView = false,
+            showMiniIcon = true,
+            showSmallIcon = true,
+            allowNowBarProgress = false,
+            keepCollapsedRemoteView = false,
+            preferExpandedRemoteBody = false,
+            reuseNotificationRemoteViews = false
+        )
+    }
+
+    private fun isDeviceShowingLockscreen(context: Context): Boolean {
+        val keyguardManager =
+            context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+                ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            keyguardManager.isDeviceLocked || keyguardManager.isKeyguardLocked
+        } else {
+            keyguardManager.isKeyguardLocked
+        }
+    }
+
     private fun buildMirroredNotification(
         context: Context,
         sbn: StatusBarNotification,
@@ -1722,56 +3675,155 @@ object LiveUpdateNotifier {
         progressOverride: ProgressOverride?,
         otpOverride: OtpMatch?,
         smartShortTextOverride: String?,
+        compactCodeOverride: String? = null,
         smartRuleId: String? = null,
         requestPromoted: Boolean,
         otpShortTextOverride: String? = null,
+        samsungBridge: SamsungBridgeContext = SamsungBridgeContext.disabled(
+            sourceHasNativeProgress = false
+        ),
         allowNavigationIconHeuristics: Boolean = true,
         preferMediaControls: Boolean = false,
         mediaPlaybackIsPlaying: Boolean? = null,
         titleOverride: String? = null,
         textOverride: String? = null,
         largeIconOverride: Bitmap? = null,
+        preferSmartShortTextAsPrimary: Boolean = false,
         callMirrorActive: Boolean = false,
         callChronometerStartWallClockMs: Long? = null
     ): Notification {
         val runtimePrefs = ConverterPrefs(context)
         val parserDictionary = LiveParserDictionaryLoader.get(context, runtimePrefs)
         val source = sbn.notification
+        val samsungReparse = samsungBridge.reparsePayload
+        val sourceSmallIcon = resolveSourceSmallIcon(context, sbn)
+        val appIconAssets = resolveAppIconAssets(context, sbn.packageName)
+        val appSmallIcon = appIconAssets?.smallIcon
+        val samsungSmallIcon = samsungReparse?.icon
+        val samsungLargeIcon = samsungReparse?.largeIconBitmap
+        val remoteDrawableAssets = resolveRemoteDrawableAssets(context, sbn)
         val sourcePackageNameLower = sbn.packageName.lowercase(Locale.ROOT)
         val isTwoGisPackage = sourcePackageNameLower == TWO_GIS_PACKAGE
-        val sourceSmallIcon = resolveSourceSmallIcon(context, sbn)
-        val appSmallIcon = resolveAppSmallIcon(context, sbn.packageName)
+        val isYandexMapsPackage = sourcePackageNameLower == YANDEX_MAPS_PACKAGE
+        val isYangoMapsPackage = sourcePackageNameLower == YANGO_MAPS_PACKAGE
+        val isYandexMapsLikePackage = isYandexMapsPackage || isYangoMapsPackage
+        val isSamsungTwoGis =
+            samsungBridge.enabled &&
+                    samsungBridge.hasCustomRemoteCard &&
+                    isTwoGisPackage
+        val effectiveIconSource =
+            if (DeviceProps.isSamsungOneUi7Android15() && appPresentationOverride.isDefault()) {
+                NotificationIconSource.NOTIFICATION
+            } else {
+                appPresentationOverride.iconSource
+            }
         val shouldTryNavigationArrowIcon =
-            (appPresentationOverride.iconSource == NotificationIconSource.NOTIFICATION ||
-                    isTwoGisPackage) &&
+            (effectiveIconSource == NotificationIconSource.NOTIFICATION ||
+                    isTwoGisPackage ||
+                    isYandexMapsLikePackage) &&
                     (smartRuleId == "navigation" ||
                             isTwoGisPackage ||
+                            isYandexMapsLikePackage ||
                             (allowNavigationIconHeuristics &&
                                     isLikelyNavigationPackage(sbn.packageName, parserDictionary)))
         val navigationDrawable =
             if (shouldTryNavigationArrowIcon) {
-                resolveRemoteDrawableAssets(context, sbn)
+                remoteDrawableAssets
             } else {
                 null
             }
         val sourceLargeIcon = resolveSourceLargeIconBitmap(context, source)
-        val readableLargeIcon = resolveReadableLargeIcon(
-            context = context,
-            packageName = sbn.packageName,
-            source = sourceLargeIcon
-        )
-        val preferredLargeIcon = largeIconOverride ?: if (shouldTryNavigationArrowIcon) {
-            navigationDrawable?.bitmap ?: readableLargeIcon
-        } else {
-            readableLargeIcon
+        val preferredLargeIcon = when {
+            largeIconOverride != null -> largeIconOverride
+            shouldTryNavigationArrowIcon && !isYandexMapsLikePackage ->
+                navigationDrawable?.bitmap ?: samsungLargeIcon ?: sourceLargeIcon
+            else ->
+                samsungLargeIcon ?: sourceLargeIcon
         }
-
+        val preferredPrimaryIcon = when (effectiveIconSource) {
+            NotificationIconSource.NOTIFICATION -> when {
+                shouldTryNavigationArrowIcon ->
+                    navigationDrawable?.icon ?: sourceSmallIcon ?: samsungSmallIcon ?: appSmallIcon
+                samsungBridge.hasCustomRemoteCard ->
+                    samsungSmallIcon ?: sourceSmallIcon ?: appSmallIcon
+                else ->
+                    sourceSmallIcon ?: samsungSmallIcon ?: appSmallIcon
+            }
+            NotificationIconSource.APP ->
+                appSmallIcon ?: sourceSmallIcon ?: samsungSmallIcon
+        }
+        val preferredChipIcon = when {
+            isYandexMapsLikePackage ->
+                navigationDrawable?.icon ?: samsungSmallIcon ?: sourceSmallIcon ?: appSmallIcon
+            shouldTryNavigationArrowIcon ->
+                navigationDrawable?.icon ?: sourceSmallIcon ?: samsungSmallIcon ?: appSmallIcon
+            samsungBridge.hasCustomRemoteCard ->
+                samsungSmallIcon ?: sourceSmallIcon ?: appSmallIcon
+            else ->
+                sourceSmallIcon ?: samsungSmallIcon ?: appSmallIcon
+        }
+        val nowBarRightIcon = if (samsungBridge.hasCustomRemoteCard && !isSamsungTwoGis) {
+            null
+        } else {
+            if (isSamsungTwoGis) {
+                navigationDrawable?.icon
+                    ?: samsungReparse?.rightIcon
+                    ?: remoteDrawableAssets?.icon
+                    ?: preferredLargeIcon?.let { bitmap ->
+                        runCatching { IconCompat.createWithBitmap(bitmap) }.getOrNull()
+                    }
+            } else {
+                samsungReparse?.rightIcon
+                    ?: remoteDrawableAssets?.icon
+                    ?: preferredLargeIcon?.let { bitmap ->
+                        runCatching { IconCompat.createWithBitmap(bitmap) }.getOrNull()
+                    }
+            }
+        }
         val appName = resolveAppName(context, sbn.packageName)
         val allowRemoteViewTextFallback = shouldTryNavigationArrowIcon
-        val title = titleOverride?.takeIf { it.isNotBlank() }
-            ?: extractTitle(source, appName, allowRemoteViewTextFallback)
-        val text = textOverride?.takeIf { it.isNotBlank() }
-            ?: extractText(source, allowRemoteViewTextFallback)
+        val sourceNotificationTitle = extractTitle(source, appName, allowRemoteViewTextFallback)
+        val baseTitle = titleOverride?.takeIf { it.isNotBlank() }
+            ?: if (smartRuleId == "vpn") {
+                sourceNotificationTitle.takeIf { it.isNotBlank() }
+                    ?: samsungReparse?.title?.takeIf { it.isNotBlank() }
+                    ?: appName
+            } else {
+                samsungReparse?.title?.takeIf { it.isNotBlank() }
+                    ?: sourceNotificationTitle
+            }
+        val sourceNotificationText = extractText(source, allowRemoteViewTextFallback)
+        val baseText = textOverride?.takeIf { it.isNotBlank() }
+            ?: if (smartRuleId == "vpn") {
+                sourceNotificationText
+                    .takeIf { !isGeneratedCallBodyFallback(it) }
+                    ?: samsungReparse?.text?.takeIf { it.isNotBlank() }
+                    ?: sourceNotificationText
+            } else {
+                samsungReparse?.text?.takeIf { it.isNotBlank() }
+                    ?: sourceNotificationText
+            }
+        val nonSamsungTwoGisTextPair = if (
+            !samsungBridge.enabled &&
+            isTwoGisPackage
+        ) {
+            resolveTwoGisRemoteViewMiniTextPair(
+                notification = source,
+                displayTitle = baseTitle,
+                displayText = baseText,
+                parserDictionary = parserDictionary
+            )
+        } else {
+            null
+        }
+        val title = nonSamsungTwoGisTextPair?.primaryText
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: baseTitle
+        val text = nonSamsungTwoGisTextPair?.secondaryText
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: baseText
         val configuredDisplayTitle = if (appPresentationOverride.usesExplicitSources()) {
             when (appPresentationOverride.resolvedTitleSource()) {
                 NotificationTitleSource.NOTIFICATION_TITLE -> title.ifBlank { appName }
@@ -1813,14 +3865,26 @@ object LiveUpdateNotifier {
         } else {
             configuredDisplayText
         }
+        val nativeInCallMirror = callMirrorActive && isNativeInCallNotification(sbn)
         val callMirrorBodyText = if (callMirrorActive) {
             resolveCallMirrorBodyText(
                 notification = source,
                 displayTitle = displayTitle,
-                displayText = displayText
+                displayText = displayText,
+                includeRemoteViewTexts = !nativeInCallMirror
             )
         } else {
             null
+        }
+        val samsungPolicyDisplayText = if (callMirrorActive) {
+            val bodyText = callMirrorBodyText?.trim().orEmpty()
+            when {
+                bodyText.isNotEmpty() && !isEquivalentText(bodyText, displayTitle) -> bodyText
+                !isGeneratedCallBodyFallback(displayText) -> displayText
+                else -> ""
+            }
+        } else {
+            displayText
         }
         val otpPresentationText = otpShortTextOverride ?: otpOverride?.code
         val contentTitle = otpPresentationText ?: displayTitle
@@ -1832,9 +3896,8 @@ object LiveUpdateNotifier {
             displayText
         }
         val hideLockscreenContent = runtimePrefs.getHideLockscreenContentEnabled()
-        val convertedNotificationSound =
-            runtimePrefs.getConvertedNotificationSoundEnabled()
-        val convertedNotificationVibration = runtimePrefs.getConvertedNotificationVibrationEnabled()
+        val redactSamsungNowBarContent =
+            hideLockscreenContent && isDeviceShowingLockscreen(context)
         val visibility = when {
             preferMediaControls &&
                     !runtimePrefs.getSmartMediaPlaybackShowOnLockScreen() ->
@@ -1845,22 +3908,54 @@ object LiveUpdateNotifier {
         }
         val useMediaActionSymbols = preferMediaControls &&
                 runtimePrefs.getSmartMediaPlaybackUseSymbolsInPlayer()
+        val compactPrimaryText = sequenceOf(
+            otpShortTextOverride?.trim(),
+            otpOverride?.code?.trim(),
+            compactCodeOverride?.trim(),
+            displayTitle.trim()
+        ).firstOrNull { !it.isNullOrEmpty() } ?: displayTitle
         val aospCuttingEnabled = runtimePrefs.getAospCuttingEnabled()
         val aospCuttingLength = runtimePrefs.getAospCuttingLength()
         val hyperBridgeEnabled = runtimePrefs.getHyperBridgeEnabled()
+        val smartLockscreenOnly = when (smartRuleId) {
+            "weather" -> runtimePrefs.getSmartWeatherLockscreenOnly()
+            "vpn" -> runtimePrefs.getSmartVpnLockscreenOnly()
+            else -> false
+        }
         val callChronometerStart = callChronometerStartWallClockMs
             ?.takeIf { callMirrorActive && it > 0L }
             ?.coerceAtMost(System.currentTimeMillis())
+        val suppressCallNowBarRemoteView = callChronometerStart != null
 
-        val progressMax = progressOverride?.max ?: source.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
-        val progressValue = progressOverride?.value ?: source.extras.getInt(Notification.EXTRA_PROGRESS, 0)
-        val indeterminate = if (progressOverride != null) {
-            false
-        } else {
-            source.extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)
+        val sourceHasProgress = hasEffectiveProgress(sbn.packageName, source)
+        val samsungProgressMax = samsungReparse?.progressMax ?: 0
+        val samsungProgressValue = samsungReparse?.progressValue ?: 0
+        val progressMax = when {
+            sourceHasProgress -> source.extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
+            progressOverride != null -> progressOverride.max
+            else -> samsungProgressMax
         }
-        val hasProgress = progressOverride != null ||
-                hasEffectiveProgress(sbn.packageName, source)
+        val progressValue = when {
+            sourceHasProgress -> source.extras.getInt(Notification.EXTRA_PROGRESS, 0)
+            progressOverride != null -> progressOverride.value
+            else -> samsungProgressValue
+        }
+        val indeterminate = when {
+            sourceHasProgress ->
+                source.extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)
+            progressOverride != null -> false
+            else -> false
+        }
+        val hasProgress = sourceHasProgress || progressOverride != null || samsungProgressMax > 0
+        val suppressFrameworkProgressBody = isTwoGisPackage
+        var resolvedProgressChipText: String? = null
+        val customNotificationColor = appPresentationOverride.effectiveNotificationColorArgb()
+        val sourceChipAccentColor = if (samsungBridge.enabled) {
+            SamsungLiveUpdateReparser.resolveChipBackgroundColor(source)
+        } else {
+            progressColor
+        }
+        val builderAccentColor = customNotificationColor ?: sourceChipAccentColor
         val determinateProgressPercent = if (hasProgress && !indeterminate && progressMax > 0) {
             val safeMax = progressMax.coerceAtLeast(1)
             val safeProgress = progressValue.coerceIn(0, safeMax)
@@ -1870,10 +3965,81 @@ object LiveUpdateNotifier {
         } else {
             null
         }
+        val samsungRemoteViewMiniTextPair = if (isTwoGisPackage) {
+            resolveTwoGisRemoteViewMiniTextPair(
+                notification = source,
+                displayTitle = displayTitle,
+                displayText = displayText,
+                parserDictionary = parserDictionary,
+                preferInstructionPrimary = true
+            )
+        } else {
+            null
+        }
+        val samsungTwoGisEtaDistanceText = if (isTwoGisPackage) {
+            extractTwoGisEtaDistanceText(
+                notification = source,
+                displayTitle = displayTitle,
+                displayText = displayText,
+                parserDictionary = parserDictionary
+            )
+        } else {
+            null
+        }
+        val samsungTwoGisMainTitleText = if (isTwoGisPackage) {
+            samsungRemoteViewMiniTextPair?.primaryText
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: compactPrimaryText.trim().takeIf { it.isNotEmpty() }
+        } else {
+            null
+        }
+        val samsungTwoGisTurnDistanceText = if (isTwoGisPackage) {
+            extractNavigationDistanceText(
+                notification = source,
+                fallbackTitle = displayTitle,
+                parserDictionary = parserDictionary
+            )
+                ?: samsungRemoteViewMiniTextPair?.secondaryText
+                    ?.trim()
+                    ?.takeIf { candidate ->
+                        candidate.isNotEmpty() &&
+                                isNavigationDistanceText(candidate, parserDictionary)
+                    }
+        } else {
+            null
+        }
+        val samsungTwoGisPrimaryText = if (isTwoGisPackage) {
+            sequenceOf(
+                samsungTwoGisTurnDistanceText?.trim()?.takeIf { it.isNotEmpty() },
+                samsungTwoGisMainTitleText?.trim()?.takeIf { it.isNotEmpty() }
+            ).firstOrNull { !it.isNullOrEmpty() }
+        } else {
+            null
+        }
+        val samsungTwoGisSecondaryTitleText = if (isTwoGisPackage) {
+            samsungTwoGisMainTitleText
+                ?.trim()
+                ?.takeIf { title ->
+                    title.isNotEmpty() &&
+                            !isEquivalentText(title, samsungTwoGisPrimaryText.orEmpty())
+                }
+        } else {
+            null
+        }
+        val samsungTwoGisVisibleSecondaryText = if (isTwoGisPackage) {
+            composeTwoGisVisibleSecondaryText(
+                leadingText = samsungTwoGisSecondaryTitleText,
+                etaDistanceText = samsungTwoGisEtaDistanceText,
+                fallbackText = displayText
+            )
+        } else {
+            null
+        }
 
         val builder = NotificationCompat.Builder(
             context,
-            mirrorChannel.id(convertedNotificationSound, convertedNotificationVibration)
+            mirrorChannel.id
         )
             .setContentTitle(if (contentTitle == "Live update in progress") NativeAppStrings.text(context, contentTitle, contentTitle, "Actualización en curso", "Live Update läuft") else contentTitle)
             .setContentText(if (contentText == "Live update in progress") NativeAppStrings.text(context, contentText, contentText, "Actualización en curso", "Live Update läuft") else contentText)
@@ -1883,11 +4049,11 @@ object LiveUpdateNotifier {
             .setAutoCancel(false)
             .setWhen(callChronometerStart ?: resolveStableWhen(source, sbn.postTime))
             .setShowWhen(callChronometerStart != null)
-            .setColor(progressColor)
+            .setColor(builderAccentColor)
             .setCategory(
                 if (callMirrorActive) {
                     Notification.CATEGORY_CALL
-                } else if (hasProgress) {
+                } else if (hasProgress && !suppressFrameworkProgressBody) {
                     Notification.CATEGORY_PROGRESS
                 } else {
                     Notification.CATEGORY_STATUS
@@ -1896,33 +4062,54 @@ object LiveUpdateNotifier {
             .setVisibility(visibility)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
 
-        if (!convertedNotificationSound && !convertedNotificationVibration) {
-            builder.setSilent(true).setDefaults(0)
-        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            builder.setDefaults(
-                (if (convertedNotificationSound) Notification.DEFAULT_SOUND else 0) or
-                    (if (convertedNotificationVibration) Notification.DEFAULT_VIBRATE else 0)
-            )
-        }
+        builder.setSilent(true).setDefaults(0)
 
         if (callChronometerStart != null) {
             builder.setUsesChronometer(true)
             builder.setChronometerCountDown(false)
         }
 
-        val preferredSmallIcon = when (appPresentationOverride.iconSource) {
-            NotificationIconSource.NOTIFICATION ->
-                navigationDrawable?.icon ?: sourceSmallIcon ?: appSmallIcon
-
-            NotificationIconSource.APP ->
-                if (isTwoGisPackage) {
-                    navigationDrawable?.icon ?: appSmallIcon ?: sourceSmallIcon
-                } else {
-                    appSmallIcon ?: sourceSmallIcon
-                }
-        }
-        applySmallIcon(context, builder, preferredSmallIcon)
+        applySmallIcon(context, builder, preferredPrimaryIcon)
         preferredLargeIcon?.let(builder::setLargeIcon)
+
+        if (hideLockscreenContent && visibility == NotificationCompat.VISIBILITY_PRIVATE) {
+            val publicBuilder = NotificationCompat.Builder(context, mirrorChannel.id)
+                .setContentTitle(LOCKSCREEN_CONTENT_HIDDEN_TEXT)
+                .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setDefaults(0)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setWhen(resolveStableWhen(source, sbn.postTime))
+                .setShowWhen(false)
+                .setColor(builderAccentColor)
+                .setCategory(Notification.CATEGORY_STATUS)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+            applySmallIcon(context, publicBuilder, preferredPrimaryIcon)
+            if (samsungBridge.enabled) {
+                val hiddenTexts = hiddenSamsungBridgeTexts()
+                SamsungNowBarApplier.apply(
+                    context = context,
+                    builder = publicBuilder,
+                    source = source,
+                    sourcePackageName = sbn.packageName,
+                    primaryText = LOCKSCREEN_CONTENT_HIDDEN_TEXT,
+                    texts = hiddenTexts,
+                    chipIcon = preferredChipIcon,
+                    nowBarIcon = preferredPrimaryIcon,
+                    rightIcon = null,
+                    suppressChipExpandedText = false,
+                    suppressSourceRemoteViews = true,
+                    suppressSourceNowBarRemoteView = true,
+                    lockscreenOnly = smartLockscreenOnly,
+                    hasProgress = false,
+                    progressValue = 0,
+                    progressMax = 0
+                )
+            }
+            builder.setPublicVersion(publicBuilder.build())
+        }
 
         if (requestPromoted) {
             builder.setRequestPromotedOngoing(true)
@@ -1932,20 +4119,13 @@ object LiveUpdateNotifier {
             builder.addAction(buildCopyOtpAction(context, sbn, otpOverride.code))
         }
 
+        // Hand the source PendingIntent to the system directly: launching it from a
+        // BroadcastReceiver trampoline is blocked on Android 12+.
         source.contentIntent?.let { sourceContentIntent ->
-            val proxyIntent = Intent(context, MirrorContentIntentReceiver::class.java)
-                .putExtra(MirrorContentIntentReceiver.EXTRA_SOURCE_KEY, sbn.key)
-                .putExtra(
-                    MirrorContentIntentReceiver.EXTRA_SOURCE_CONTENT_INTENT,
-                    sourceContentIntent
-                )
-            val proxyPendingIntent = PendingIntent.getBroadcast(
-                context,
-                mirrorIdForKey(sbn.key),
-                proxyIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            builder.setContentIntent(proxyPendingIntent)
+            builder.setContentIntent(sourceContentIntent)
+            if (source.flags and Notification.FLAG_AUTO_CANCEL != 0) {
+                builder.setAutoCancel(true)
+            }
         }
         copySourceActions(
             context = context,
@@ -1963,30 +4143,50 @@ object LiveUpdateNotifier {
 
         if (hasProgress) {
             if (indeterminate || progressMax <= 0) {
-                builder.setProgress(0, 0, true)
-                builder.setStyle(
-                    NotificationCompat.ProgressStyle()
-                        .setProgressIndeterminate(true)
-                        .setStyledByProgress(true)
-                )
+                if (!suppressFrameworkProgressBody) {
+                    builder.setProgress(0, 0, true)
+                    builder.setStyle(
+                        NotificationCompat.ProgressStyle()
+                            .setProgressIndeterminate(true)
+                            .setStyledByProgress(true)
+                    )
+                } else {
+                    builder.setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                }
             } else {
                 val safeMax = progressMax.coerceAtLeast(1)
                 val safeProgress = progressValue.coerceIn(0, safeMax)
                 val percent = determinateProgressPercent ?: 0
 
-                builder.setProgress(safeMax, safeProgress, false)
-                builder.setStyle(
-                    NotificationCompat.ProgressStyle()
-                        .setProgress(percent)
-                        .setStyledByProgress(true)
-                )
+                if (!suppressFrameworkProgressBody) {
+                    builder.setProgress(safeMax, safeProgress, false)
+                    builder.setStyle(
+                        NotificationCompat.ProgressStyle()
+                            .setProgress(percent)
+                            .setStyledByProgress(true)
+                    )
+                } else {
+                    builder.setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                }
+                resolvedProgressChipText = if (sourcePackageNameLower == TWO_GIS_PACKAGE) {
+                    samsungTwoGisTurnDistanceText?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: smartShortTextOverride?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: samsungRemoteViewMiniTextPair?.secondaryText?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                        ?: samsungRemoteViewMiniTextPair?.primaryText?.trim()
+                            ?.takeIf { it.isNotEmpty() }
+                        ?: smartShortTextOverride
+                        ?: "$percent%"
+                } else {
+                    smartShortTextOverride ?: "$percent%"
+                }
                 val progressShortText = if (preferMediaControls) {
                     smartShortTextOverride.takeIfMeaningfulMediaPlaybackText()
                         ?: displayTitle.takeIfMeaningfulMediaPlaybackText()
                         ?: displayText.takeIfMeaningfulMediaPlaybackText()
                         ?: appName
                 } else {
-                    smartShortTextOverride ?: "$percent%"
+                    resolvedProgressChipText ?: smartShortTextOverride ?: "$percent%"
                 }
                 builder.setShortCriticalText(
                     limitIslandText(
@@ -2012,6 +4212,11 @@ object LiveUpdateNotifier {
         } else {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(callMirrorBodyText ?: text))
         }
+        if (smartShortTextOverride != null && !hasProgress && smartRuleId != "vpn") {
+            if (!preferSmartShortTextAsPrimary) {
+                builder.setContentText(smartShortTextOverride)
+            }
+        }
         if (callChronometerStart != null && !hasProgress) {
             builder.setShortCriticalText(
                 limitIslandText(
@@ -2022,13 +4227,122 @@ object LiveUpdateNotifier {
             )
         }
         if (smartShortTextOverride != null && !hasProgress) {
-            builder.setContentText(smartShortTextOverride)
             builder.setShortCriticalText(
                 limitIslandText(
                     smartShortTextOverride,
                     aospCuttingEnabled,
                     aospCuttingLength
                 )
+            )
+        }
+
+        if (isTwoGisPackage) {
+            val bodyTitle = samsungTwoGisPrimaryText
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?: compactPrimaryText.trim()
+            val bodySubtitle = samsungTwoGisSecondaryTitleText
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+            val bodyBottomText = samsungTwoGisVisibleSecondaryText
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+
+            builder.setContentTitle(bodyTitle)
+            if (bodyBottomText != null) {
+                builder.setContentText(bodyBottomText)
+            }
+
+            val bodyBigText = sequenceOf(
+                bodySubtitle?.takeIf { subtitle ->
+                    bodyBottomText == null || !bodyBottomText.startsWith(subtitle)
+                },
+                bodyBottomText
+            ).filterNotNull()
+                .distinct()
+                .joinToString(separator = "\n")
+                .trim()
+                .ifBlank { null }
+
+            if (bodyBigText != null) {
+                builder.setStyle(NotificationCompat.BigTextStyle().bigText(bodyBigText))
+            }
+        }
+
+        if (samsungBridge.enabled) {
+            val samsungTexts = if (redactSamsungNowBarContent) {
+                hiddenSamsungBridgeTexts()
+            } else {
+                SamsungBridgeContentPolicy.resolve(
+                    sourcePackageName = sbn.packageName,
+                    hasCustomRemoteCard = samsungBridge.hasCustomRemoteCard,
+                    hasProgress = hasProgress,
+                    smartRuleId = smartRuleId,
+                    smartShortTextOverride = smartShortTextOverride,
+                    displayText = samsungPolicyDisplayText,
+                    compactPrimaryText = compactPrimaryText,
+                    resolvedProgressChipText = resolvedProgressChipText,
+                    otpShortTextOverride = otpShortTextOverride,
+                    otpCode = otpOverride?.code,
+                    compactCodeOverride = compactCodeOverride,
+                    samsungReparseChipText = samsungReparse?.chipText,
+                    remoteViewMiniTextPair = samsungRemoteViewMiniTextPair,
+                    twoGisPrimaryText = samsungTwoGisPrimaryText,
+                    twoGisEtaDistanceText = samsungTwoGisEtaDistanceText,
+                    twoGisVisibleSecondaryText = samsungTwoGisVisibleSecondaryText,
+                    preferSmartShortTextAsPrimary = preferSmartShortTextAsPrimary
+                ).let { texts ->
+                    if (callMirrorActive) {
+                        texts.copy(shouldClearContentText = false)
+                    } else {
+                        texts
+                    }
+                }
+            }
+            val samsungNowBarHasProgress = hasProgress && !redactSamsungNowBarContent
+            val samsungNowBarProgressValue = if (redactSamsungNowBarContent) {
+                0
+            } else {
+                progressValue
+            }
+            val samsungNowBarProgressMax = if (redactSamsungNowBarContent) {
+                0
+            } else {
+                progressMax
+            }
+            val samsungNowBarRightIcon = if (redactSamsungNowBarContent) {
+                null
+            } else {
+                nowBarRightIcon
+            }
+            val suppressSamsungSourceRemoteViews = redactSamsungNowBarContent
+            val suppressSamsungNowBarRemoteView = if (redactSamsungNowBarContent) {
+                true
+            } else {
+                suppressCallNowBarRemoteView
+            }
+            val suppressSamsungChipExpandedText = if (redactSamsungNowBarContent) {
+                false
+            } else {
+                callChronometerStart != null
+            }
+            SamsungNowBarApplier.apply(
+                context = context,
+                builder = builder,
+                source = source,
+                sourcePackageName = sbn.packageName,
+                primaryText = samsungTexts.nowBarPrimaryText,
+                texts = samsungTexts,
+                chipIcon = preferredChipIcon,
+                nowBarIcon = preferredPrimaryIcon,
+                rightIcon = samsungNowBarRightIcon,
+                suppressChipExpandedText = suppressSamsungChipExpandedText,
+                suppressSourceRemoteViews = suppressSamsungSourceRemoteViews,
+                suppressSourceNowBarRemoteView = suppressSamsungNowBarRemoteView,
+                lockscreenOnly = smartLockscreenOnly,
+                hasProgress = samsungNowBarHasProgress,
+                progressValue = samsungNowBarProgressValue,
+                progressMax = samsungNowBarProgressMax
             )
         }
 
@@ -2060,22 +4374,38 @@ object LiveUpdateNotifier {
                 ticker = hyperTicker,
                 progressPercent = determinateProgressPercent,
                 largeIcon = preferredLargeIcon,
-                fallbackSmallIcon = preferredSmallIcon,
+                fallbackSmallIcon = preferredPrimaryIcon,
                 sourceActions = source.actions
             )
         }
 
+        customNotificationColor?.let { color ->
+            builder.addExtras(buildCustomNotificationColorExtras(color))
+        }
         if (customDisplayText != null) {
             builder.setShortCriticalText(limitIslandText(customDisplayText, aospCuttingEnabled, aospCuttingLength))
         }
         builder.setLocalOnly(WearOsLiveUpdatesPolicy.isLocalOnly(
             Build.VERSION.SDK_INT, runtimePrefs.getWearOsLiveUpdatesEnabled()
         ))
-        return builder.build()
+
+        val notification = builder.build()
+        return if (requestPromoted || samsungBridge.enabled) {
+            SamsungOneUi7NowBarCompat.markEligible(notification)
+        } else {
+            notification
+        }
+    }
+
+    private fun buildCustomNotificationColorExtras(color: Int): Bundle {
+        return Bundle().apply {
+            putInt(SAMSUNG_EXTRA_CHIP_BG_COLOR, color)
+            putInt(SAMSUNG_EXTRA_ACTION_BG_COLOR, color)
+        }
     }
 
     internal fun refreshWearOsBridging(context: Context) {
-        NotificationProcessing.handler.post {
+        mainHandler.post {
             val prefs = ConverterPrefs(context)
             if (!prefs.getConverterEnabled()) return@post
             val localOnly = WearOsLiveUpdatesPolicy.isLocalOnly(
@@ -2116,14 +4446,19 @@ object LiveUpdateNotifier {
         progressOverride: ProgressOverride?,
         otpOverride: OtpMatch?,
         smartShortTextOverride: String?,
+        compactCodeOverride: String? = null,
         smartRuleId: String? = null,
         otpShortTextOverride: String? = null,
+        samsungBridge: SamsungBridgeContext = SamsungBridgeContext.disabled(
+            sourceHasNativeProgress = false
+        ),
         allowNavigationIconHeuristics: Boolean = true,
         preferMediaControls: Boolean = false,
         mediaPlaybackIsPlaying: Boolean? = null,
         titleOverride: String? = null,
         textOverride: String? = null,
         largeIconOverride: Bitmap? = null,
+        preferSmartShortTextAsPrimary: Boolean = false,
         callMirrorActive: Boolean = false,
         callChronometerStartWallClockMs: Long? = null
     ) {
@@ -2140,7 +4475,8 @@ object LiveUpdateNotifier {
                 manager = manager,
                 notificationId = notificationId,
                 notification = promotedNotification,
-                mirrorKey = mirrorKey
+                mirrorKey = mirrorKey,
+                sourceSbn = sbn
             )
         } catch (error: Throwable) {
             val fallback = buildMirroredNotification(
@@ -2151,15 +4487,18 @@ object LiveUpdateNotifier {
                 progressOverride = progressOverride,
                 otpOverride = otpOverride,
                 smartShortTextOverride = smartShortTextOverride,
+                compactCodeOverride = compactCodeOverride,
                 smartRuleId = smartRuleId,
                 requestPromoted = false,
                 otpShortTextOverride = otpShortTextOverride,
+                samsungBridge = samsungBridge,
                 allowNavigationIconHeuristics = allowNavigationIconHeuristics,
                 preferMediaControls = preferMediaControls,
                 mediaPlaybackIsPlaying = mediaPlaybackIsPlaying,
                 titleOverride = titleOverride,
                 textOverride = textOverride,
                 largeIconOverride = largeIconOverride,
+                preferSmartShortTextAsPrimary = preferSmartShortTextAsPrimary,
                 callMirrorActive = callMirrorActive,
                 callChronometerStartWallClockMs = callChronometerStartWallClockMs
             )
@@ -2168,7 +4507,8 @@ object LiveUpdateNotifier {
                 manager = manager,
                 notificationId = notificationId,
                 notification = fallback,
-                mirrorKey = mirrorKey
+                mirrorKey = mirrorKey,
+                sourceSbn = sbn
             )
         }
     }
@@ -2392,10 +4732,6 @@ object LiveUpdateNotifier {
         source: Notification,
         parserDictionary: LiveParserDictionary
     ): TextProgressMatch? {
-        if (isLikelyNavigationPackage(packageName, parserDictionary)) {
-            return null
-        }
-
         val combinedText = collectNotificationText(
             notification = source,
             fallbackTitle = packageName,
@@ -2771,7 +5107,7 @@ object LiveUpdateNotifier {
         val normalized = raw.orEmpty()
             .replace(Regex("\\s+"), " ")
             .trim()
-            .trim('"', '\'', '«', '»', '.', ',', ':', ';')
+            .trim('"', '\'', '\u00AB', '\u00BB', '.', ',', ':', ';')
         if (normalized.length < 2) {
             return null
         }
@@ -2927,10 +5263,10 @@ object LiveUpdateNotifier {
         val numericValue = normalized.substring(0, numberEnd).toDoubleOrNull() ?: return null
         val unitChar = normalized.drop(numberEnd).firstOrNull()
         val multiplier = when (unitChar) {
-            'k', 'к' -> 1_000.0
-            'm', 'м' -> 1_000_000.0
-            'g', 'г' -> 1_000_000_000.0
-            't', 'т' -> 1_000_000_000_000.0
+            'k', '\u043A' -> 1_000.0
+            'm', '\u043C' -> 1_000_000.0
+            'g', '\u0433' -> 1_000_000_000.0
+            't', '\u0442' -> 1_000_000_000_000.0
             else -> 1.0
         }
         return numericValue * multiplier
@@ -2940,14 +5276,14 @@ object LiveUpdateNotifier {
         if (speed.isNullOrBlank()) {
             return null
         }
-        return "↑$speed"
+        return "\u2191$speed"
     }
 
     private fun formatVpnIncomingToken(speed: String?): String? {
         if (speed.isNullOrBlank()) {
             return null
         }
-        return "↓$speed"
+        return "\u2193$speed"
     }
 
     private fun extractDirectionalVpnSpeed(
@@ -3036,10 +5372,9 @@ object LiveUpdateNotifier {
     }
 
     private fun normalizeVpnSpeedToken(raw: String): String {
-        return raw
+        return NotificationTextNormalizer.repair(raw)
             .replace(Regex("\\s+"), "")
-            .replace("/с", "/s")
-            .replace("/С", "/s")
+            .replace("/с", "/s", ignoreCase = true)
             .replace("сек", "s", ignoreCase = true)
     }
 
@@ -3077,6 +5412,8 @@ object LiveUpdateNotifier {
         combinedText: String,
         parserDictionary: LiveParserDictionary
     ): String? {
+        extractWeatherHighLowTemperatureSummary(combinedText, parserDictionary)?.let { return it }
+
         val match = parserDictionary.weatherTemperaturePattern.find(combinedText) ?: return null
         val rawNumber = normalizeWeatherTemperatureValue(match.groupValues.getOrNull(1))
         if (rawNumber.isBlank()) {
@@ -3094,9 +5431,30 @@ object LiveUpdateNotifier {
         }
     }
 
+    private fun extractWeatherHighLowTemperatureSummary(
+        combinedText: String,
+        parserDictionary: LiveParserDictionary
+    ): String? {
+        val match = weatherHighLowPattern.find(combinedText) ?: return null
+        val high = normalizeWeatherTemperatureValue(match.groupValues.getOrNull(1))
+        val low = normalizeWeatherTemperatureValue(match.groupValues.getOrNull(2))
+        if (high.isBlank() || low.isBlank()) {
+            return null
+        }
+
+        val unit = inferWeatherTemperatureUnit(match.value) ?: inferWeatherTemperatureUnit(combinedText)
+        val summary = "${formatWeatherTemperature(high, unit)} / ${formatWeatherTemperature(low, unit)}"
+        val conditionEmoji = extractWeatherConditionEmoji(combinedText, parserDictionary)
+        return if (conditionEmoji != null) {
+            "$conditionEmoji $summary"
+        } else {
+            summary
+        }
+    }
+
     private fun normalizeWeatherTemperatureValue(rawValue: String?): String {
         return rawValue.orEmpty()
-            .replace('−', '-')
+            .replace('\u2212', '-')
             .trim()
     }
 
@@ -3109,7 +5467,7 @@ object LiveUpdateNotifier {
     }
 
     private fun formatWeatherTemperature(value: String, unit: String?): String {
-        return if (unit != null) "$value°$unit" else "$value°"
+        return if (unit != null) "${value}\u00B0$unit" else "${value}\u00B0"
     }
 
     private fun currentLocale(context: Context): Locale? {
@@ -3121,8 +5479,165 @@ object LiveUpdateNotifier {
         }
     }
 
+    private fun appLocale(context: Context): AppLocale {
+        appLocaleFromLanguageTag(ConverterPrefs(context).getAppLanguageTag())?.let { locale ->
+            return locale
+        }
+        val locale = currentLocale(context) ?: return AppLocale.EN
+        return appLocaleFromLocale(locale)
+    }
+
+    private fun appLocaleFromLocale(locale: Locale): AppLocale {
+        val language = locale.language.lowercase(Locale.ROOT)
+        return when {
+            language.startsWith("ru") -> AppLocale.RU
+            language.startsWith("tr") -> AppLocale.TR
+            language.startsWith("pt") -> AppLocale.PT_BR
+            language.startsWith("zh") && isTraditionalChinese(locale) -> AppLocale.ZH_HANT
+            language.startsWith("zh") -> AppLocale.ZH_HANS
+            language.startsWith("ko") -> AppLocale.KO
+            else -> AppLocale.EN
+        }
+    }
+
+    private fun appLocaleFromLanguageTag(languageTag: String?): AppLocale? {
+        val normalized = languageTag
+            ?.trim()
+            ?.replace('_', '-')
+            ?.lowercase(Locale.ROOT)
+            .orEmpty()
+        return when {
+            normalized.isBlank() || normalized == "system" -> null
+            normalized.startsWith("ru") -> AppLocale.RU
+            normalized.startsWith("tr") -> AppLocale.TR
+            normalized.startsWith("pt") -> AppLocale.PT_BR
+            isTraditionalChineseLanguageTag(normalized) -> AppLocale.ZH_HANT
+            normalized.startsWith("zh") -> AppLocale.ZH_HANS
+            normalized.startsWith("ko") -> AppLocale.KO
+            else -> AppLocale.EN
+        }
+    }
+
+    private fun isTraditionalChineseLanguageTag(languageTag: String): Boolean {
+        return languageTag.startsWith("zh") &&
+            (
+                languageTag.contains("hant") ||
+                    languageTag.contains("-tw") ||
+                    languageTag.contains("-hk") ||
+                    languageTag.contains("-mo")
+                )
+    }
+
+    private fun isTraditionalChinese(locale: Locale): Boolean {
+        val script = locale.script.lowercase(Locale.ROOT)
+        val country = locale.country.uppercase(Locale.ROOT)
+        return script == "hant" || country in setOf("TW", "HK", "MO")
+    }
+
     private fun isRussianLocale(context: Context): Boolean {
-        return NativeAppStrings.language(context) == "ru"
+        return appLocale(context) == AppLocale.RU
+    }
+
+    private fun notificationCapsuleChannelText(context: Context): MirrorChannelText {
+        return when (appLocale(context)) {
+            AppLocale.RU -> MirrorChannelText(
+                name = "Капсула уведомлений",
+                description = "Капсула со счётчиком уведомлений на экране блокировки"
+            )
+            AppLocale.TR -> MirrorChannelText(
+                name = "Bildirim kapsülü",
+                description = "Kilit ekranında bildirim sayacı kapsülü"
+            )
+            AppLocale.PT_BR -> MirrorChannelText(
+                name = "Cápsula de notificações",
+                description = "Cápsula com contador de notificações na tela de bloqueio"
+            )
+            AppLocale.ZH_HANS -> MirrorChannelText(
+                name = "通知胶囊",
+                description = "锁屏通知计数胶囊"
+            )
+            AppLocale.ZH_HANT -> MirrorChannelText(
+                name = "通知膠囊",
+                description = "鎖定畫面通知計數膠囊"
+            )
+            AppLocale.KO -> MirrorChannelText(
+                name = "알림 캡슐",
+                description = "잠금화면 알림 개수 캡슐"
+            )
+            AppLocale.EN -> MirrorChannelText(
+                name = "Notification capsule",
+                description = "Lock screen notification counter capsule"
+            )
+        }
+    }
+
+    private fun chargingInfoChannelText(context: Context): MirrorChannelText {
+        return when (appLocale(context)) {
+            AppLocale.RU -> MirrorChannelText(
+                name = "Информация о зарядке",
+                description = "Заряд батареи, время до полного заряда, скорость зарядки и предупреждения о разрядке"
+            )
+            AppLocale.TR -> MirrorChannelText(
+                name = "Şarj bilgisi",
+                description = "Kilit ekranında pil seviyesi, kalan süre, şarj hızı ve düşük pil uyarıları"
+            )
+            AppLocale.PT_BR -> MirrorChannelText(
+                name = "Informações de carregamento",
+                description = "Nível da bateria, tempo restante, velocidade de carregamento e alertas de bateria fraca"
+            )
+            AppLocale.ZH_HANS -> MirrorChannelText(
+                name = "充电信息",
+                description = "在锁屏显示电量、剩余时间、充电速度和低电量提醒"
+            )
+            AppLocale.ZH_HANT -> MirrorChannelText(
+                name = "充電資訊",
+                description = "在鎖定畫面顯示電量、剩餘時間、充電速度和低電量提醒"
+            )
+            AppLocale.KO -> MirrorChannelText(
+                name = "충전 정보",
+                description = "잠금 화면에 배터리 잔량, 남은 시간, 충전 속도와 배터리 부족 알림 표시"
+            )
+            AppLocale.EN -> MirrorChannelText(
+                name = "Charging information",
+                description = "Battery charge, charging speed, and low-battery warnings on the lock screen"
+            )
+        }
+    }
+
+    private fun notificationCapsuleClearActionText(context: Context): String {
+        return when (appLocale(context)) {
+            AppLocale.TR -> "Temizle"
+            AppLocale.PT_BR -> "Limpar"
+            AppLocale.ZH_HANS -> "清除"
+            AppLocale.ZH_HANT -> "清除"
+            AppLocale.KO -> "지우기"
+            AppLocale.RU,
+            AppLocale.EN -> "Clear"
+        }
+    }
+
+    private fun notificationCapsuleSystemLabel(context: Context): String {
+        return when (appLocale(context)) {
+            AppLocale.RU -> "Система"
+            AppLocale.TR -> "Sistem"
+            AppLocale.PT_BR -> "Sistema"
+            AppLocale.ZH_HANS -> "系统"
+            AppLocale.ZH_HANT -> "系統"
+            AppLocale.KO -> "시스템"
+            AppLocale.EN -> "System"
+        }
+    }
+
+    private fun russianNotificationWord(count: Int): String {
+        val mod100 = count % 100
+        if (mod100 in 11..14) {
+            return "уведомлений"
+        }
+        return when (count % 10) {
+            1 -> "уведомление"
+            in 2..4 -> "уведомления"
+            else -> "уведомлений"
+        }
     }
 
     private fun isLikelyMoneyCandidate(
@@ -3175,7 +5690,8 @@ object LiveUpdateNotifier {
         manager: NotificationManagerCompat,
         sbn: StatusBarNotification,
         appPresentationOverride: AppPresentationOverride,
-        otpMatch: OtpMatch
+        otpMatch: OtpMatch,
+        samsungBridge: SamsungBridgeContext
     ) {
         val generation = synchronized(stateLock) {
             val nextGeneration = ++animationGenerationCounter
@@ -3198,6 +5714,7 @@ object LiveUpdateNotifier {
             sbn = sbn,
             appPresentationOverride = appPresentationOverride,
             otpMatch = otpMatch,
+            samsungBridge = samsungBridge,
             generation = generation,
             delayMs = OTP_AUTOCOPY_COPIED_SHOW_DELAY_MS,
             otpShortTextOverride = copiedLabel
@@ -3209,6 +5726,7 @@ object LiveUpdateNotifier {
             sbn = sbn,
             appPresentationOverride = appPresentationOverride,
             otpMatch = otpMatch,
+            samsungBridge = samsungBridge,
             generation = generation,
             delayMs = OTP_AUTOCOPY_COPIED_SHOW_DELAY_MS + OTP_AUTOCOPY_COPIED_SHOW_DURATION_MS,
             otpShortTextOverride = null
@@ -3221,6 +5739,7 @@ object LiveUpdateNotifier {
         sbn: StatusBarNotification,
         appPresentationOverride: AppPresentationOverride,
         otpMatch: OtpMatch,
+        samsungBridge: SamsungBridgeContext,
         generation: Long,
         delayMs: Long,
         otpShortTextOverride: String?
@@ -3239,7 +5758,8 @@ object LiveUpdateNotifier {
                     otpOverride = otpMatch,
                     smartShortTextOverride = null,
                     requestPromoted = true,
-                    otpShortTextOverride = otpShortTextOverride
+                    otpShortTextOverride = otpShortTextOverride,
+                    samsungBridge = samsungBridge
                 )
                 notifyWithPromotionFallback(
                     context = context,
@@ -3253,7 +5773,8 @@ object LiveUpdateNotifier {
                     progressOverride = null,
                     otpOverride = otpMatch,
                     smartShortTextOverride = null,
-                    otpShortTextOverride = otpShortTextOverride
+                    otpShortTextOverride = otpShortTextOverride,
+                    samsungBridge = samsungBridge
                 )
             } catch (error: Throwable) {
                 Log.e(TAG, "Failed OTP auto-copy animation update: ${otpMatch.aggregateKey}", error)
@@ -3321,7 +5842,9 @@ object LiveUpdateNotifier {
         progressOverride: ProgressOverride?,
         smartRuleId: String,
         tokens: List<String?>,
-        initialToken: String?
+        initialToken: String?,
+        compactCodeOverride: String?,
+        samsungBridge: SamsungBridgeContext
     ) {
         if (tokens.isEmpty()) {
             return
@@ -3355,6 +5878,8 @@ object LiveUpdateNotifier {
                 existingState.progressOverride = progressOverride
                 existingState.smartRuleId = smartRuleId
                 existingState.tokens = normalizedTokens
+                existingState.compactCodeOverride = compactCodeOverride
+                existingState.samsungBridge = samsungBridge
                 if (!normalizedInitial.isNullOrBlank() &&
                     normalizedTokens.any { it.equals(normalizedInitial, ignoreCase = true) } &&
                     existingState.lastShownToken.isNullOrBlank()
@@ -3374,7 +5899,9 @@ object LiveUpdateNotifier {
                 smartRuleId = smartRuleId,
                 tokens = normalizedTokens,
                 nextIndex = 0,
-                lastShownToken = normalizedInitial
+                lastShownToken = normalizedInitial,
+                compactCodeOverride = compactCodeOverride,
+                samsungBridge = samsungBridge
             )
             nextGeneration
         } ?: return
@@ -3420,7 +5947,9 @@ object LiveUpdateNotifier {
                     mirrorChannel = animationState.mirrorChannel,
                     progressOverride = animationState.progressOverride,
                     smartRuleId = animationState.smartRuleId,
-                    token = nextToken.token
+                    token = nextToken.token,
+                    compactCodeOverride = animationState.compactCodeOverride,
+                    samsungBridge = animationState.samsungBridge
                 )
             } ?: return@postDelayed
 
@@ -3433,8 +5962,11 @@ object LiveUpdateNotifier {
                     progressOverride = frame.progressOverride,
                     otpOverride = null,
                     smartShortTextOverride = frame.token,
+                    compactCodeOverride = frame.compactCodeOverride,
                     smartRuleId = frame.smartRuleId,
-                    requestPromoted = true
+                    requestPromoted = true,
+                    samsungBridge = frame.samsungBridge,
+                    preferSmartShortTextAsPrimary = true
                 )
                 notifyWithPromotionFallback(
                     context = context,
@@ -3448,7 +5980,10 @@ object LiveUpdateNotifier {
                     progressOverride = frame.progressOverride,
                     otpOverride = null,
                     smartShortTextOverride = frame.token,
-                    smartRuleId = frame.smartRuleId
+                    compactCodeOverride = frame.compactCodeOverride,
+                    smartRuleId = frame.smartRuleId,
+                    samsungBridge = frame.samsungBridge,
+                    preferSmartShortTextAsPrimary = true
                 )
             } catch (error: Throwable) {
                 Log.e(TAG, "Failed smart island animation update: $aggregateKey", error)
@@ -3519,12 +6054,11 @@ object LiveUpdateNotifier {
         val normalized = raw.orEmpty()
             .replace(Regex("\\s+"), " ")
             .trim()
-        val normalizedLengthSafe = safeTakeByGraphemes(normalized, SMART_ISLAND_TOKEN_MAX_LENGTH)
-        if (normalizedLengthSafe.isBlank()) {
+        if (normalized.isBlank()) {
             return null
         }
         return limitIslandText(
-            normalizedLengthSafe,
+            normalized,
             aospCuttingEnabled,
             aospCuttingLength
         )
@@ -3541,6 +6075,508 @@ object LiveUpdateNotifier {
             .replace(Regex("\\s+"), " ")
             .trim()
             .ifBlank { null }
+    }
+
+    private fun extractTwoGisEtaDistanceText(
+        notification: Notification,
+        displayTitle: String,
+        displayText: String,
+        parserDictionary: LiveParserDictionary
+    ): String? {
+        val candidateLines = linkedSetOf<String>()
+        splitNotificationTextLines(displayTitle).forEach(candidateLines::add)
+        splitNotificationTextLines(displayText).forEach(candidateLines::add)
+        extractRemoteViewTexts(notification)
+            .flatMap(::splitNotificationTextLines)
+            .filterNot(::isTwoGisAuxiliaryLine)
+            .forEach(candidateLines::add)
+
+        val etaRegex = Regex(
+            "\\b\\d+\\s*(?:мин|min|minutes?|hrs?|hours?|hr|ч|час(?:а|ов)?)\\b",
+            setOf(RegexOption.IGNORE_CASE)
+        )
+
+        return candidateLines.firstNotNullOfOrNull { candidate ->
+            val etaMatch = etaRegex.find(candidate) ?: return@firstNotNullOfOrNull null
+            val distanceMatch =
+                parserDictionary.navigationDistancePattern.find(candidate, etaMatch.range.last + 1)
+                    ?: return@firstNotNullOfOrNull null
+            candidate.substring(etaMatch.range.first, distanceMatch.range.last + 1)
+                .replace(Regex("\\s+"), " ")
+                .trim()
+                .ifBlank { null }
+        }
+    }
+
+    private fun extractDeliveryEta(
+        context: Context,
+        notification: Notification,
+        packageName: String,
+        fallbackTitle: String
+    ): DeliveryEtaText? {
+        val renderedLines = extractRenderedRemoteViewTexts(
+            context = context,
+            notification = notification,
+            packageName = packageName
+        ).flatMap(::splitNotificationTextLines)
+        val remoteLines = extractRemoteViewTexts(notification)
+            .flatMap(::splitNotificationTextLines)
+        val candidateLines = linkedSetOf<String>()
+        renderedLines.forEach(candidateLines::add)
+        splitNotificationTextLines(
+            collectNotificationText(
+                notification = notification,
+                fallbackTitle = fallbackTitle,
+                includeRemoteViewTexts = true
+            )
+        ).forEach(candidateLines::add)
+        remoteLines.forEach(candidateLines::add)
+
+        val inlineCandidates = candidateLines.mapNotNull { candidate ->
+            DELIVERY_ETA_INLINE_PATTERN.find(candidate)
+                ?.value
+                ?.let(::parseDeliveryEtaText)
+        }
+        val adjacentCandidates = listOfNotNull(
+            extractAdjacentDeliveryEta(renderedLines),
+            extractAdjacentDeliveryEta(remoteLines)
+        )
+        val candidates = inlineCandidates + adjacentCandidates
+        if (candidates.isEmpty()) {
+            return null
+        }
+        val minuteCandidates = candidates.filter { it.totalMinutes != null }
+        return if (minuteCandidates.isNotEmpty()) {
+            minuteCandidates.minByOrNull { it.totalMinutes ?: Int.MAX_VALUE }
+        } else {
+            candidates.firstOrNull()
+        }
+    }
+
+    private fun extractAdjacentDeliveryEta(lines: List<String>): DeliveryEtaText? {
+        for (index in 0 until lines.lastIndex) {
+            val number = lines[index].trim()
+            val unit = lines[index + 1].trim()
+            if (DELIVERY_ETA_NUMBER_PATTERN.matches(number) &&
+                DELIVERY_ETA_UNIT_PATTERN.matches(unit)
+            ) {
+                return parseDeliveryEtaText("$number $unit")
+            }
+        }
+        return null
+    }
+
+    private fun parseDeliveryEtaText(value: String): DeliveryEtaText? {
+        val normalized = value
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .ifBlank { null }
+            ?: return null
+        val match = DELIVERY_ETA_INLINE_PATTERN.find(normalized) ?: return DeliveryEtaText(
+            text = normalized,
+            totalMinutes = null
+        )
+        val amount = match.groupValues.getOrNull(1)?.toIntOrNull()
+        val unitText = match.groupValues.getOrNull(2)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: "min"
+        val normalizedUnit = unitText.lowercase(Locale.ROOT)
+        val isMinuteUnit =
+            normalizedUnit.startsWith("мин") ||
+                    normalizedUnit.startsWith("min")
+        return DeliveryEtaText(
+            text = normalized,
+            totalMinutes = amount?.takeIf { isMinuteUnit }
+        )
+    }
+
+    private fun composeTwoGisVisibleSecondaryText(
+        leadingText: String?,
+        etaDistanceText: String?,
+        fallbackText: String
+    ): String? {
+        val normalizedLeading = leadingText
+            ?.replace(Regex("\\s+"), " ")
+            ?.trim()
+            .orEmpty()
+        val normalizedEtaDistance = etaDistanceText
+            ?.replace(Regex("\\s+"), " ")
+            ?.trim()
+            .orEmpty()
+        val normalizedFallback = fallbackText
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        return when {
+            normalizedLeading.isNotEmpty() && normalizedEtaDistance.isNotEmpty() ->
+                "$normalizedLeading · $normalizedEtaDistance"
+            normalizedEtaDistance.isNotEmpty() -> normalizedEtaDistance
+            normalizedLeading.isNotEmpty() -> normalizedLeading
+            normalizedFallback.isNotEmpty() -> normalizedFallback
+            else -> null
+        }
+    }
+
+    private fun resolveTwoGisRemoteViewMiniTextPair(
+        notification: Notification,
+        displayTitle: String,
+        displayText: String,
+        parserDictionary: LiveParserDictionary,
+        preferInstructionPrimary: Boolean = false
+    ): SamsungMiniTextPair? {
+        val titleLines = splitNotificationTextLines(displayTitle)
+        val displayLines = splitNotificationTextLines(displayText)
+        val remoteLines = extractRemoteViewTexts(notification)
+            .flatMap(::splitNotificationTextLines)
+            .filterNot(::isTwoGisAuxiliaryLine)
+
+        val candidateLines = linkedSetOf<String>()
+        titleLines.forEach(candidateLines::add)
+        displayLines.forEach(candidateLines::add)
+        remoteLines.forEach(candidateLines::add)
+        if (candidateLines.isEmpty()) {
+            return null
+        }
+
+        if (!preferInstructionPrimary) {
+            val primary = sequenceOf(
+                candidateLines.firstOrNull { candidate ->
+                    isNavigationDistanceText(candidate, parserDictionary)
+                },
+                pickFirstTwoGisNonAuxiliaryLine(displayLines),
+                pickFirstTwoGisNonAuxiliaryLine(remoteLines),
+                pickFirstTwoGisNonAuxiliaryLine(titleLines),
+                candidateLines.firstOrNull { candidate ->
+                    !isTwoGisAuxiliaryLine(candidate)
+                },
+                candidateLines.firstOrNull()
+            ).firstOrNull { !it.isNullOrEmpty() } ?: return null
+
+            val secondary = sequenceOf(
+                displayLines.drop(1).firstOrNull { candidate ->
+                    !isEquivalentText(candidate, primary) &&
+                            !isTwoGisAuxiliaryLine(candidate)
+                },
+                pickFirstTwoGisDescriptiveLine(
+                    lines = displayLines,
+                    parserDictionary = parserDictionary,
+                    excludedText = primary
+                ),
+                pickFirstTwoGisDescriptiveLine(
+                    lines = remoteLines,
+                    parserDictionary = parserDictionary,
+                    excludedText = primary
+                ),
+                pickFirstTwoGisDescriptiveLine(
+                    lines = titleLines,
+                    parserDictionary = parserDictionary,
+                    excludedText = primary
+                ),
+                candidateLines.firstOrNull { candidate ->
+                    !isEquivalentText(candidate, primary) &&
+                            !isNavigationDistanceText(candidate, parserDictionary) &&
+                            !isTwoGisAuxiliaryLine(candidate)
+                }
+            ).firstOrNull { candidate ->
+                !candidate.isNullOrEmpty() && !isEquivalentText(candidate, primary)
+            } ?: return null
+
+            return SamsungMiniTextPair(primaryText = primary, secondaryText = secondary)
+        }
+
+        val combinedText = buildString {
+            if (displayTitle.isNotBlank()) {
+                appendLine(displayTitle)
+            }
+            if (displayText.isNotBlank()) {
+                appendLine(displayText)
+            }
+            remoteLines.forEach(::appendLine)
+        }
+
+        val primary = sequenceOf(
+            extractNavigationInstructionToken(combinedText, parserDictionary),
+            displayLines.firstNotNullOfOrNull { candidate ->
+                extractTwoGisRouteTextCandidate(candidate, parserDictionary)
+            },
+            remoteLines.firstNotNullOfOrNull { candidate ->
+                extractTwoGisRouteTextCandidate(candidate, parserDictionary)
+            },
+            titleLines.firstNotNullOfOrNull { candidate ->
+                extractTwoGisRouteTextCandidate(candidate, parserDictionary)
+            },
+            pickFirstTwoGisDescriptiveLine(displayLines, parserDictionary),
+            pickFirstTwoGisDescriptiveLine(remoteLines, parserDictionary),
+            pickFirstTwoGisDescriptiveLine(titleLines, parserDictionary),
+            pickFirstTwoGisNonAuxiliaryLine(displayLines),
+            pickFirstTwoGisNonAuxiliaryLine(remoteLines),
+            pickFirstTwoGisNonAuxiliaryLine(titleLines),
+            candidateLines.firstOrNull { candidate ->
+                !isTwoGisAuxiliaryLine(candidate)
+            },
+            candidateLines.firstOrNull()
+        ).firstOrNull { !it.isNullOrEmpty() } ?: return null
+
+        val secondary = sequenceOf(
+            displayLines.firstOrNull { candidate ->
+                !isEquivalentText(candidate, primary) &&
+                        isNavigationDistanceText(candidate, parserDictionary)
+            },
+            remoteLines.firstOrNull { candidate ->
+                !isEquivalentText(candidate, primary) &&
+                        isNavigationDistanceText(candidate, parserDictionary)
+            },
+            titleLines.firstOrNull { candidate ->
+                !isEquivalentText(candidate, primary) &&
+                        isNavigationDistanceText(candidate, parserDictionary)
+            },
+            displayLines.firstNotNullOfOrNull { candidate ->
+                extractTwoGisRouteTextCandidate(candidate, parserDictionary)
+                    ?.takeIf { !isEquivalentText(it, primary) }
+            },
+            remoteLines.firstNotNullOfOrNull { candidate ->
+                extractTwoGisRouteTextCandidate(candidate, parserDictionary)
+                    ?.takeIf { !isEquivalentText(it, primary) }
+            },
+            titleLines.firstNotNullOfOrNull { candidate ->
+                extractTwoGisRouteTextCandidate(candidate, parserDictionary)
+                    ?.takeIf { !isEquivalentText(it, primary) }
+            },
+            pickFirstTwoGisDescriptiveLine(
+                lines = displayLines,
+                parserDictionary = parserDictionary,
+                excludedText = primary
+            ),
+            pickFirstTwoGisDescriptiveLine(
+                lines = remoteLines,
+                parserDictionary = parserDictionary,
+                excludedText = primary
+            ),
+            pickFirstTwoGisDescriptiveLine(
+                lines = titleLines,
+                parserDictionary = parserDictionary,
+                excludedText = primary
+            ),
+            titleLines.drop(1).firstOrNull { candidate ->
+                !isEquivalentText(candidate, primary) &&
+                        !isTwoGisAuxiliaryLine(candidate)
+            },
+            displayLines.firstOrNull { candidate ->
+                !isEquivalentText(candidate, primary) &&
+                        !isTwoGisAuxiliaryLine(candidate)
+            },
+            remoteLines.firstOrNull { candidate ->
+                !isEquivalentText(candidate, primary) &&
+                        !isTwoGisAuxiliaryLine(candidate)
+            },
+            candidateLines.firstOrNull { candidate ->
+                !isEquivalentText(candidate, primary) &&
+                        !isTwoGisAuxiliaryLine(candidate)
+            }
+        ).firstOrNull { candidate ->
+            !candidate.isNullOrEmpty() && !isEquivalentText(candidate, primary)
+        } ?: return null
+
+        return SamsungMiniTextPair(primaryText = primary, secondaryText = secondary)
+    }
+
+    private fun pickFirstTwoGisDescriptiveLine(
+        lines: List<String>,
+        parserDictionary: LiveParserDictionary,
+        excludedText: String? = null
+    ): String? {
+        return lines.firstOrNull { candidate ->
+            !isEquivalentText(candidate, excludedText.orEmpty()) &&
+                    !isTwoGisAuxiliaryLine(candidate) &&
+                    !isNavigationDistanceText(candidate, parserDictionary)
+        }
+    }
+
+    private fun pickFirstTwoGisNonAuxiliaryLine(
+        lines: List<String>,
+        excludedText: String? = null
+    ): String? {
+        return lines.firstOrNull { candidate ->
+            !isEquivalentText(candidate, excludedText.orEmpty()) &&
+                    !isTwoGisAuxiliaryLine(candidate)
+        }
+    }
+
+    private fun extractTwoGisRouteTextCandidate(
+        value: String,
+        parserDictionary: LiveParserDictionary
+    ): String? {
+        val normalized = value
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (normalized.isEmpty() || isTwoGisAuxiliaryLine(normalized)) {
+            return null
+        }
+
+        val distanceMatch = parserDictionary.navigationDistancePattern.find(normalized)
+            ?: return normalized.takeIf {
+                !isNavigationDistanceText(it, parserDictionary) && !isTwoGisAuxiliaryLine(it)
+            }
+        if (distanceMatch.range.first != 0) {
+            return null
+        }
+
+        val remainder = normalized
+            .substring(distanceMatch.range.last + 1)
+            .trimStart(' ', '-', '–', '—', '·', '•', ':')
+            .trim()
+        return remainder.takeIf { it.isNotEmpty() && !isTwoGisAuxiliaryLine(it) }
+    }
+
+    private fun splitNotificationTextLines(value: String): List<String> {
+        return value
+            .lineSequence()
+            .map { line -> line.replace(Regex("\\s+"), " ").trim() }
+            .filter { line -> line.isNotEmpty() }
+            .toList()
+    }
+
+    private fun isTwoGisAuxiliaryLine(value: String): Boolean {
+        val normalized = normalizeComparableText(value)
+        return normalized == "2gis" ||
+                isLikelyNotificationActionLabel(normalized) ||
+                isRemoteViewMethodLabel(normalized)
+    }
+
+    private fun isLikelyNotificationActionLabel(normalizedValue: String): Boolean {
+        return normalizedValue == "finish route" ||
+                normalizedValue == "end route" ||
+                normalizedValue == "stop navigation" ||
+                normalizedValue.contains("route") ||
+                normalizedValue.contains("navigation")
+    }
+
+    private fun isRemoteViewMethodLabel(normalizedValue: String): Boolean {
+        return normalizedValue == "settext" ||
+                normalizedValue == "setcharsequence" ||
+                normalizedValue.startsWith("settext ") ||
+                normalizedValue.startsWith("setcharsequence ")
+    }
+
+    private fun resolveRemoteViewMiniTextPair(
+        notification: Notification,
+        fallbackTitle: String,
+        parserDictionary: LiveParserDictionary,
+        smartRuleId: String?,
+        compactPrimaryText: String,
+        displayTitle: String,
+        displayText: String,
+        smartShortTextOverride: String?,
+        hasProgress: Boolean
+    ): SamsungMiniTextPair? {
+        val remoteTexts = extractRemoteViewTexts(notification)
+        if (remoteTexts.isEmpty()) {
+            return null
+        }
+
+        if (smartRuleId == "navigation") {
+            val combinedText = collectNotificationText(
+                notification = notification,
+                fallbackTitle = fallbackTitle,
+                includeRemoteViewTexts = true
+            )
+            val primary = sequenceOf(
+                smartShortTextOverride?.trim()?.takeIf {
+                    isNavigationDistanceText(it, parserDictionary)
+                },
+                extractNavigationDistanceText(
+                    notification = notification,
+                    fallbackTitle = fallbackTitle,
+                    parserDictionary = parserDictionary
+                ),
+                displayText.trim().takeIf { isNavigationDistanceText(it, parserDictionary) },
+                compactPrimaryText.trim().takeIf { isNavigationDistanceText(it, parserDictionary) },
+                remoteTexts.firstOrNull { candidate ->
+                    isNavigationDistanceText(candidate, parserDictionary)
+                }?.trim()
+            ).firstOrNull { !it.isNullOrEmpty() }
+
+            val secondary = sequenceOf(
+                extractNavigationInstructionToken(combinedText, parserDictionary),
+                displayTitle.trim(),
+                displayText.trim(),
+                compactPrimaryText.trim(),
+                remoteTexts.firstOrNull { candidate ->
+                    !isEquivalentText(candidate, primary) &&
+                            !isNavigationDistanceText(candidate, parserDictionary)
+                }?.trim()
+            ).firstOrNull { candidate ->
+                !candidate.isNullOrEmpty() &&
+                        !isEquivalentText(candidate, primary) &&
+                        !isNavigationDistanceText(candidate, parserDictionary)
+            }
+
+            return if (!primary.isNullOrBlank() && !secondary.isNullOrBlank()) {
+                SamsungMiniTextPair(primaryText = primary, secondaryText = secondary)
+            } else {
+                null
+            }
+        }
+
+        val primary = sequenceOf(
+            compactPrimaryText.trim().takeIf { candidate ->
+                candidate.isNotEmpty() && !isEquivalentText(candidate, fallbackTitle)
+            },
+            displayTitle.trim().takeIf { candidate ->
+                candidate.isNotEmpty() && !isEquivalentText(candidate, fallbackTitle)
+            },
+            remoteTexts.firstOrNull()?.trim()
+        ).firstOrNull { !it.isNullOrEmpty() } ?: return null
+
+        val secondary = sequenceOf(
+            smartShortTextOverride?.trim()?.takeIf { !hasProgress },
+            remoteTexts.firstOrNull { candidate ->
+                !isEquivalentText(candidate, primary)
+            }?.trim(),
+            displayText.trim().takeIf {
+                it.isNotEmpty() && !isGenericLiveUpdatePlaceholder(it)
+            }
+        ).firstOrNull { candidate ->
+            !candidate.isNullOrEmpty() && !isEquivalentText(candidate, primary)
+        }
+
+        return if (!secondary.isNullOrBlank()) {
+            SamsungMiniTextPair(primaryText = primary, secondaryText = secondary)
+        } else {
+            null
+        }
+    }
+
+    private fun isNavigationDistanceText(
+        value: String?,
+        parserDictionary: LiveParserDictionary
+    ): Boolean {
+        val normalized = value?.trim().orEmpty()
+        if (normalized.isEmpty()) {
+            return false
+        }
+        return parserDictionary.navigationDistancePattern.containsMatchIn(normalized) ||
+                NAVIGATION_DISTANCE_PATTERN.containsMatchIn(normalized)
+    }
+
+    private fun isEquivalentText(left: String?, right: String?): Boolean {
+        val normalizedLeft = normalizeComparableText(left)
+        val normalizedRight = normalizeComparableText(right)
+        return normalizedLeft.isNotEmpty() &&
+                normalizedRight.isNotEmpty() &&
+                normalizedLeft == normalizedRight
+    }
+
+    private fun normalizeComparableText(value: String?): String {
+        return value.orEmpty()
+            .replace(Regex("\\s+"), " ")
+            .trim()
+            .lowercase(Locale.ROOT)
+    }
+
+    private fun isGenericLiveUpdatePlaceholder(value: String?): Boolean {
+        return isEquivalentText(value, "Live update in progress")
     }
 
     private fun extractWeatherDayToken(
@@ -3587,10 +6623,16 @@ object LiveUpdateNotifier {
 
     private fun resolveSourceSmallIcon(context: Context, sbn: StatusBarNotification): IconCompat? {
         val source = sbn.notification
+        val packageContext = runCatching {
+            context.createPackageContext(sbn.packageName, 0)
+        }.getOrNull()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             val frameworkSmallIcon = source.smallIcon
             if (frameworkSmallIcon != null) {
+                iconToBitmap(packageContext ?: context, frameworkSmallIcon)?.let { bitmap ->
+                    runCatching { IconCompat.createWithBitmap(bitmap) }.getOrNull()?.let { return it }
+                }
                 try {
                     return IconCompat.createFromIcon(context, frameworkSmallIcon)
                 } catch (_: Exception) {
@@ -3603,10 +6645,17 @@ object LiveUpdateNotifier {
             return null
         }
 
+        packageContext?.let { packageCtx ->
+            runCatching {
+                packageCtx.getDrawable(legacyIconRes)?.let(::drawableToBitmap)
+            }.getOrNull()?.let { bitmap ->
+                runCatching { IconCompat.createWithBitmap(bitmap) }.getOrNull()?.let { return it }
+            }
+        }
+
         return try {
-            val packageContext = context.createPackageContext(sbn.packageName, 0)
             IconCompat.createWithResource(
-                packageContext.resources,
+                (packageContext ?: context).resources,
                 sbn.packageName,
                 legacyIconRes
             )
@@ -3615,36 +6664,97 @@ object LiveUpdateNotifier {
         }
     }
 
-    private fun resolveAppSmallIcon(context: Context, packageName: String): IconCompat? =
-        AppMetadataCache.get(context, packageName).smallIcon
+    private fun resolveAppSmallIcon(context: Context, packageName: String): IconCompat? {
+        return resolveAppIconAssets(context, packageName)?.smallIcon
+    }
 
-    private fun resolveAppLargeIconBitmap(context: Context, packageName: String): Bitmap? =
-        AppMetadataCache.get(context, packageName).largeIcon
+    private fun resolveAppLargeIconBitmap(context: Context, packageName: String): Bitmap? {
+        return resolveAppIconAssets(context, packageName)?.largeIconBitmap
+    }
 
-    private fun resolveReadableLargeIcon(
-        context: Context,
-        packageName: String,
-        source: Bitmap?
-    ): Bitmap? {
-        if (source == null) {
-            return resolveAppLargeIconBitmap(context, packageName)
+    private fun resolveAppIconAssets(context: Context, packageName: String): AppIconAssets? {
+        val normalizedPackage = packageName.trim()
+        if (normalizedPackage.isEmpty()) {
+            return null
         }
 
-        val sourceStats = analyzeBitmapContrast(source)
-        if (!sourceStats.isNearlyWhite) {
-            return source
+        synchronized(appIconCacheLock) {
+            appIconCache[normalizedPackage]?.let { return it }
+            if (missingAppIconPackages.contains(normalizedPackage)) {
+                return null
+            }
         }
 
-        val appIcon = resolveAppLargeIconBitmap(context, packageName)
-        if (appIcon != null && !analyzeBitmapContrast(appIcon).isNearlyWhite) {
-            return appIcon
-        }
+        val resolved = try {
+            val appInfo = context.packageManager.getApplicationInfo(normalizedPackage, 0)
+            if (appInfo.icon == 0) {
+                null
+            } else {
+                val packageContext = context.createPackageContext(normalizedPackage, 0)
+                val samsungTrayBitmap = resolveSamsungTrayIconBitmap(
+                    context = context,
+                    packageName = normalizedPackage
+                )
+                val resourceIcon = runCatching {
+                    IconCompat.createWithResource(
+                        packageContext.resources,
+                        normalizedPackage,
+                        appInfo.icon
+                    )
+                }.getOrNull()
+                val bitmap = runCatching {
+                    packageContext.getDrawable(appInfo.icon)?.let { drawable ->
+                        drawableToBitmap(drawable, clipAdaptiveIcon = true)
+                    }
+                }.getOrNull()
+                val smallIcon = samsungTrayBitmap
+                    ?.let { runCatching { IconCompat.createWithBitmap(it) }.getOrNull() }
+                    ?: resourceIcon
+                    ?: bitmap?.let { runCatching { IconCompat.createWithBitmap(it) }.getOrNull() }
+                val largeIconBitmap = bitmap ?: samsungTrayBitmap
 
-        return if (sourceStats.visibleRatio < 0.72f) {
-            placeLightGlyphOnContrastBackground(source)
-        } else {
+                if (smallIcon == null && largeIconBitmap == null) {
+                    null
+                } else {
+                    AppIconAssets(
+                        smallIcon = smallIcon,
+                        largeIconBitmap = largeIconBitmap
+                    )
+                }
+            }
+        } catch (_: Exception) {
             null
         }
+
+        synchronized(appIconCacheLock) {
+            if (resolved != null) {
+                appIconCache[normalizedPackage] = resolved
+            } else {
+                missingAppIconPackages.add(normalizedPackage)
+            }
+        }
+
+        return resolved
+    }
+
+    // Follow nowbar-sdk on Samsung and prefer the icon-tray variant for small app icons.
+    private fun resolveSamsungTrayIconBitmap(
+        context: Context,
+        packageName: String
+    ): Bitmap? {
+        return runCatching {
+            val method = context.packageManager.javaClass.getMethod(
+                "semGetApplicationIconForIconTray",
+                String::class.java,
+                Int::class.javaPrimitiveType
+            )
+            val drawable = method.invoke(
+                context.packageManager,
+                packageName,
+                SAMSUNG_TRAY_ICON_SIZE
+            ) as? Drawable
+            drawable?.let(::drawableToBitmap)
+        }.getOrNull()
     }
 
     private fun analyzeBitmapContrast(bitmap: Bitmap): BitmapContrastStats {
@@ -3796,9 +6906,18 @@ object LiveUpdateNotifier {
         }
     }
 
-    private fun drawableToBitmap(drawable: Drawable): Bitmap {
+    private fun drawableToBitmap(
+        drawable: Drawable,
+        clipAdaptiveIcon: Boolean = false
+    ): Bitmap {
         if (drawable is android.graphics.drawable.BitmapDrawable && drawable.bitmap != null) {
             return drawable.bitmap
+        }
+        if (clipAdaptiveIcon &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            drawable is AdaptiveIconDrawable
+        ) {
+            return adaptiveIconToBitmap(drawable)
         }
         val width = drawable.intrinsicWidth.coerceAtLeast(1).coerceAtMost(512)
         val height = drawable.intrinsicHeight.coerceAtLeast(1).coerceAtMost(512)
@@ -3806,6 +6925,45 @@ object LiveUpdateNotifier {
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
         drawable.draw(canvas)
+        return bitmap
+    }
+
+    private fun adaptiveIconToBitmap(drawable: AdaptiveIconDrawable): Bitmap {
+        val size = maxOf(
+            drawable.intrinsicWidth.coerceAtLeast(1),
+            drawable.intrinsicHeight.coerceAtLeast(1)
+        ).coerceAtMost(512)
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, size, size)
+
+        val originalMask = Path(drawable.iconMask)
+        val maskBounds = RectF()
+        originalMask.computeBounds(maskBounds, true)
+        if (maskBounds.width() <= 0f || maskBounds.height() <= 0f) {
+            drawable.draw(canvas)
+            return bitmap
+        }
+
+        val normalizedBounds = RectF(0f, 0f, maskBounds.width(), maskBounds.height())
+        val scale = minOf(
+            size / normalizedBounds.width(),
+            size / normalizedBounds.height()
+        )
+        val dx = (size - normalizedBounds.width() * scale) / 2f
+        val dy = (size - normalizedBounds.height() * scale) / 2f
+        val maskMatrix = Matrix().apply {
+            postTranslate(-maskBounds.left, -maskBounds.top)
+            postScale(scale, scale)
+            postTranslate(dx, dy)
+        }
+        val scaledMask = Path()
+        originalMask.transform(maskMatrix, scaledMask)
+
+        canvas.save()
+        canvas.clipPath(scaledMask)
+        drawable.draw(canvas)
+        canvas.restore()
         return bitmap
     }
 
@@ -3828,6 +6986,54 @@ object LiveUpdateNotifier {
         }
         canvas.drawBitmap(mutableSource, 0f, 0f, paint)
         return result
+    }
+
+    private fun extractRenderedRemoteViewTexts(
+        context: Context,
+        notification: Notification,
+        packageName: String
+    ): List<String> {
+        val remoteViews = listOfNotNull(
+            notification.contentView,
+            notification.bigContentView,
+            notification.headsUpContentView
+        )
+        if (remoteViews.isEmpty()) {
+            return emptyList()
+        }
+
+        val packageContext = runCatching {
+            context.createPackageContext(packageName, Context.CONTEXT_RESTRICTED)
+        }.getOrElse {
+            context
+        }
+        val applyContexts = listOf(context, packageContext)
+            .distinctBy { it.packageName }
+        val values = linkedSetOf<String>()
+        for (remoteView in remoteViews) {
+            for (applyContext in applyContexts) {
+                val root = runCatching {
+                    val parent = FrameLayout(applyContext)
+                    remoteView.apply(applyContext, parent)
+                }.getOrNull() ?: continue
+                collectRenderedTextViews(root, values)
+            }
+        }
+        return values.toList()
+    }
+
+    private fun collectRenderedTextViews(view: View, values: MutableSet<String>) {
+        if (view is TextView) {
+            val normalized = NotificationTextNormalizer.normalize(view.text)
+            if (!normalized.isNullOrEmpty()) {
+                values.add(normalized)
+            }
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) {
+                collectRenderedTextViews(view.getChildAt(index), values)
+            }
+        }
     }
 
     private fun extractRemoteViewTexts(notification: Notification): List<String> {
@@ -3857,15 +7063,18 @@ object LiveUpdateNotifier {
                     methodName.contains("settext") || methodName.contains("setcharsequence")
 
                 for (field in fields) {
+                    val fieldName = field.name.removePrefix("m").lowercase(Locale.ROOT)
                     val value = runCatching {
                         field.isAccessible = true
                         field.get(action)
                     }.getOrNull()
                     when (value) {
                         is CharSequence -> {
-                            val normalized = value.toString().trim()
-                            if (normalized.isNotEmpty()) {
-                                if (likelyTextAction || field.name.contains("text", ignoreCase = true)) {
+                            val normalized = NotificationTextNormalizer.normalize(value)
+                            if (!normalized.isNullOrEmpty()) {
+                                if (!shouldSkipRemoteViewText(fieldName, normalized, methodName) &&
+                                    (likelyTextAction || field.name.contains("text", ignoreCase = true))
+                                ) {
                                     values.add(normalized)
                                 }
                             }
@@ -3873,8 +7082,7 @@ object LiveUpdateNotifier {
 
                         is Array<*> -> {
                             value.filterIsInstance<CharSequence>()
-                                .map { it.toString().trim() }
-                                .filter { it.isNotEmpty() }
+                                .mapNotNull { NotificationTextNormalizer.normalize(it) }
                                 .forEach(values::add)
                         }
                     }
@@ -3882,6 +7090,17 @@ object LiveUpdateNotifier {
             }
         }
         return values.toList()
+    }
+
+    private fun shouldSkipRemoteViewText(
+        fieldName: String,
+        text: String,
+        methodName: String
+    ): Boolean {
+        val normalizedText = text.lowercase(Locale.ROOT)
+        return fieldName == "methodname" ||
+                normalizedText == methodName ||
+                isRemoteViewMethodLabel(normalizedText)
     }
 
     private fun extractFirstRemoteDrawableResId(
@@ -4127,7 +7346,9 @@ object LiveUpdateNotifier {
                 if (index in usedIndexes) {
                     return@firstOrNull false
                 }
-                val title = action.title?.toString()?.lowercase(Locale.ROOT).orEmpty()
+                val title = NotificationTextNormalizer.normalize(action.title)
+                    ?.lowercase(Locale.ROOT)
+                    .orEmpty()
                 keywords.any(title::contains)
             } ?: return null
             usedIndexes += candidate.index
@@ -4199,7 +7420,10 @@ object LiveUpdateNotifier {
             }
             val actionBuilder = NotificationCompat.Action.Builder(
                 transparentActionIcon,
-                titleOverride,
+                titleOverride?.takeIf { it.isNotBlank() }
+                    ?: NotificationTextNormalizer.normalize(copied.title)
+                    ?: NotificationTextNormalizer.normalize(frameworkAction.title)
+                    ?: "Action",
                 copied.actionIntent ?: frameworkAction.actionIntent
             )
                 .addExtras(copied.extras)
@@ -4217,7 +7441,7 @@ object LiveUpdateNotifier {
             actionBuilder.build()
         } catch (_: Exception) {
             val title = titleOverride?.takeIf { it.isNotBlank() }
-                ?: frameworkAction.title?.toString()?.takeIf { it.isNotBlank() }
+                ?: NotificationTextNormalizer.normalize(frameworkAction.title)
                 ?: NativeAppStrings.text(context, "Action", "Action", "Acción", "Aktion")
             NotificationCompat.Action.Builder(
                 transparentActionIcon,
@@ -4227,6 +7451,13 @@ object LiveUpdateNotifier {
         }
     }
 
+    private fun hasEffectiveProgress(sourcePackageName: String, notification: Notification): Boolean {
+        if (!hasProgress(notification)) {
+            return false
+        }
+        return !shouldIgnoreNativeProgress(sourcePackageName, notification)
+    }
+
     private fun hasProgress(notification: Notification): Boolean {
         val extras = notification.extras
         val max = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
@@ -4234,20 +7465,13 @@ object LiveUpdateNotifier {
         return max > 0 || indeterminate
     }
 
-    private fun hasEffectiveProgress(
-        sourcePackageName: String,
-        notification: Notification
-    ): Boolean {
-        if (!hasProgress(notification)) {
-            return false
-        }
-        return !shouldIgnoreNativeProgress(sourcePackageName, notification)
-    }
-
     private fun shouldIgnoreNativeProgress(
         sourcePackageName: String,
         notification: Notification
     ): Boolean {
+        if (SamsungLiveUpdateReparser.isSamsungDevice()) {
+            return false
+        }
         if (sourcePackageName.lowercase(Locale.ROOT) != TWO_GIS_PACKAGE) {
             return false
         }
@@ -4255,9 +7479,7 @@ object LiveUpdateNotifier {
         val progressMax = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
         val progressValue = extras.getInt(Notification.EXTRA_PROGRESS, 0)
         val indeterminate = extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)
-        return !indeterminate &&
-                progressMax == 100 &&
-                progressValue in 0..100
+        return !indeterminate && progressMax == 100 && progressValue == 0
     }
 
     private fun extractTitle(
@@ -4268,7 +7490,7 @@ object LiveUpdateNotifier {
         val extras = notification.extras
         val title = extras.getCharSequence(Notification.EXTRA_TITLE)
             ?: extras.getCharSequence(Notification.EXTRA_TITLE_BIG)
-        val normalizedTitle = title?.toString()?.takeIf { it.isNotBlank() }
+        val normalizedTitle = NotificationTextNormalizer.normalize(title)
         if (normalizedTitle != null) {
             return normalizedTitle
         }
@@ -4284,7 +7506,7 @@ object LiveUpdateNotifier {
         val text = extras.getCharSequence(Notification.EXTRA_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
             ?: extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
-        val normalized = text?.toString()?.takeIf { it.isNotBlank() }
+        val normalized = NotificationTextNormalizer.normalize(text)
         if (normalized != null) {
             return normalized
         }
@@ -4298,18 +7520,23 @@ object LiveUpdateNotifier {
     private fun resolveCallMirrorBodyText(
         notification: Notification,
         displayTitle: String,
-        displayText: String
+        displayText: String,
+        includeRemoteViewTexts: Boolean
     ): String? {
         val extras = notification.extras
         val titleTexts = linkedSetOf<String>()
         val candidates = linkedSetOf<String>()
 
+        fun normalized(value: CharSequence?): String? {
+            return NotificationTextNormalizer.normalize(value)
+        }
+
         fun addTitle(value: CharSequence?) {
-            normalizeNotificationText(value)?.let(titleTexts::add)
+            normalized(value)?.let(titleTexts::add)
         }
 
         fun addCandidate(value: CharSequence?) {
-            val text = normalizeNotificationText(value) ?: return
+            val text = normalized(value) ?: return
             if (!isGeneratedCallBodyFallback(text)) {
                 candidates.add(text)
             }
@@ -4333,19 +7560,17 @@ object LiveUpdateNotifier {
                 ?.firstOrNull { message -> !message.text.isNullOrBlank() }
                 ?.let { message -> addCandidate(message.text) }
         }
-        extractRemoteViewTexts(notification).forEach(::addCandidate)
+        if (includeRemoteViewTexts) {
+            extractRemoteViewTexts(notification).forEach(::addCandidate)
+        }
         addCandidate(displayText)
 
         val nonTitleCandidate = candidates.firstOrNull { candidate ->
-            titleTexts.none { title -> callTextEquals(candidate, title) }
+            titleTexts.none { title -> isEquivalentText(candidate, title) }
         }
         return nonTitleCandidate
             ?: candidates.firstOrNull()
             ?: titleTexts.firstOrNull { !isGeneratedCallBodyFallback(it) }
-    }
-
-    private fun callTextEquals(left: String, right: String): Boolean {
-        return left.trim().equals(right.trim(), ignoreCase = true)
     }
 
     private fun isGeneratedCallBodyFallback(text: String): Boolean {
@@ -4361,8 +7586,8 @@ object LiveUpdateNotifier {
         val parts = mutableListOf<String>()
 
         fun add(value: CharSequence?) {
-            val text = value?.toString()?.trim().orEmpty()
-            if (text.isNotBlank()) {
+            val text = NotificationTextNormalizer.normalize(value)
+            if (text != null) {
                 parts.add(text)
             }
         }
@@ -4603,9 +7828,6 @@ object LiveUpdateNotifier {
         parserDictionary: LiveParserDictionary
     ): Boolean {
         val packageLower = packageName.lowercase(Locale.ROOT)
-        if (packageLower == TWO_GIS_PACKAGE) {
-            return true
-        }
         if (parserDictionary.knownNavigationPackages.contains(packageLower)) {
             return true
         }
@@ -4674,14 +7896,13 @@ object LiveUpdateNotifier {
         if (base.isNotBlank()) {
             parts += base
         }
-        notification.tickerText?.toString()?.trim()?.takeIf { it.isNotBlank() }?.let(parts::add)
+        NotificationTextNormalizer.normalize(notification.tickerText)?.let(parts::add)
         notification.channelId?.trim()?.takeIf { it.isNotBlank() }?.let(parts::add)
         notification.group?.trim()?.takeIf { it.isNotBlank() }?.let(parts::add)
         notification.sortKey?.trim()?.takeIf { it.isNotBlank() }?.let(parts::add)
         notification.category?.trim()?.takeIf { it.isNotBlank() }?.let(parts::add)
         notification.actions
-            ?.mapNotNull { it.title?.toString()?.trim() }
-            ?.filter { it.isNotBlank() }
+            ?.mapNotNull { NotificationTextNormalizer.normalize(it.title) }
             ?.forEach(parts::add)
 
         if (parts.isEmpty()) {
@@ -4713,14 +7934,18 @@ object LiveUpdateNotifier {
         manager: NotificationManagerCompat,
         notificationId: Int,
         notification: Notification,
-        mirrorKey: String
+        mirrorKey: String,
+        sourceSbn: StatusBarNotification
     ) {
         val prefs = ConverterPrefs(context)
         if (!prefs.getConverterEnabled() ||
             (prefs.getSyncDndEnabled() && isDoNotDisturbActive(context))) return
         if (isUserDismissedMirror(mirrorKey)) return
         applyWearOsBridging(notification, prefs)
-        manager.notify(notificationId, notification)
+        manager.notify(
+            notificationId,
+            SamsungOneUi7NowBarCompat.markEligible(notification)
+        )
         // Disabling can race with background construction; never leave a late mirror behind.
         if (!prefs.getConverterEnabled() || isUserDismissedMirror(mirrorKey)) {
             cancelMirroredNotification(manager, notificationId)
@@ -4729,6 +7954,7 @@ object LiveUpdateNotifier {
         synchronized(stateLock) {
             pruneProgrammaticMirrorCancelsLocked(SystemClock.elapsedRealtime())
             mirrorKeysByNotificationId[notificationId] = mirrorKey
+            sourceSnapshotsByMirrorKey[mirrorKey] = sourceSbn
         }
     }
 
@@ -4741,6 +7967,7 @@ object LiveUpdateNotifier {
                 SystemClock.elapsedRealtime() + PROGRAMMATIC_MIRROR_CANCEL_GRACE_MS
             val mirrorKey = mirrorKeysByNotificationId.remove(notificationId)
             if (mirrorKey != null) {
+                sourceSnapshotsByMirrorKey.remove(mirrorKey)
                 callMirrorStates.remove(mirrorKey)
                 smartAnimationGenerations.remove(mirrorKey)
                 smartAnimationStates.remove(mirrorKey)
@@ -4831,6 +8058,7 @@ object LiveUpdateNotifier {
                     smartAnimationGenerations.remove(smartAggregateKey)
                     smartAnimationStates.remove(smartAggregateKey)
                     userDismissedMirrorKeys.remove(smartAggregateKey)
+                    sourceSnapshotsByMirrorKey.remove(smartAggregateKey)
                     mirrorKeysByNotificationId.remove(mirrorIdForKey(smartAggregateKey))
                     idsToCancel.add(mirrorIdForKey(smartAggregateKey))
                 }
@@ -4838,6 +8066,7 @@ object LiveUpdateNotifier {
                 smartAnimationGenerations.remove(smartAggregateKey)
                 smartAnimationStates.remove(smartAggregateKey)
                 userDismissedMirrorKeys.remove(smartAggregateKey)
+                sourceSnapshotsByMirrorKey.remove(smartAggregateKey)
                 mirrorKeysByNotificationId.remove(mirrorIdForKey(smartAggregateKey))
                 idsToCancel.add(mirrorIdForKey(smartAggregateKey))
             }
@@ -4891,12 +8120,14 @@ object LiveUpdateNotifier {
                     otpAggregateStates.remove(otpAggregateKey)
                     otpAnimationGenerations.remove(otpAggregateKey)
                     userDismissedMirrorKeys.remove(otpAggregateKey)
+                    sourceSnapshotsByMirrorKey.remove(otpAggregateKey)
                     mirrorKeysByNotificationId.remove(mirrorIdForKey(otpAggregateKey))
                     idsToCancel.add(mirrorIdForKey(otpAggregateKey))
                 }
             } else {
                 otpAnimationGenerations.remove(otpAggregateKey)
                 userDismissedMirrorKeys.remove(otpAggregateKey)
+                sourceSnapshotsByMirrorKey.remove(otpAggregateKey)
                 mirrorKeysByNotificationId.remove(mirrorIdForKey(otpAggregateKey))
                 idsToCancel.add(mirrorIdForKey(otpAggregateKey))
             }
@@ -4976,6 +8207,9 @@ object LiveUpdateNotifier {
     data class MirrorResult(
         val mirrored: Boolean,
         val dedupKind: MirrorDedupKind = MirrorDedupKind.NONE,
+        val notificationId: Int? = null,
+        val mirrorKey: String? = null,
+        val removeSource: Boolean = false,
         val retryNeeded: Boolean = false,
         val retainOriginal: Boolean = false
     )
@@ -4984,6 +8218,16 @@ object LiveUpdateNotifier {
         NONE,
         OTP,
         STATUS
+    }
+
+    private enum class AppLocale {
+        EN,
+        RU,
+        TR,
+        PT_BR,
+        ZH_HANS,
+        ZH_HANT,
+        KO
     }
 
     private enum class MirrorNotificationChannel(val id: String) {
@@ -4995,6 +8239,8 @@ object LiveUpdateNotifier {
         CALLS("livebridge_calls"),
         NETWORK_CONNECTIONS("livebridge_network_connections"),
         MISCELLANEOUS("livebridge_miscellaneous_conversions"),
+        NOTIFICATION_CAPSULE("livebridge_notification_capsule"),
+        CHARGING_INFO("livebridge_charging_info"),
         BYPASS("livebridge_bypass_applications");
 
         fun id(audible: Boolean, vibrating: Boolean = false): String =
@@ -5036,7 +8282,9 @@ object LiveUpdateNotifier {
         var smartRuleId: String,
         var tokens: List<String?>,
         var nextIndex: Int,
-        var lastShownToken: String?
+        var lastShownToken: String?,
+        var compactCodeOverride: String?,
+        var samsungBridge: SamsungBridgeContext
     )
 
     private data class SmartAnimationFrame(
@@ -5045,7 +8293,9 @@ object LiveUpdateNotifier {
         val mirrorChannel: MirrorNotificationChannel,
         val progressOverride: ProgressOverride?,
         val smartRuleId: String,
-        val token: String
+        val token: String,
+        val compactCodeOverride: String?,
+        val samsungBridge: SamsungBridgeContext
     )
 
     private data class SmartAnimationToken(
@@ -5074,6 +8324,7 @@ object LiveUpdateNotifier {
     private data class CallMirrorState(
         var sbn: StatusBarNotification,
         var appPresentationOverride: AppPresentationOverride,
+        var samsungBridge: SamsungBridgeContext,
         var startedAtWallClockMs: Long,
         val generation: Long
     )
@@ -5081,7 +8332,13 @@ object LiveUpdateNotifier {
     private data class CallMirrorFrame(
         val sbn: StatusBarNotification,
         val appPresentationOverride: AppPresentationOverride,
+        val samsungBridge: SamsungBridgeContext,
         val startedAtWallClockMs: Long
+    )
+
+    private data class DeliveryEtaText(
+        val text: String,
+        val totalMinutes: Int?
     )
 
     private data class MediaPlaybackSnapshot(

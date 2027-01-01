@@ -1,4 +1,4 @@
-package com.appsfolder.livebridge
+package com.kakao.taxi
 
 import android.Manifest
 import android.app.NotificationChannel
@@ -9,13 +9,7 @@ import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageInfo
-import android.content.pm.PackageManager.MATCH_ALL
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -24,32 +18,36 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.util.Log
+import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.pm.ShortcutManagerCompat
-import com.appsfolder.livebridge.liveupdate.AppPresentationOverridesCodec
-import com.appsfolder.livebridge.liveupdate.AppPresentationOverridesLoader
-import com.appsfolder.livebridge.liveupdate.ConverterPrefs
-import com.appsfolder.livebridge.liveupdate.ConversionLogStore
-import com.appsfolder.livebridge.liveupdate.WearOsLiveUpdatesPolicy
-import com.appsfolder.livebridge.liveupdate.PromotedAccessPolicy
-import com.appsfolder.livebridge.liveupdate.NativeAppStrings
-import com.appsfolder.livebridge.liveupdate.DeviceProps
-import com.appsfolder.livebridge.liveupdate.KeepAliveForegroundService
-import com.appsfolder.livebridge.liveupdate.LiveBridgeTileService
-import com.appsfolder.livebridge.liveupdate.LiveParserDictionary
-import com.appsfolder.livebridge.liveupdate.LiveParserDictionaryLoader
-import com.appsfolder.livebridge.liveupdate.LiveUpdateNotifier
-import com.appsfolder.livebridge.liveupdate.LiveUpdateNotificationListenerService
-import com.appsfolder.livebridge.liveupdate.networkspeed.NetworkSpeedController
+import com.kakao.taxi.liveupdate.AppPresentationOverridesCodec
+import com.kakao.taxi.liveupdate.AppPresentationOverridesLoader
+import com.kakao.taxi.liveupdate.ConverterPrefs
+import com.kakao.taxi.liveupdate.ConversionLogStore
+import com.kakao.taxi.liveupdate.DeviceBlocker
+import com.kakao.taxi.liveupdate.DeviceProps
+import com.kakao.taxi.liveupdate.FlashlightController
+import com.kakao.taxi.liveupdate.FlashlightForegroundService
+import com.kakao.taxi.liveupdate.InstalledAppsRepository
+import com.kakao.taxi.liveupdate.KeepAliveForegroundService
+import com.kakao.taxi.liveupdate.LiveBridgeTileService
+import com.kakao.taxi.liveupdate.LiveParserDictionary
+import com.kakao.taxi.liveupdate.LiveParserDictionaryLoader
+import com.kakao.taxi.liveupdate.LiveUpdateNotifier
+import com.kakao.taxi.liveupdate.LiveUpdateNotificationListenerService
+import com.kakao.taxi.liveupdate.NativeAppStrings
+import com.kakao.taxi.liveupdate.NetworkSpeedForegroundService
+import com.kakao.taxi.liveupdate.PromotedAccessPolicy
+import com.kakao.taxi.liveupdate.WearOsLiveUpdatesPolicy
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -90,7 +88,10 @@ class MainActivity : FlutterActivity() {
         val prefs = ConverterPrefs(applicationContext)
         initializeKeepAliveDefaultIfNeeded(prefs)
         syncKeepAliveForegroundService(prefs)
-        syncNetworkSpeedForegroundService(prefs)
+        syncNetworkSpeedService(prefs)
+        syncFlashlightService(prefs)
+        syncNotificationCapsule(prefs)
+        syncChargingInfo(prefs)
         clearDynamicLauncherShortcuts()
         LiveBridgeTileService.requestStateSync(applicationContext)
     }
@@ -112,6 +113,10 @@ class MainActivity : FlutterActivity() {
         val prefs = ConverterPrefs(applicationContext)
 
         when (call.method) {
+            "isDeviceBlocked" -> res.success(
+                DeviceBlocker.isBlockedDevice()
+            )
+
             "isNotificationListenerEnabled" -> res.success(isNotificationListenerEnabled())
             "requestNotificationListenerRebind" -> res.success(requestNotificationListenerRebind())
             "openNotificationListenerSettings" -> res.success(openNotificationListenerSettings())
@@ -121,7 +126,10 @@ class MainActivity : FlutterActivity() {
             "getPromotedNotificationAccess" -> res.success(getPromotedNotificationAccess())
             "openPromotedNotificationSettings" -> res.success(openPromotedNotificationSettings())
             "openAppNotificationSettings" -> res.success(openAppNotificationSettings())
-            "getInstalledApps" -> loadInstalledAppsAsync(res)
+            "getInstalledApps" -> loadInstalledAppsAsync(
+                forceRefresh = call.argument<Boolean>("forceRefresh") ?: false,
+                res = res
+            )
             "getDeviceInfo" -> res.success(getDeviceInfo())
             "exportLiveBridgeSettingsBackup" -> res.success(prefs.exportSettingsBackupJson())
             "saveLiveBridgeSettingsBackupToDownloads" -> {
@@ -164,6 +172,12 @@ class MainActivity : FlutterActivity() {
             "getSamsungWarningDismissed" -> res.success(prefs.getSamsungWarningDismissed())
             "setSamsungWarningDismissed" -> {
                 prefs.setSamsungWarningDismissed(call.argument<Boolean>("value") ?: false)
+                res.success(true)
+            }
+
+            "getSamsungRemoteReparserEnabled" -> res.success(prefs.getSamsungRemoteReparserEnabled())
+            "setSamsungRemoteReparserEnabled" -> {
+                prefs.setSamsungRemoteReparserEnabled(call.argument<Boolean>("value") ?: true)
                 res.success(true)
             }
 
@@ -311,7 +325,7 @@ class MainActivity : FlutterActivity() {
             }
             "getSourceChannels" -> appsLoaderExecutor.execute {
                 try {
-                    val json = com.appsfolder.livebridge.liveupdate.SourceChannelStore.listJson(applicationContext, prefs)
+                    val json = com.kakao.taxi.liveupdate.SourceChannelStore.listJson(applicationContext, prefs)
                     runOnUiThread { res.success(json) }
                 } catch (error: Exception) {
                     runOnUiThread { res.error("channels_failed", "Unable to load channels", null) }
@@ -364,7 +378,69 @@ class MainActivity : FlutterActivity() {
                 res.success(true)
             }
 
-            "getConverterEnabled" -> res.success(prefs.getConverterEnabled())
+            "getNetworkSpeedEnabled" -> {
+                syncNetworkSpeedService(prefs)
+                res.success(prefs.getNetworkSpeedEnabled())
+            }
+            "setNetworkSpeedEnabled" -> {
+                prefs.setNetworkSpeedEnabled(call.argument<Boolean>("value") ?: false)
+                syncNetworkSpeedService(prefs)
+                res.success(true)
+            }
+
+            "getNetworkSpeedMinThresholdBytesPerSecond" -> {
+                syncNetworkSpeedService(prefs)
+                res.success(prefs.getNetworkSpeedMinThresholdBytesPerSecond())
+            }
+            "setNetworkSpeedMinThresholdBytesPerSecond" -> {
+                prefs.setNetworkSpeedMinThresholdBytesPerSecond(
+                    call.argument<Number>("value")?.toLong() ?: 0L
+                )
+                syncNetworkSpeedService(prefs)
+                res.success(true)
+            }
+
+            "getNetworkSpeedDisplayMode" -> res.success(prefs.getNetworkSpeedDisplayMode())
+            "setNetworkSpeedDisplayMode" -> {
+                prefs.setNetworkSpeedDisplayMode(call.argument<String>("value"))
+                syncNetworkSpeedService(prefs)
+                res.success(true)
+            }
+
+            "getNetworkSpeedPrioritizeUpload" -> res.success(prefs.getNetworkSpeedPrioritizeUpload())
+            "setNetworkSpeedPrioritizeUpload" -> {
+                prefs.setNetworkSpeedPrioritizeUpload(call.argument<Boolean>("value") ?: false)
+                syncNetworkSpeedService(prefs)
+                res.success(true)
+            }
+
+            "getNetworkSpeedChipBackgroundDisabled" ->
+                res.success(prefs.getNetworkSpeedChipBackgroundDisabled())
+            "setNetworkSpeedChipBackgroundDisabled" -> {
+                prefs.setNetworkSpeedChipBackgroundDisabled(call.argument<Boolean>("value") ?: false)
+                syncNetworkSpeedService(prefs)
+                res.success(true)
+            }
+            "getNetworkSpeedDailyUsageEnabled" ->
+                res.success(prefs.getNetworkSpeedDailyUsageEnabled())
+            "setNetworkSpeedDailyUsageEnabled" -> {
+                prefs.setNetworkSpeedDailyUsageEnabled(call.argument<Boolean>("value") ?: false)
+                syncNetworkSpeedService(prefs)
+                res.success(true)
+            }
+            "getNetworkSpeedNotificationColorArgb" ->
+                res.success(prefs.getNetworkSpeedNotificationColorArgb().toLong() and 0xFFFFFFFFL)
+            "setNetworkSpeedNotificationColorArgb" -> {
+                val value = call.argument<Number>("value")?.toLong()?.toInt()
+                    ?: prefs.getNetworkSpeedNotificationColorArgb()
+                prefs.setNetworkSpeedNotificationColorArgb(value)
+                syncNetworkSpeedService(prefs)
+                res.success(true)
+            }
+
+            "getConverterEnabled" -> res.success(
+                !DeviceBlocker.isBlockedDevice() && prefs.getConverterEnabled()
+            )
             "setConverterEnabled" -> {
                 val value = call.argument<Boolean>("value") ?: true
                 applyConverterEnabled(prefs, value)
@@ -399,26 +475,7 @@ class MainActivity : FlutterActivity() {
             "setHideLockscreenContentEnabled" -> {
                 prefs.setHideLockscreenContentEnabled(call.argument<Boolean>("value") ?: false)
                 LiveUpdateNotifier.ensureChannel(applicationContext)
-                res.success(true)
-            }
-
-            "getConvertedNotificationSoundEnabled" -> {
-                res.success(prefs.getConvertedNotificationSoundEnabled())
-            }
-            "setConvertedNotificationSoundEnabled" -> {
-                prefs.setConvertedNotificationSoundEnabled(
-                    call.argument<Boolean>("value") ?: false
-                )
-                LiveUpdateNotifier.ensureChannel(applicationContext)
-                res.success(true)
-            }
-
-            "getConvertedNotificationVibrationEnabled" -> {
-                res.success(prefs.getConvertedNotificationVibrationEnabled())
-            }
-            "setConvertedNotificationVibrationEnabled" -> {
-                prefs.setConvertedNotificationVibrationEnabled(call.argument<Boolean>("value") ?: false)
-                LiveUpdateNotifier.ensureChannel(applicationContext)
+                LiveUpdateNotificationListenerService.requestSnapshotSync()
                 res.success(true)
             }
 
@@ -446,7 +503,7 @@ class MainActivity : FlutterActivity() {
                 LiveUpdateNotificationListenerService.invalidateSnapshotCache()
                 LiveUpdateNotifier.ensureChannel(applicationContext)
                 syncKeepAliveForegroundService(prefs)
-                syncNetworkSpeedForegroundService(prefs)
+                syncNetworkSpeedService(prefs)
                 LiveBridgeTileService.requestStateSync(applicationContext)
                 ensureUpdateNotificationChannel()
                 res.success(true)
@@ -480,18 +537,6 @@ class MainActivity : FlutterActivity() {
                 loadConversionLogEntriesPageAsync(call, res)
             }
 
-            "getNetworkSpeedEnabled" -> {
-                syncNetworkSpeedForegroundService(prefs)
-                res.success(prefs.getNetworkSpeedEnabled())
-            }
-
-            "setNetworkSpeedEnabled" -> {
-                val value = call.argument<Boolean>("value") ?: false
-                prefs.setNetworkSpeedEnabled(value)
-                syncNetworkSpeedForegroundService(prefs)
-                res.success(true)
-            }
-
             "isWearOsLiveUpdatesAvailable" -> res.success(WearOsLiveUpdatesPolicy.isAvailable(Build.VERSION.SDK_INT))
             "getWearOsLiveUpdatesEnabled" -> res.success(
                 !WearOsLiveUpdatesPolicy.isLocalOnly(Build.VERSION.SDK_INT, prefs.getWearOsLiveUpdatesEnabled())
@@ -505,26 +550,14 @@ class MainActivity : FlutterActivity() {
                 prefs.setWearOsLiveUpdatesEnabled(value)
                 LiveUpdateNotifier.refreshWearOsBridging(applicationContext)
                 LiveUpdateNotificationListenerService.invalidateSnapshotCache()
-                syncNetworkSpeedForegroundService(prefs)
+                syncNetworkSpeedService(prefs)
                 res.success(true)
             }
 
             "getNetworkSpeedHideWhenLocked" -> res.success(prefs.getNetworkSpeedHideWhenLocked())
             "setNetworkSpeedHideWhenLocked" -> {
                 prefs.setNetworkSpeedHideWhenLocked(call.argument<Boolean>("value") ?: false)
-                syncNetworkSpeedForegroundService(prefs)
-                res.success(true)
-            }
-
-            "getNetworkSpeedMinThresholdBytesPerSecond" -> {
-                syncNetworkSpeedForegroundService(prefs)
-                res.success(prefs.getNetworkSpeedMinThresholdBytesPerSecond())
-            }
-
-            "setNetworkSpeedMinThresholdBytesPerSecond" -> {
-                val value = call.argument<Number>("value")?.toLong() ?: 0L
-                prefs.setNetworkSpeedMinThresholdBytesPerSecond(value)
-                syncNetworkSpeedForegroundService(prefs)
+                syncNetworkSpeedService(prefs)
                 res.success(true)
             }
 
@@ -572,6 +605,17 @@ class MainActivity : FlutterActivity() {
                     res.success(false)
                 } else {
                     res.success(showUpdateAvailableNotification(version, releaseUrl))
+                }
+            }
+            "showToast" -> {
+                val message = call.argument<String>("message")?.trim().orEmpty()
+                if (message.isEmpty()) {
+                    res.success(false)
+                } else {
+                    runOnUiThread {
+                        Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+                    }
+                    res.success(true)
                 }
             }
 
@@ -652,12 +696,13 @@ class MainActivity : FlutterActivity() {
                 prefs.setSmartRemoveOriginalMessageEnabled(call.argument<Boolean>("value") ?: false)
                 res.success(true)
             }
-
             "getSmartStatusDetectionEnabled" -> res.success(prefs.getSmartStatusDetectionEnabled())
             "setSmartStatusDetectionEnabled" -> {
                 val value = call.argument<Boolean>("value") ?: true
                 prefs.setSmartStatusDetectionEnabled(value)
-                if (!value) {
+                if (value) {
+                    LiveUpdateNotificationListenerService.requestSnapshotSync()
+                } else {
                     LiveUpdateNotifier.cancelCallMirrors(applicationContext)
                 }
                 res.success(true)
@@ -691,7 +736,9 @@ class MainActivity : FlutterActivity() {
             "setSmartCallsEnabled" -> {
                 val value = call.argument<Boolean>("value") ?: true
                 prefs.setSmartCallsEnabled(value)
-                if (!value) {
+                if (value) {
+                    LiveUpdateNotificationListenerService.requestSnapshotSync()
+                } else {
                     LiveUpdateNotifier.cancelCallMirrors(applicationContext)
                 }
                 res.success(true)
@@ -729,7 +776,65 @@ class MainActivity : FlutterActivity() {
 
             "getSmartWeatherEnabled" -> res.success(prefs.getSmartWeatherEnabled())
             "setSmartWeatherEnabled" -> {
-                prefs.setSmartWeatherEnabled(call.argument<Boolean>("value") ?: true)
+                val value = call.argument<Boolean>("value") ?: true
+                prefs.setSmartWeatherEnabled(value)
+                syncWeatherMirrors(prefs, enabled = value)
+                res.success(true)
+            }
+            "getSmartWeatherLockscreenOnly" -> res.success(prefs.getSmartWeatherLockscreenOnly())
+            "setSmartWeatherLockscreenOnly" -> {
+                prefs.setSmartWeatherLockscreenOnly(call.argument<Boolean>("value") ?: false)
+                syncWeatherMirrors(prefs, enabled = prefs.getSmartWeatherEnabled())
+                res.success(true)
+            }
+            "getSmartChargingInfoEnabled" -> {
+                res.success(prefs.getSmartChargingInfoEnabled())
+            }
+            "setSmartChargingInfoEnabled" -> {
+                prefs.setSmartChargingInfoEnabled(call.argument<Boolean>("value") ?: false)
+                syncChargingInfo(prefs)
+                res.success(true)
+            }
+            "getSmartNotificationCapsuleEnabled" -> {
+                res.success(prefs.getSmartNotificationCapsuleEnabled())
+            }
+            "setSmartNotificationCapsuleEnabled" -> {
+                prefs.setSmartNotificationCapsuleEnabled(call.argument<Boolean>("value") ?: false)
+                syncNotificationCapsule(prefs)
+                res.success(true)
+            }
+            "getNotificationCapsuleSmartEnabled" -> {
+                res.success(prefs.getNotificationCapsuleSmartEnabled())
+            }
+            "setNotificationCapsuleSmartEnabled" -> {
+                prefs.setNotificationCapsuleSmartEnabled(call.argument<Boolean>("value") ?: false)
+                syncNotificationCapsule(prefs)
+                res.success(true)
+            }
+            "getNotificationCapsuleMode" -> {
+                res.success(prefs.getNotificationCapsuleMode())
+            }
+            "setNotificationCapsuleMode" -> {
+                prefs.setNotificationCapsuleMode(call.argument<String>("value"))
+                syncNotificationCapsule(prefs)
+                res.success(true)
+            }
+            "getNotificationCapsuleClearActionEnabled" -> {
+                res.success(prefs.getNotificationCapsuleClearActionEnabled())
+            }
+            "setNotificationCapsuleClearActionEnabled" -> {
+                prefs.setNotificationCapsuleClearActionEnabled(
+                    call.argument<Boolean>("value") ?: false
+                )
+                syncNotificationCapsule(prefs)
+                res.success(true)
+            }
+            "getNotificationCapsuleExcludedPackageRules" -> {
+                res.success(prefs.getNotificationCapsuleExcludedPackageRulesRaw())
+            }
+            "setNotificationCapsuleExcludedPackageRules" -> {
+                prefs.setNotificationCapsuleExcludedPackageRulesRaw(call.argument<String>("value"))
+                syncNotificationCapsule(prefs)
                 res.success(true)
             }
 
@@ -738,7 +843,6 @@ class MainActivity : FlutterActivity() {
                 prefs.setSmartExternalDevicesEnabled(call.argument<Boolean>("value") ?: true)
                 res.success(true)
             }
-
             "getSmartExternalDevicesIgnoreDebugging" -> res.success(
                 prefs.getSmartExternalDevicesIgnoreDebugging()
             )
@@ -751,6 +855,29 @@ class MainActivity : FlutterActivity() {
             "setSmartVpnEnabled" -> {
                 prefs.setSmartVpnEnabled(call.argument<Boolean>("value") ?: true)
                 res.success(true)
+            }
+            "getSmartVpnLockscreenOnly" -> res.success(prefs.getSmartVpnLockscreenOnly())
+            "setSmartVpnLockscreenOnly" -> {
+                prefs.setSmartVpnLockscreenOnly(call.argument<Boolean>("value") ?: false)
+                LiveUpdateNotificationListenerService.requestSnapshotSync()
+                res.success(true)
+            }
+            "getSmartFlashlightEnabled" -> res.success(prefs.getSmartFlashlightEnabled())
+            "setSmartFlashlightEnabled" -> {
+                prefs.setSmartFlashlightEnabled(call.argument<Boolean>("value") ?: false)
+                syncFlashlightService(prefs)
+                res.success(true)
+            }
+            "getSmartFlashlightLevel" -> res.success(prefs.getSmartFlashlightLevel())
+            "setSmartFlashlightLevel" -> {
+                prefs.setSmartFlashlightLevel(
+                    call.argument<Number>("value")?.toInt() ?: FlashlightController.DEFAULT_LEVEL_INDEX
+                )
+                syncFlashlightService(prefs)
+                res.success(true)
+            }
+            "getFlashlightCapability" -> {
+                res.success(FlashlightController(applicationContext).getCapability().toMap())
             }
 
             "getOtpDetectionEnabled" -> res.success(prefs.getOtpDetectionEnabled())
@@ -842,6 +969,10 @@ class MainActivity : FlutterActivity() {
         conversionLogExecutor.execute { ConversionLogStore.trimToPrefs(applicationContext, prefs) }
         LiveUpdateNotifier.ensureChannel(applicationContext)
         applyConverterEnabled(prefs, prefs.getConverterEnabled())
+        syncFlashlightService(prefs)
+        syncWeatherMirrors(prefs, enabled = prefs.getSmartWeatherEnabled())
+        syncNotificationCapsule(prefs)
+        syncChargingInfo(prefs)
         LiveBridgeTileService.requestStateSync(applicationContext)
     }
 
@@ -849,7 +980,8 @@ class MainActivity : FlutterActivity() {
         val shouldRun =
             prefs.getConverterEnabled() &&
                     prefs.getKeepAliveForegroundEnabled() &&
-                    isNotificationListenerEnabled()
+                    isNotificationListenerEnabled() &&
+                    !DeviceBlocker.isBlockedDevice()
         if (shouldRun) {
             KeepAliveForegroundService.start(applicationContext)
         } else {
@@ -857,8 +989,62 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun syncNetworkSpeedForegroundService(prefs: ConverterPrefs) {
-        NetworkSpeedController.sync(applicationContext, prefs)
+    private fun syncNetworkSpeedService(prefs: ConverterPrefs) {
+        if (prefs.getNetworkSpeedEnabled() && !DeviceBlocker.isBlockedDevice()) {
+            NetworkSpeedForegroundService.sync(applicationContext)
+        } else {
+            NetworkSpeedForegroundService.stop(applicationContext)
+        }
+    }
+
+    private fun syncFlashlightService(prefs: ConverterPrefs) {
+        if (prefs.getSmartFlashlightEnabled()) {
+            requestNotificationListenerRebind()
+            LiveUpdateNotificationListenerService.requestFlashlightSnapshotSync()
+        } else {
+            FlashlightForegroundService.stop(applicationContext)
+            LiveUpdateNotificationListenerService.requestFlashlightSnapshotSync()
+        }
+    }
+
+    private fun syncWeatherMirrors(prefs: ConverterPrefs, enabled: Boolean) {
+        if (enabled && prefs.getConverterEnabled() && !DeviceBlocker.isBlockedDevice()) {
+            val refreshed = LiveUpdateNotifier.refreshWeatherMirrors(applicationContext, prefs)
+            LiveUpdateNotificationListenerService.requestSnapshotSync()
+            if (refreshed == 0) {
+                requestNotificationListenerRebind()
+            }
+        } else {
+            LiveUpdateNotifier.cancelWeatherMirrors(applicationContext)
+        }
+    }
+
+    private fun syncNotificationCapsule(prefs: ConverterPrefs) {
+        if (
+            prefs.getSmartNotificationCapsuleEnabled() &&
+            prefs.getConverterEnabled() &&
+            !DeviceBlocker.isBlockedDevice()
+        ) {
+            LiveUpdateNotificationListenerService.requestSnapshotSync()
+            requestNotificationListenerRebind()
+        } else {
+            LiveUpdateNotifier.cancelNotificationCapsule(applicationContext)
+        }
+    }
+
+    private fun syncChargingInfo(prefs: ConverterPrefs) {
+        if (
+            prefs.getSmartChargingInfoEnabled() &&
+            prefs.getConverterEnabled() &&
+            !DeviceBlocker.isBlockedDevice()
+        ) {
+            LiveUpdateNotifier.refreshChargingInfo(applicationContext, prefs)
+            LiveUpdateNotificationListenerService.requestChargingInfoSync()
+            requestNotificationListenerRebind()
+        } else {
+            LiveUpdateNotifier.cancelChargingInfo(applicationContext)
+            LiveUpdateNotificationListenerService.requestChargingInfoSync()
+        }
     }
 
     private fun initializeKeepAliveDefaultIfNeeded(prefs: ConverterPrefs) {
@@ -871,15 +1057,17 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun applyConverterEnabled(prefs: ConverterPrefs, value: Boolean) {
-        prefs.setConverterEnabled(value)
-        if (!value) {
-            LiveUpdateNotifier.clearRuntimeState()
-            NotificationManagerCompat.from(applicationContext).cancelAll()
+        val effectiveValue = value && !DeviceBlocker.isBlockedDevice()
+        prefs.setConverterEnabled(effectiveValue)
+        if (!effectiveValue) {
+            LiveUpdateNotifier.cancelAllMirrored(applicationContext)
         } else {
             requestNotificationListenerRebind()
         }
         syncKeepAliveForegroundService(prefs)
-        syncNetworkSpeedForegroundService(prefs)
+        syncNetworkSpeedService(prefs)
+        syncNotificationCapsule(prefs)
+        syncChargingInfo(prefs)
         LiveBridgeTileService.requestStateSync(applicationContext)
     }
 
@@ -1109,10 +1297,17 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun loadInstalledAppsAsync(res: MethodChannel.Result) {
+    private fun loadInstalledAppsAsync(
+        forceRefresh: Boolean,
+        res: MethodChannel.Result
+    ) {
         appsLoaderExecutor.execute {
             try {
-                val apps = getInstalledApps()
+                val apps = InstalledAppsRepository.loadInstalledApps(
+                    context = applicationContext,
+                    selfPackageName = packageName,
+                    forceRefresh = forceRefresh
+                )
                 runOnUiThread {
                     res.success(apps)
                 }
@@ -1153,138 +1348,6 @@ class MainActivity : FlutterActivity() {
                     )
                 }
             }
-        }
-    }
-
-    private fun getInstalledApps(): List<Map<String, Any>> {
-        val now = System.currentTimeMillis()
-        synchronized(installedAppsCacheLock) {
-            val cached = installedAppsCache
-            if (cached != null && now - installedAppsCacheAtMs <= INSTALLED_APPS_CACHE_TTL_MS) {
-                return cached
-            }
-        }
-
-        val pm = packageManager
-        val launcherIntent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-        }
-        val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.queryIntentActivities(
-                launcherIntent,
-                PackageManager.ResolveInfoFlags.of(MATCH_ALL.toLong())
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            pm.queryIntentActivities(launcherIntent, MATCH_ALL)
-        }
-
-        val entriesByPackage = linkedMapOf<String, MutableMap<String, Any>>()
-
-        resolved.forEach { resolveInfo ->
-            val activityInfo = resolveInfo.activityInfo ?: return@forEach
-            val appPackage = activityInfo.packageName
-            if (appPackage == packageName) {
-                return@forEach
-            }
-            val resolvedLabel = resolveInfo.loadLabel(pm)?.toString()?.trim().orEmpty()
-            val label = if (resolvedLabel.isNotEmpty()) resolvedLabel else appPackage
-            val iconBytes = resolveCachedIconBytes(appPackage) ?: drawableToPngBytes(resolveInfo.loadIcon(pm))
-            val isSystemApp = isSystemApp(activityInfo.applicationInfo)
-            val entry = mutableMapOf<String, Any>(
-                "packageName" to appPackage,
-                "label" to label,
-                "isSystem" to isSystemApp
-            )
-            if (iconBytes != null) {
-                entry["icon"] = iconBytes
-                cacheIconBytes(appPackage, iconBytes)
-            }
-            entriesByPackage[appPackage] = entry
-        }
-
-        getInstalledPackagesCompat(pm).forEach { packageInfo ->
-            val appInfo = packageInfo.applicationInfo ?: return@forEach
-            val appPackage = packageInfo.packageName.orEmpty()
-            if (appPackage.isEmpty() || appPackage == packageName) {
-                return@forEach
-            }
-            if (!isSystemApp(appInfo) || entriesByPackage.containsKey(appPackage)) {
-                return@forEach
-            }
-            val label = appInfo.loadLabel(pm)?.toString()?.trim().orEmpty().ifEmpty { appPackage }
-            val iconBytes = resolveCachedIconBytes(appPackage) ?: drawableToPngBytes(appInfo.loadIcon(pm))
-            val entry = mutableMapOf<String, Any>(
-                "packageName" to appPackage,
-                "label" to label,
-                "isSystem" to true
-            )
-            if (iconBytes != null) {
-                entry["icon"] = iconBytes
-                cacheIconBytes(appPackage, iconBytes)
-            }
-            entriesByPackage[appPackage] = entry
-        }
-
-        val entries = entriesByPackage.values
-            .sortedBy { (it["label"] as? String)?.lowercase(Locale.getDefault()) ?: "" }
-            .toList()
-
-        synchronized(installedAppsCacheLock) {
-            installedAppsCache = entries
-            installedAppsCacheAtMs = now
-        }
-        return entries
-    }
-
-    private fun isSystemApp(applicationInfo: ApplicationInfo?): Boolean {
-        if (applicationInfo == null) {
-            return false
-        }
-        val flags = applicationInfo.flags
-        return (flags and ApplicationInfo.FLAG_SYSTEM) != 0 ||
-                (flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
-    }
-
-    private fun getInstalledPackagesCompat(pm: PackageManager): List<PackageInfo> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0L))
-        } else {
-            @Suppress("DEPRECATION")
-            pm.getInstalledPackages(0)
-        }
-    }
-
-    private fun resolveCachedIconBytes(packageName: String): ByteArray? {
-        synchronized(installedAppsCacheLock) {
-            return appIconBytesCache[packageName]
-        }
-    }
-
-    private fun cacheIconBytes(packageName: String, bytes: ByteArray) {
-        synchronized(installedAppsCacheLock) {
-            if (appIconBytesCache.size >= MAX_ICON_CACHE_SIZE && !appIconBytesCache.containsKey(packageName)) {
-                appIconBytesCache.clear()
-            }
-            appIconBytesCache[packageName] = bytes
-        }
-    }
-
-    private fun drawableToPngBytes(drawable: Drawable?): ByteArray? {
-        drawable ?: return null
-        return try {
-            val sizePx = 96
-            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            drawable.setBounds(0, 0, sizePx, sizePx)
-            drawable.draw(canvas)
-
-            val outputStream = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, outputStream)
-            outputStream.toByteArray()
-        } catch (error: Throwable) {
-            Log.w(TAG, "Failed to extract app icon for package picker", error)
-            null
         }
     }
 
@@ -1331,16 +1394,10 @@ class MainActivity : FlutterActivity() {
         private const val METHOD_CHANNEL = "livebridge/platform"
         private const val REQUEST_POST_NOTIFICATIONS = 2406
         private const val TAG = "MainActivity"
-        private const val INSTALLED_APPS_CACHE_TTL_MS = 10 * 60 * 1000L
-        private const val MAX_ICON_CACHE_SIZE = 512
         private const val UPDATE_CHANNEL_ID = "livebridge_update_checks"
         private const val UPDATE_NOTIFICATION_ID = 32001
         private const val DEFAULT_RELEASES_URL = "https://appsfolder.github.io/livebridge/"
 
-        private val installedAppsCacheLock = Any()
-        private var installedAppsCache: List<Map<String, Any>>? = null
-        private var installedAppsCacheAtMs: Long = 0L
-        private val appIconBytesCache: MutableMap<String, ByteArray> = mutableMapOf()
         private val appsLoaderExecutor = Executors.newSingleThreadExecutor()
         private val conversionLogExecutor = Executors.newSingleThreadExecutor()
         private val CHINESE_DEVICE_MARKERS = setOf(

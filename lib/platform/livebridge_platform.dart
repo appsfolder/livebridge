@@ -4,7 +4,7 @@ import '../models/promoted_notification_access.dart';
 
 class LiveBridgePlatform {
   static const MethodChannel _channel = MethodChannel('livebridge/platform');
-  static const Duration _appsTtl = Duration(minutes: 10);
+  static const Duration _appsTtl = Duration(hours: 24);
   static List<InstalledApp>? _appsBox;
   static DateTime? _appsTs;
 
@@ -134,14 +134,6 @@ class LiveBridgePlatform {
       _askBool('getHideLockscreenContentEnabled');
   static Future<bool> setHideLockscreenContentEnabled(bool value) =>
       _askBool('setHideLockscreenContentEnabled', {'value': value});
-  static Future<bool> getConvertedNotificationSoundEnabled() =>
-      _askBool('getConvertedNotificationSoundEnabled');
-  static Future<bool> setConvertedNotificationSoundEnabled(bool value) =>
-      _askBool('setConvertedNotificationSoundEnabled', {'value': value});
-  static Future<bool> getConvertedNotificationVibrationEnabled() =>
-      _askBool('getConvertedNotificationVibrationEnabled');
-  static Future<bool> setConvertedNotificationVibrationEnabled(bool value) =>
-      _askBool('setConvertedNotificationVibrationEnabled', {'value': value});
   static Future<bool> getHintsDisabled() => _askBool('getHintsDisabled');
   static Future<bool> setHintsDisabled(bool value) =>
       _askBool('setHintsDisabled', {'value': value});
@@ -177,6 +169,26 @@ class LiveBridgePlatform {
       _askInt('getNetworkSpeedMinThresholdBytesPerSecond');
   static Future<bool> setNetworkSpeedMinThresholdBytesPerSecond(int value) =>
       _askBool('setNetworkSpeedMinThresholdBytesPerSecond', {'value': value});
+  static Future<String> getNetworkSpeedDisplayMode() =>
+      _askStr('getNetworkSpeedDisplayMode');
+  static Future<bool> setNetworkSpeedDisplayMode(String value) =>
+      _askBool('setNetworkSpeedDisplayMode', {'value': value});
+  static Future<bool> getNetworkSpeedPrioritizeUpload() =>
+      _askBool('getNetworkSpeedPrioritizeUpload');
+  static Future<bool> setNetworkSpeedPrioritizeUpload(bool value) =>
+      _askBool('setNetworkSpeedPrioritizeUpload', {'value': value});
+  static Future<bool> getNetworkSpeedChipBackgroundDisabled() =>
+      _askBool('getNetworkSpeedChipBackgroundDisabled');
+  static Future<bool> setNetworkSpeedChipBackgroundDisabled(bool value) =>
+      _askBool('setNetworkSpeedChipBackgroundDisabled', {'value': value});
+  static Future<bool> getNetworkSpeedDailyUsageEnabled() =>
+      _askBool('getNetworkSpeedDailyUsageEnabled');
+  static Future<bool> setNetworkSpeedDailyUsageEnabled(bool value) =>
+      _askBool('setNetworkSpeedDailyUsageEnabled', {'value': value});
+  static Future<int> getNetworkSpeedNotificationColorArgb() =>
+      _askInt('getNetworkSpeedNotificationColorArgb');
+  static Future<bool> setNetworkSpeedNotificationColorArgb(int value) =>
+      _askBool('setNetworkSpeedNotificationColorArgb', {'value': value});
   static Future<bool> getSyncDndEnabled() => _askBool('getSyncDndEnabled');
   static Future<bool> setSyncDndEnabled(bool value) =>
       _askBool('setSyncDndEnabled', {'value': value});
@@ -213,6 +225,8 @@ class LiveBridgePlatform {
     'version': version,
     'releaseUrl': releaseUrl,
   });
+  static Future<bool> showToast(String message) =>
+      _askBool('showToast', {'message': message});
   static Future<bool> getAospCuttingEnabled() =>
       _askBool('getAospCuttingEnabled');
   static Future<bool> setAospCuttingEnabled(bool value) =>
@@ -298,6 +312,39 @@ class LiveBridgePlatform {
       _askBool('getSmartWeatherEnabled');
   static Future<bool> setSmartWeatherEnabled(bool value) =>
       _askBool('setSmartWeatherEnabled', {'value': value});
+  static Future<bool> getSmartWeatherLockscreenOnly() =>
+      _askBool('getSmartWeatherLockscreenOnly');
+  static Future<bool> setSmartWeatherLockscreenOnly(bool value) =>
+      _askBool('setSmartWeatherLockscreenOnly', {'value': value});
+  static Future<bool> getSmartVpnLockscreenOnly() =>
+      _askBool('getSmartVpnLockscreenOnly');
+  static Future<bool> setSmartVpnLockscreenOnly(bool value) =>
+      _askBool('setSmartVpnLockscreenOnly', {'value': value});
+  static Future<bool> getSmartChargingInfoEnabled() =>
+      _askBool('getSmartChargingInfoEnabled');
+  static Future<bool> setSmartChargingInfoEnabled(bool value) =>
+      _askBool('setSmartChargingInfoEnabled', {'value': value});
+  static Future<bool> getSmartNotificationCapsuleEnabled() =>
+      _askBool('getSmartNotificationCapsuleEnabled');
+  static Future<bool> setSmartNotificationCapsuleEnabled(bool value) =>
+      _askBool('setSmartNotificationCapsuleEnabled', {'value': value});
+  static Future<bool> getNotificationCapsuleSmartEnabled() =>
+      _askBool('getNotificationCapsuleSmartEnabled');
+  static Future<bool> setNotificationCapsuleSmartEnabled(bool value) =>
+      _askBool('setNotificationCapsuleSmartEnabled', {'value': value});
+  static Future<String> getNotificationCapsuleMode() =>
+      _askStr('getNotificationCapsuleMode');
+  static Future<bool> setNotificationCapsuleMode(String value) =>
+      _askBool('setNotificationCapsuleMode', {'value': value});
+  static Future<bool> getNotificationCapsuleClearActionEnabled() =>
+      _askBool('getNotificationCapsuleClearActionEnabled');
+  static Future<bool> setNotificationCapsuleClearActionEnabled(bool value) =>
+      _askBool('setNotificationCapsuleClearActionEnabled', {'value': value});
+  static Future<String> getNotificationCapsuleExcludedPackageRules() =>
+      _askStr('getNotificationCapsuleExcludedPackageRules');
+  static Future<bool> setNotificationCapsuleExcludedPackageRules(
+    String value,
+  ) => _askBool('setNotificationCapsuleExcludedPackageRules', {'value': value});
   static Future<bool> getSmartExternalDevicesEnabled() =>
       _askBool('getSmartExternalDevicesEnabled');
   static Future<bool> setSmartExternalDevicesEnabled(bool value) =>
@@ -309,6 +356,23 @@ class LiveBridgePlatform {
   static Future<bool> getSmartVpnEnabled() => _askBool('getSmartVpnEnabled');
   static Future<bool> setSmartVpnEnabled(bool value) =>
       _askBool('setSmartVpnEnabled', {'value': value});
+  static Future<bool> getSmartFlashlightEnabled() =>
+      _askBool('getSmartFlashlightEnabled');
+  static Future<bool> setSmartFlashlightEnabled(bool value) =>
+      _askBool('setSmartFlashlightEnabled', {'value': value});
+  static Future<int> getSmartFlashlightLevel() =>
+      _askInt('getSmartFlashlightLevel');
+  static Future<bool> setSmartFlashlightLevel(int value) =>
+      _askBool('setSmartFlashlightLevel', {'value': value});
+  static Future<FlashlightCapability> getFlashlightCapability() async {
+    final Map<dynamic, dynamic>? res = await _channel
+        .invokeMethod<Map<dynamic, dynamic>>('getFlashlightCapability');
+    final Map<String, dynamic> map = res == null
+        ? const <String, dynamic>{}
+        : Map<String, dynamic>.from(res);
+    return FlashlightCapability.fromMap(map);
+  }
+
   static Future<bool> getOtpDetectionEnabled() =>
       _askBool('getOtpDetectionEnabled');
   static Future<bool> setOtpDetectionEnabled(bool value) =>
@@ -337,6 +401,7 @@ class LiveBridgePlatform {
     }
     final List<dynamic>? res = await _channel.invokeMethod<List<dynamic>>(
       'getInstalledApps',
+      <String, dynamic>{'forceRefresh': forceRefresh},
     );
     if (res == null) return <InstalledApp>[];
 
@@ -372,6 +437,10 @@ class LiveBridgePlatform {
       _askBool('getSamsungWarningDismissed');
   static Future<bool> setSamsungWarningDismissed(bool value) =>
       _askBool('setSamsungWarningDismissed', {'value': value});
+  static Future<bool> getSamsungRemoteReparserEnabled() =>
+      _askBool('getSamsungRemoteReparserEnabled');
+  static Future<bool> setSamsungRemoteReparserEnabled(bool value) =>
+      _askBool('setSamsungRemoteReparserEnabled', {'value': value});
   static Future<bool> hasExpandedSectionsState() =>
       _askBool('hasExpandedSectionsState');
   static Future<String> getExpandedSections() => _askStr('getExpandedSections');
