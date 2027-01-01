@@ -17,7 +17,7 @@ class SettingsSupportScreen extends StatelessWidget {
 
   static const String _boostyUrl = 'https://boosty.to/appsfolder';
   static const String _cryptoDonationText = '';
-  static const String _githubUrl = 'https://github.com/Nessuno6/livebridge';
+  static const String _githubUrl = 'https://github.com/appsfolder/livebridge';
   static const String _telegramUrl = 'https://t.me/livebridge_dev';
 
   Future<void> _openUrl(BuildContext context, String rawUrl) async {
@@ -71,7 +71,7 @@ class SettingsSupportScreen extends StatelessWidget {
           items: <LbListItemData>[
             LbListItemData(
               title: strings.supportBoostyTitle,
-              subtitle: strings.supportBoostySubtitle,
+              description: strings.supportBoostySubtitle,
               leadingIcon: LbIconSymbol.bankCard,
               showChevron: false,
               trailingWidget: LbIcon(
@@ -83,7 +83,7 @@ class SettingsSupportScreen extends StatelessWidget {
             ),
             LbListItemData(
               title: strings.supportCryptoTitle,
-              subtitle: strings.supportCryptoSubtitle,
+              description: strings.supportCryptoSubtitle,
               leadingIcon: LbIconSymbol.shieldCheck,
               showChevron: false,
               trailingWidget: LbIcon(
@@ -102,7 +102,7 @@ class SettingsSupportScreen extends StatelessWidget {
           items: <LbListItemData>[
             LbListItemData(
               title: strings.supportDiscussTitle,
-              subtitle: strings.supportDiscussSubtitle,
+              description: strings.supportDiscussSubtitle,
               leadingIcon: LbIconSymbol.telegram,
               showChevron: false,
               trailingWidget: LbIcon(
@@ -114,7 +114,7 @@ class SettingsSupportScreen extends StatelessWidget {
             ),
             LbListItemData(
               title: strings.supportGithubTitle,
-              subtitle: strings.supportGithubSubtitle,
+              description: strings.supportGithubSubtitle,
               leadingIcon: LbIconSymbol.github,
               showChevron: false,
               trailingWidget: LbIcon(

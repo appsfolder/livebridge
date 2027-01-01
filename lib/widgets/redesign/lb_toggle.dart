@@ -33,7 +33,7 @@ class _LbToggleState extends State<LbToggle>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 250),
+      duration: const Duration(milliseconds: 220),
       value: widget.value ? 1 : 0,
     );
   }
@@ -45,7 +45,7 @@ class _LbToggleState extends State<LbToggle>
       return;
     }
 
-    _controller.animateTo(widget.value ? 1 : 0, curve: LbMotion.defaultCurve);
+    _controller.animateTo(widget.value ? 1 : 0, curve: Curves.easeOutCubic);
   }
 
   @override

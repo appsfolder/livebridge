@@ -37,7 +37,7 @@ class LbSearchPill extends StatelessWidget {
 
     return AnimatedPadding(
       duration: const Duration(milliseconds: 220),
-      curve: LbMotion.defaultCurve,
+      curve: Curves.easeOutCubic,
       padding: EdgeInsets.fromLTRB(
         LbSpacing.screenHorizontal,
         0,
@@ -46,10 +46,9 @@ class LbSearchPill extends StatelessWidget {
       ),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final bool isLight = Theme.of(context).brightness == Brightness.light;
           final Widget shell = AnimatedContainer(
             duration: const Duration(milliseconds: 240),
-            curve: LbMotion.defaultCurve,
+            curve: Curves.easeOutCubic,
             width: expanded
                 ? constraints.maxWidth
                 : LbSpacing.searchPillCollapsedSize,
@@ -60,15 +59,13 @@ class LbSearchPill extends StatelessWidget {
             decoration: ShapeDecoration(
               color: palette.navBlurTint,
               shape: StadiumBorder(side: BorderSide(color: palette.navBorder)),
-              shadows: isLight
-                  ? <BoxShadow>[
-                      BoxShadow(
-                        color: palette.shadowOuter,
-                        offset: Offset(0, LbSpacing.bottomNavShadowOffsetY),
-                        blurRadius: LbSpacing.bottomNavShadowBlur,
-                      ),
-                    ]
-                  : const <BoxShadow>[],
+              shadows: <BoxShadow>[
+                BoxShadow(
+                  color: palette.shadowOuter,
+                  offset: Offset(0, LbSpacing.bottomNavShadowOffsetY),
+                  blurRadius: LbSpacing.bottomNavShadowBlur,
+                ),
+              ],
             ),
             child: expanded
                 ? Row(

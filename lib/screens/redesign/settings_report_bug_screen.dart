@@ -26,7 +26,7 @@ class SettingsReportBugScreen extends StatefulWidget {
 
 class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
   static const String _projectGithubBugReportUrl =
-      'https://github.com/Nessuno6/livebridge/issues/new/choose?template=bug_report.yml';
+      'https://github.com/appsfolder/livebridge/issues/new/choose?template=bug_report.yml';
 
   bool _autoCopyDebugJson = false;
 
@@ -98,15 +98,19 @@ class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
         LiveBridgePlatform.getNetworkSpeedEnabled();
     final Future<int> networkSpeedThresholdFuture =
         LiveBridgePlatform.getNetworkSpeedMinThresholdBytesPerSecond();
+    final Future<String> networkSpeedDisplayModeFuture =
+        LiveBridgePlatform.getNetworkSpeedDisplayMode();
+    final Future<bool> networkSpeedPrioritizeUploadFuture =
+        LiveBridgePlatform.getNetworkSpeedPrioritizeUpload();
+    final Future<bool> networkSpeedChipBackgroundDisabledFuture =
+        LiveBridgePlatform.getNetworkSpeedChipBackgroundDisabled();
+    final Future<bool> networkSpeedDailyUsageFuture =
+        LiveBridgePlatform.getNetworkSpeedDailyUsageEnabled();
     final Future<bool> syncDndFuture = LiveBridgePlatform.getSyncDndEnabled();
     final Future<bool> preventDismissingFuture =
         LiveBridgePlatform.getPreventMirrorDismissEnabled();
     final Future<bool> hideLockscreenContentFuture =
         LiveBridgePlatform.getHideLockscreenContentEnabled();
-    final Future<bool> convertedNotificationVibrationFuture =
-        LiveBridgePlatform.getConvertedNotificationVibrationEnabled();
-    final Future<bool> convertedNotificationSoundFuture =
-        LiveBridgePlatform.getConvertedNotificationSoundEnabled();
     final Future<bool> hintsDisabledFuture =
         LiveBridgePlatform.getHintsDisabled();
     final Future<bool> updateChecksFuture =
@@ -131,11 +135,29 @@ class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
         LiveBridgePlatform.getSmartNavigationEnabled();
     final Future<bool> smartWeatherFuture =
         LiveBridgePlatform.getSmartWeatherEnabled();
+    final Future<bool> smartWeatherLockscreenOnlyFuture =
+        LiveBridgePlatform.getSmartWeatherLockscreenOnly();
+    final Future<bool> smartNotificationCapsuleFuture =
+        LiveBridgePlatform.getSmartNotificationCapsuleEnabled();
+    final Future<bool> notificationCapsuleSmartFuture =
+        LiveBridgePlatform.getNotificationCapsuleSmartEnabled();
+    final Future<String> notificationCapsuleModeFuture =
+        LiveBridgePlatform.getNotificationCapsuleMode();
+    final Future<bool> notificationCapsuleClearActionFuture =
+        LiveBridgePlatform.getNotificationCapsuleClearActionEnabled();
     final Future<bool> smartExternalDevicesFuture =
         LiveBridgePlatform.getSmartExternalDevicesEnabled();
     final Future<bool> smartExternalDevicesIgnoreDebuggingFuture =
         LiveBridgePlatform.getSmartExternalDevicesIgnoreDebugging();
     final Future<bool> smartVpnFuture = LiveBridgePlatform.getSmartVpnEnabled();
+    final Future<bool> smartVpnLockscreenOnlyFuture =
+        LiveBridgePlatform.getSmartVpnLockscreenOnly();
+    final Future<bool> smartFlashlightEnabledFuture =
+        LiveBridgePlatform.getSmartFlashlightEnabled();
+    final Future<int> smartFlashlightLevelFuture =
+        LiveBridgePlatform.getSmartFlashlightLevel();
+    final Future<FlashlightCapability> flashlightCapabilityFuture =
+        LiveBridgePlatform.getFlashlightCapability();
     final Future<bool> otpDetectionFuture =
         LiveBridgePlatform.getOtpDetectionEnabled();
     final Future<bool> otpAutoCopyFuture =
@@ -154,12 +176,20 @@ class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
         LiveBridgePlatform.getNotificationDedupEnabled();
     final Future<String> notificationDedupModeFuture =
         LiveBridgePlatform.getNotificationDedupMode();
+    final Future<String> notificationDedupPackageModeFuture =
+        LiveBridgePlatform.getNotificationDedupPackageMode();
+    final Future<String> notificationDedupPackageRulesFuture =
+        LiveBridgePlatform.getNotificationDedupPackageRules();
+    final Future<bool> samsungRemoteReparserEnabledFuture =
+        LiveBridgePlatform.getSamsungRemoteReparserEnabled();
     final Future<String> packageModeFuture =
         LiveBridgePlatform.getPackageMode();
     final Future<String> packageRulesFuture =
         LiveBridgePlatform.getPackageRules();
     final Future<String> bypassPackageRulesFuture =
         LiveBridgePlatform.getBypassPackageRules();
+    final Future<String> notificationCapsuleExcludedPackageRulesFuture =
+        LiveBridgePlatform.getNotificationCapsuleExcludedPackageRules();
     final Future<String> otpPackageModeFuture =
         LiveBridgePlatform.getOtpPackageMode();
     final Future<String> otpPackageRulesFuture =
@@ -239,13 +269,15 @@ class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
             await LiveBridgePlatform.getNetworkSpeedHideWhenLocked(),
         'network_speed_min_threshold_bytes_per_second':
             await networkSpeedThresholdFuture,
+        'network_speed_display_mode': await networkSpeedDisplayModeFuture,
+        'network_speed_prioritize_upload':
+            await networkSpeedPrioritizeUploadFuture,
+        'network_speed_chip_background_disabled':
+            await networkSpeedChipBackgroundDisabledFuture,
+        'network_speed_daily_usage_enabled': await networkSpeedDailyUsageFuture,
         'sync_dnd_enabled': await syncDndFuture,
         'prevent_mirror_dismiss_enabled': await preventDismissingFuture,
         'hide_lockscreen_content_enabled': await hideLockscreenContentFuture,
-        'converted_notification_vibration_enabled':
-            await convertedNotificationVibrationFuture,
-        'converted_notification_sound_enabled':
-            await convertedNotificationSoundFuture,
         'hints_disabled': await hintsDisabledFuture,
         'update_checks_enabled': await updateChecksFuture,
         'app_language': await appLanguageFuture,
@@ -260,10 +292,21 @@ class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
         'smart_calls_enabled': await smartCallsFuture,
         'smart_navigation_enabled': await smartNavigationFuture,
         'smart_weather_enabled': await smartWeatherFuture,
+        'smart_weather_lockscreen_only': await smartWeatherLockscreenOnlyFuture,
+        'smart_notification_capsule_enabled':
+            await smartNotificationCapsuleFuture,
+        'notification_capsule_smart_enabled':
+            await notificationCapsuleSmartFuture,
+        'notification_capsule_mode': await notificationCapsuleModeFuture,
+        'notification_capsule_clear_action_enabled':
+            await notificationCapsuleClearActionFuture,
         'smart_external_devices_enabled': await smartExternalDevicesFuture,
         'smart_external_devices_ignore_debugging':
             await smartExternalDevicesIgnoreDebuggingFuture,
         'smart_vpn_enabled': await smartVpnFuture,
+        'smart_vpn_lockscreen_only': await smartVpnLockscreenOnlyFuture,
+        'smart_flashlight_enabled': await smartFlashlightEnabledFuture,
+        'smart_flashlight_level': await smartFlashlightLevelFuture,
         'otp_detection_enabled': await otpDetectionFuture,
         'otp_auto_copy_enabled': await otpAutoCopyFuture,
         'aosp_cutting_enabled': await aospCuttingEnabledFuture,
@@ -274,6 +317,8 @@ class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
         'hyper_bridge_enabled': await hyperBridgeEnabledFuture,
         'notification_dedup_enabled': await notificationDedupEnabledFuture,
         'notification_dedup_mode': await notificationDedupModeFuture,
+        'samsung_remote_reparser_enabled':
+            await samsungRemoteReparserEnabledFuture,
         'bug_report_auto_copy_enabled': _autoCopyDebugJson,
       },
       'rules': <String, dynamic>{
@@ -283,10 +328,18 @@ class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
         ),
         'package_rules': _parseRulesText(await packageRulesFuture),
         'bypass_package_rules': _parseRulesText(await bypassPackageRulesFuture),
+        'notification_capsule_excluded_package_rules': _parseRulesText(
+          await notificationCapsuleExcludedPackageRulesFuture,
+        ),
         'otp_package_mode': await otpPackageModeFuture,
         'otp_package_rules': _parseRulesText(await otpPackageRulesFuture),
         'smart_package_mode': await smartPackageModeFuture,
         'smart_package_rules': _parseRulesText(await smartPackageRulesFuture),
+        'notification_dedup_package_mode':
+            await notificationDedupPackageModeFuture,
+        'notification_dedup_package_rules': _parseRulesText(
+          await notificationDedupPackageRulesFuture,
+        ),
       },
       'additional_state': <String, dynamic>{
         'has_custom_parser_dictionary': await hasCustomParserDictionaryFuture,
@@ -294,6 +347,15 @@ class _SettingsReportBugScreenState extends State<SettingsReportBugScreen> {
             await parserDictionaryEnabledLanguagesFuture,
         'app_presentation_overrides_length':
             (await appPresentationOverridesFuture).length,
+        'flashlight_capability': <String, dynamic>{
+          'available': (await flashlightCapabilityFuture).available,
+          'supports_strength_control':
+              (await flashlightCapabilityFuture).supportsStrengthControl,
+          'supports_five_levels':
+              (await flashlightCapabilityFuture).supportsFiveLevels,
+          'max_strength_level':
+              (await flashlightCapabilityFuture).maxStrengthLevel,
+        },
       },
     };
 

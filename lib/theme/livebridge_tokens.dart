@@ -4,20 +4,13 @@ import 'package:flutter/services.dart';
 class LbColors {
   const LbColors._();
 
-  // One UI 9 neutral + semantic tokens [DECODED]
-  static const Color white = Color(0xFFFCFCFF);
-  static const Color link = Color(0xFF3E91FF);
-  static const Color accent = Color(0xFF3E91FF);
-  static const Color accentDark = Color(0xFF5FA4FF);
-  static const Color accentLight = Color(0xFF5FA4FF);
-  static const Color toggleActive = Color(0xFF3E91FF);
-  static const Color toggleActiveDark = Color(0xFF5FA4FF);
-  static const Color toggleInactive = Color(0xFFCCCCCE);
-  static const Color toggleInactiveDark = Color(0xFF4D4D52);
-  static const Color warning = Color(0xFFE8453C);
-  static const Color warningDark = Color(0xFFFF6B61);
-  static const Color positive = Color(0xFF25B871);
-  static const Color positiveDark = Color(0xFF197E70);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color link = Color(0xFF5D70FF);
+  static const Color accent = Color(0xFF7BBDB7);
+  static const Color accentLight = Color(0xFF77C3BB);
+  static const Color toggleActive = Color(0xFF79C0B9);
+  static const Color toggleInactive = Color(0xFFA0A0A0);
+  static const Color warning = Color(0xFFBD7B7B);
 }
 
 @immutable
@@ -83,66 +76,64 @@ class LbPalette {
   final Color thumbBorder;
 
   static const LbPalette dark = LbPalette(
-    // One UI 9 dark gray scale [DECODED]
-    background: Color(0xFF010102),
-    surface: Color(0xFF17171A),
-    surfaceSoft: Color(0xFF252528),
-    surfaceRaised: Color(0xFF252528),
-    pressedOverlay: Color(0x33FFFFFF),
-    warningSurface: Color(0xFF2A1918),
-    textPrimary: Color(0xFFFCFCFF),
-    textSecondary: Color(0xFFA3A3A7),
-    textMuted: Color(0xFF848487),
-    accent: LbColors.accentDark,
-    accentStrong: LbColors.accentDark,
-    navForegroundActive: Color(0xFFFCFCFF),
-    navForegroundInactive: Color(0xFFA3A3A7),
-    toggleTrackActive: LbColors.toggleActiveDark,
-    toggleTrackInactive: LbColors.toggleInactiveDark,
-    toggleThumb: LbColors.white,
-    divider: Color(0x1AFFFFFF),
-    navBorder: Color(0x1FFFFFFF),
-    navBlurTint: Color(0xCC3A3A3D),
-    navActiveFill: Color(0x3DFFFFFF),
-    recentSeparator: Color(0x1AFFFFFF),
-    chevron: Color(0xFF848487),
-    link: LbColors.accentDark,
-    warning: LbColors.warningDark,
-    shadowOuter: Color(0x00000000),
-    shadowInner: Color(0x00000000),
-    shadowHighlight: Color(0x1FFFFFFF),
-    thumbBorder: Color(0x14FFFFFF),
-  );
-
-  static const LbPalette light = LbPalette(
-    // One UI 9 light gray scale [DECODED]
-    background: Color(0xFFF3F3F5),
-    surface: Color(0xFFFCFCFF),
-    surfaceSoft: Color(0xFFE9E9EC),
-    surfaceRaised: Color(0xFFFCFCFF),
-    pressedOverlay: Color(0x1A000000),
-    warningSurface: Color(0xFFFCECEB),
-    textPrimary: Color(0xFF010102),
-    textSecondary: Color(0xFF636368),
-    textMuted: Color(0xFF848487),
+    background: Color(0xFF0C1514),
+    surface: Color(0xFF1C2626),
+    surfaceSoft: Color(0xFF1E2929),
+    surfaceRaised: Color(0xFF223030),
+    pressedOverlay: Color(0x26000000),
+    warningSurface: Color(0xFF261C1C),
+    textPrimary: Color(0xFFF3F6F4),
+    textSecondary: Color(0xFFA8AFAC),
+    textMuted: Color(0xFF7D8784),
     accent: LbColors.accent,
     accentStrong: LbColors.accent,
-    navForegroundActive: Color(0xFF010102),
-    navForegroundInactive: Color(0xFF636368),
+    navForegroundActive: Color(0xFF71D3C9),
+    navForegroundInactive: Color(0xFF71D3C9),
     toggleTrackActive: LbColors.toggleActive,
     toggleTrackInactive: LbColors.toggleInactive,
     toggleThumb: LbColors.white,
-    divider: Color(0x14000000),
-    navBorder: Color(0x0D000000),
-    navBlurTint: Color(0xCCFCFCFF),
-    navActiveFill: Color(0x21000000),
-    recentSeparator: Color(0x14000000),
-    chevron: Color(0xFF848487),
+    divider: Color(0x14FFFFFF),
+    navBorder: Color(0x1AFFFFFF),
+    navBlurTint: Color(0xD91C2626),
+    navActiveFill: Color(0x5286DDD5),
+    recentSeparator: Color(0xFF313131),
+    chevron: Color(0xFF505050),
+    link: LbColors.link,
+    warning: LbColors.warning,
+    shadowOuter: Color(0x30000000),
+    shadowInner: Color(0x29000000),
+    shadowHighlight: Color(0x14FFFFFF),
+    thumbBorder: Color(0x18FFFFFF),
+  );
+
+  static const LbPalette light = LbPalette(
+    background: Color(0xFFF5F7F6),
+    surface: Color(0xFFFFFFFF),
+    surfaceSoft: Color(0xFFF0F4F3),
+    surfaceRaised: Color(0xFFFFFFFF),
+    pressedOverlay: Color(0x12000000),
+    warningSurface: Color(0xFFF7ECEC),
+    textPrimary: Color(0xFF0A0D0C),
+    textSecondary: Color(0xFF65716B),
+    textMuted: Color(0xFFC4C4C4),
+    accent: LbColors.accent,
+    accentStrong: LbColors.accent,
+    navForegroundActive: Color(0xFF68B8B0),
+    navForegroundInactive: Color(0xFF375750),
+    toggleTrackActive: LbColors.toggleActive,
+    toggleTrackInactive: LbColors.toggleInactive,
+    toggleThumb: LbColors.white,
+    divider: Color(0xFFEFEFEF),
+    navBorder: Color(0x1A375750),
+    navBlurTint: Color(0xD9FFFFFF),
+    navActiveFill: Color(0x66A6D2CE),
+    recentSeparator: Color(0xFFEFEFEF),
+    chevron: Color(0xFFC4C4C4),
     link: LbColors.link,
     warning: LbColors.warning,
     shadowOuter: Color(0x14000000),
-    shadowInner: Color(0x0A000000),
-    shadowHighlight: Color(0x0DFFFFFF),
+    shadowInner: Color(0x12000000),
+    shadowHighlight: Color(0x0AFFFFFF),
     thumbBorder: Color(0x14000000),
   );
 
@@ -213,43 +204,43 @@ class LbSpacing {
   static const double lg = 24;
   static const double xl = 32;
 
-  static const double screenHorizontal = 10;
+  static const double screenHorizontal = 20;
   static const double heroTopInset = 60;
   static const double detailTopInset = 10;
-  static const double titleToCardGap = 16;
+  static const double titleToCardGap = 28;
   static const double recentSectionGap = 8;
-  static const double screenBottom = 96;
-  static const double statusCardPadding = 20;
-  static const double statusCardMinHeight = 132;
+  static const double screenBottom = 48;
+  static const double statusCardPadding = 14;
+  static const double statusCardMinHeight = 138;
   static const double statusCardToggleTopOffset = 2;
-  static const double profileCardHeight = 84;
-  static const double profileCardAvatarSize = 52;
+  static const double profileCardHeight = 92;
+  static const double profileCardAvatarSize = 58;
   static const double profileCardIconSize = 24;
   static const double profileCardGap = 16;
-  static const double statCardGap = 10;
-  static const double statsToRecentGap = 16;
-  static const double statCardPadding = 14;
+  static const double statCardGap = 12;
+  static const double statsToRecentGap = 22;
+  static const double statCardPadding = 15;
   static const double statCardAspectRatio = 1.08;
-  static const double statCardIcon = 28;
-  static const double statCardIconGap = 8;
-  static const double recentRowHeight = 60;
-  static const double recentAvatarSize = 28;
-  static const double recentAvatarGap = 14;
-  static const double recentChevronSize = 18;
+  static const double statCardIcon = 30;
+  static const double statCardIconGap = 7;
+  static const double recentRowHeight = 63;
+  static const double recentAvatarSize = 26;
+  static const double recentAvatarGap = 13;
+  static const double recentChevronSize = 19;
   static const double recentSeparatorThickness = 1;
-  static const double recentEmptyStateHeight = 240;
-  static const double listRowHeight = 68;
-  static const double listLeadingSize = 36;
-  static const double listLeadingIconSize = 20;
-  static const double listLeadingGap = 16;
-  static const double listTextOnlyInset = 10;
-  static const double listTrailingGap = 12;
+  static const double recentEmptyStateHeight = 300;
+  static const double listRowHeight = 78;
+  static const double listLeadingSize = 38;
+  static const double listLeadingIconSize = 18;
+  static const double listLeadingGap = 18;
+  static const double listTextOnlyInset = 8;
+  static const double listTrailingGap = 14;
   static const double listAccessoryWidth = 40;
   static const double listTrailingIconSize = 24;
   static const double listTrailingStatusGap = 8;
   static const double listTrailingChevronIconGap = 4;
-  static const double listDividerTrailingInset = 16;
-  static const double listPressedRadius = 16;
+  static const double listDividerTrailingInset = 10;
+  static const double listPressedRadius = 14;
   static const double listDescriptionIconSize = 20;
   static const double listDescriptionIconGap = 8;
   static const double descriptionPopoverMaxWidth = 330;
@@ -267,59 +258,55 @@ class LbSpacing {
   static const double sliderValueGap = 12;
   static const double sliderEndInset = 5;
   static const double sliderActiveThumbOffset = 5;
-  static const double headerIconSize = 24;
+  static const double headerIconSize = 26;
   static const double headerIconTopInset = 0;
   static const double detailBackIconSize = 24;
-  static const double detailHeaderGap = 12;
-  static const double detailSectionGap = 16;
-  static const double detailTitleGap = 16;
+  static const double detailHeaderGap = 14;
+  static const double detailSectionGap = 22;
+  static const double detailTitleGap = 26;
   static const double sectionActionGap = 12;
-  static const double selectionIndicatorSize = 26;
-  static const double selectionIndicatorInnerSize = 16;
+  static const double selectionIndicatorSize = 28;
+  static const double selectionIndicatorInnerSize = 18;
   static const double selectionIndicatorStroke = 2.5;
   static const double appsLoadingHeight = 220;
-  static const double appsLoadingSpinnerSize = 48;
-  static const double appsLoadingStroke = 4;
+  static const double appsLoadingSpinnerSize = 54;
+  static const double appsLoadingStroke = 5;
   static const double appsLoadingTextGap = 16;
-  static const double modalSheetHandleWidth = 44;
-  static const double modalSheetHandleHeight = 4;
-  static const double modalSheetTopPadding = 12;
-  static const double modalSheetContentTopGap = 18;
+  static const double modalSheetHandleWidth = 92;
+  static const double modalSheetHandleHeight = 6;
+  static const double modalSheetTopPadding = 10;
+  static const double modalSheetContentTopGap = 24;
   static const double modalSheetEntranceOffset = 48;
-  static const double searchPillHeight = 46;
-  static const double searchPillCollapsedSize = 46;
-  static const double searchPillBottomGap = 8;
-  static const double searchPillKeyboardGap = 8;
-  static const double searchPillReservedHeight = 76;
-  static const double searchPillHorizontalPadding = 18;
-  static const double searchPillIconSize = 22;
-  static const double searchPillCloseIconSize = 22;
-  static const double searchPillInputGap = 10;
+  static const double searchPillHeight = 66;
+  static const double searchPillCollapsedSize = 66;
+  static const double searchPillBottomGap = 12;
+  static const double searchPillKeyboardGap = 12;
+  static const double searchPillReservedHeight = 90;
+  static const double searchPillHorizontalPadding = 20;
+  static const double searchPillIconSize = 24;
+  static const double searchPillCloseIconSize = 28;
+  static const double searchPillInputGap = 12;
   static const double searchPillExpandedInset = 8;
-  static const double bottomNavHeight = 56;
-  static const double bottomNavMarginBottom = 8;
-  static const double bottomNavHorizontalInset = 24;
-  static const double bottomNavMaxWidth = 300;
-  static const double bottomNavBlur = 24;
-  static const double bottomNavInnerPadding = 4;
+  static const double bottomNavHeight = 68;
+  static const double bottomNavMarginBottom = 4;
+  static const double bottomNavHorizontalInset = 54;
+  static const double bottomNavBlur = 6;
+  static const double bottomNavInnerPadding = 5;
   static const double bottomNavHighlightInset = 0;
-  static const double bottomNavItemGap = 0;
-  static const double bottomNavIconSize = 24;
-  static const double bottomNavItemHorizontalPadding = 8;
-  static const double bottomNavItemActiveHorizontalPadding = 12;
-  static const double bottomNavItemVerticalPadding = 4;
-  static const double bottomNavItemActiveVerticalPadding = 4;
-  static const double bottomNavLabelGap = 2;
-  static const double bottomNavShadowBlur = 12;
-  static const double bottomNavShadowOffsetY = 4;
-  static const double topActionPillHeight = 48;
-  static const double edgeVeilBottomHeight = 117;
-  static const double edgeVeilTopExtra = 35;
-  static const double toggleWidth = 46;
+  static const double bottomNavItemGap = 4;
+  static const double bottomNavIconSize = 25;
+  static const double bottomNavItemHorizontalPadding = 10;
+  static const double bottomNavItemActiveHorizontalPadding = 20;
+  static const double bottomNavItemVerticalPadding = 8;
+  static const double bottomNavItemActiveVerticalPadding = 8;
+  static const double bottomNavLabelGap = 4;
+  static const double bottomNavShadowBlur = 10;
+  static const double bottomNavShadowOffsetY = 3;
+  static const double toggleWidth = 40;
   static const double toggleHeight = 26;
   static const double togglePadding = 3;
   static const double toggleThumbSize = 20;
-  static const double toggleThumbStretch = 6;
+  static const double toggleThumbStretch = 9;
   static const double toggleThumbRadius = 10;
   static const double shadowOffsetY = 2;
   static const double shadowBlur = 4;
@@ -328,10 +315,8 @@ class LbSpacing {
 class LbRadius {
   const LbRadius._();
 
-  // One UI 9 radii [DECODED]
-  static const double card = 26;
-  static const double smallCard = 26;
-  static const double panel = 28;
+  static const double card = 20;
+  static const double smallCard = 20;
   static const double nav = 999;
   static const double avatar = 999;
 }
@@ -339,39 +324,29 @@ class LbRadius {
 class LbEffects {
   const LbEffects._();
 
-  static const double modalSheetBackdropBlur = 30;
-  static const double modalSheetBackdropTint = 0.08;
-  static const double descriptionPopoverBackdropBlur = 24;
-  static const double descriptionPopoverBackdropAlpha = 0.92;
-  static const double descriptionPopoverShadowAlpha = 0.16;
-  static const double descriptionPopoverShadowBlur = 12;
-  static const double descriptionPopoverShadowOffsetY = 8;
-  static const double descriptionPopoverAmbientShadowAlpha = 0.06;
+  static const double modalSheetBackdropBlur = 7;
+  static const double modalSheetBackdropTint = 0.16;
+  static const double descriptionPopoverBackdropBlur = 8;
+  static const double descriptionPopoverBackdropAlpha = 0.88;
+  static const double descriptionPopoverShadowAlpha = 0.20;
+  static const double descriptionPopoverShadowBlur = 8;
+  static const double descriptionPopoverShadowOffsetY = 16;
+  static const double descriptionPopoverAmbientShadowAlpha = 0.09;
   static const double descriptionPopoverAmbientShadowBlur = 6;
 }
 
 class LbMotion {
   const LbMotion._();
 
-  // One UI 9 decelerate-dominant motion [DECODED]
-  static const Curve defaultCurve = Cubic(0.22, 0.25, 0, 1);
-  static const Curve pushCurve = Cubic(0.22, 0.5, 0, 1);
-  static const Curve exitCurve = Cubic(0.4, 0, 1, 1);
-  static const Duration recoilPressDuration = Duration(milliseconds: 100);
-  static const Duration recoilReleaseDuration = Duration(milliseconds: 350);
-  static const double recoilCardScale = 0.98;
-  static const double recoilButtonScale = 0.96;
-  static const double recoilRowScale = 0.99;
-
   static const double detailRouteBackgroundShift = 140;
   static const double detailRouteBackgroundShiftStart = 0.0;
   static const Duration bottomNavHighlightReleaseDuration = Duration(
-    milliseconds: 350,
+    milliseconds: 320,
   );
-  static const double bottomNavHighlightTapScale = 0.92;
-  static const double bottomNavHighlightDragScale = 0.94;
-  static const double bottomNavHighlightSwipeScale = 0.95;
-  static const double bottomNavHighlightReleaseOvershoot = 1.0;
+  static const double bottomNavHighlightTapScale = 0.84;
+  static const double bottomNavHighlightDragScale = 0.852;
+  static const double bottomNavHighlightSwipeScale = 0.9;
+  static const double bottomNavHighlightReleaseOvershoot = 1.018;
   static const double modalSheetDismissThreshold = 0.2;
   static const double modalSheetDismissVelocity = 980;
 }
@@ -379,79 +354,70 @@ class LbMotion {
 class LbTextStyles {
   const LbTextStyles._();
 
-  // Device default sans so Samsung devices render native One UI Sans
-  static const String? fontFamily = null;
+  static const String fontFamily = 'SfProRounded';
 
   static const TextStyle display = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 32,
-    fontWeight: FontWeight.w700,
-    height: 1.18,
-    letterSpacing: -0.4,
+    fontSize: 43,
+    fontWeight: FontWeight.w500,
+    height: 0.96,
+    letterSpacing: -1.35,
   );
 
   static const TextStyle cardTitle = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 20,
-    fontWeight: FontWeight.w600,
-    height: 1.25,
-    letterSpacing: -0.2,
+    fontSize: 23,
+    fontWeight: FontWeight.w500,
+    height: 1.06,
+    letterSpacing: -0.7,
   );
 
   static const TextStyle title = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 17,
-    fontWeight: FontWeight.w400,
-    height: 1.28,
-    letterSpacing: -0.1,
+    fontSize: 19,
+    fontWeight: FontWeight.w500,
+    height: 1.1,
+    letterSpacing: -0.35,
   );
 
   static const TextStyle detailTitle = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 19,
-    fontWeight: FontWeight.w600,
-    height: 1.25,
-    letterSpacing: -0.2,
-  );
-
-  static const TextStyle sectionHeader = TextStyle(
-    fontFamily: fontFamily,
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    height: 1.28,
-    letterSpacing: 0.0,
+    fontSize: 24,
+    fontWeight: FontWeight.w500,
+    height: 1.02,
+    letterSpacing: -0.5,
   );
 
   static const TextStyle body = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14,
-    fontWeight: FontWeight.w400,
-    height: 1.38,
-    letterSpacing: 0.0,
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    height: 1.18,
+    letterSpacing: -0.2,
   );
 
   static const TextStyle caption = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
-    fontWeight: FontWeight.w400,
-    height: 1.33,
-    letterSpacing: 0.0,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 1.2,
+    letterSpacing: -0.05,
   );
 
   static const TextStyle statTitle = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    height: 1.25,
-    letterSpacing: -0.1,
+    fontSize: 13,
+    fontWeight: FontWeight.w500,
+    height: 1.16,
+    letterSpacing: -0.15,
   );
 
   static const TextStyle statCaption = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 12,
-    fontWeight: FontWeight.w400,
-    height: 1.25,
-    letterSpacing: 0.0,
+    fontSize: 11,
+    fontWeight: FontWeight.w500,
+    height: 1.18,
+    letterSpacing: -0.02,
   );
 
   static const TextStyle inlineSuffix = TextStyle(
@@ -459,14 +425,14 @@ class LbTextStyles {
     fontSize: 11,
     fontWeight: FontWeight.w500,
     height: 1,
-    letterSpacing: 0.0,
+    letterSpacing: -0.02,
   );
 
   static const TextStyle navLabel = TextStyle(
     fontFamily: fontFamily,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: FontWeight.w500,
-    height: 1.25,
-    letterSpacing: 0.0,
+    height: 1.05,
+    letterSpacing: -0.02,
   );
 }

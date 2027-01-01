@@ -68,10 +68,10 @@ class AppStrings {
     ru: 'Не удалось проверить доступ',
   );
   String get promotionUnavailableHelp => tr(
-    en: 'The system does not expose a working Live Updates permission check or settings page. This is not an overlay permission. Notification conversion can stay enabled, but the firmware decides whether to show a live capsule.',
-    es: 'El sistema no ofrece una comprobación de permisos ni una página de ajustes funcional para Live Updates. Este permiso no sirve para mostrar elementos sobre otras aplicaciones. La conversión de notificaciones puede seguir activada, pero el firmware decide si muestra una cápsula.',
-    de: 'Das System bietet keine funktionierende Berechtigungsprüfung oder Einstellungsseite für Live Updates. Dies ist keine Berechtigung zum Einblenden über anderen Apps. Die Umwandlung von Benachrichtigungen kann aktiviert bleiben; ob eine Kapsel angezeigt wird, entscheidet die Firmware.',
-    ru: 'Система не предоставляет рабочую проверку или настройку доступа к Live Updates. Это не разрешение на показ поверх других приложений. Конвертация уведомлений может оставаться включённой, но показ капсулы зависит от прошивки.',
+    en: 'the system does not expose a working Live Updates permission check or settings page. This is not an overlay permission. Notification conversion can stay enabled, but the firmware decides whether to show a live capsule',
+    es: 'el sistema no ofrece una comprobación de permisos ni una página de ajustes funcional para Live Updates. Este permiso no sirve para mostrar elementos sobre otras aplicaciones. La conversión de notificaciones puede seguir activada, pero el firmware decide si muestra una cápsula',
+    de: 'das System bietet keine funktionierende Berechtigungsprüfung oder Einstellungsseite für Live Updates. Dies ist keine Berechtigung zum Einblenden über anderen Apps. Die Umwandlung von Benachrichtigungen kann aktiviert bleiben; ob eine Kapsel angezeigt wird, entscheidet die Firmware',
+    ru: 'система не предоставляет рабочую проверку или настройку доступа к Live Updates. Это не разрешение на показ поверх других приложений. Конвертация уведомлений может оставаться включённой, но показ капсулы зависит от прошивки',
   );
   String get networkSpeedHideWhenLocked => tr(
     en: 'Hide speed when locked',
@@ -80,10 +80,10 @@ class AppStrings {
     ru: 'Скрывать скорость при блокировке',
   );
   String get networkSpeedHideWhenLockedHelp => tr(
-    en: 'Hide the speed capsule while the screen is off or locked. It returns after unlocking. The background service notification stays in the notification panel.',
-    es: 'Oculta la cápsula de velocidad cuando la pantalla está apagada o bloqueada. Vuelve a aparecer al desbloquear. La notificación del servicio en segundo plano permanece en el panel de notificaciones.',
-    de: 'Blendet die Geschwindigkeitskapsel bei ausgeschaltetem oder gesperrtem Bildschirm aus. Nach dem Entsperren erscheint sie wieder. Die Benachrichtigung des Hintergrunddienstes bleibt in der Benachrichtigungsleiste.',
-    ru: 'Скрывать капсулу скорости при выключенном или заблокированном экране. После разблокировки она возвращается. Уведомление фоновой службы остаётся в шторке.',
+    en: 'hide the speed capsule while the screen is off or locked. It returns after unlocking. The background service notification stays in the notification panel',
+    es: 'oculta la cápsula de velocidad cuando la pantalla está apagada o bloqueada. Vuelve a aparecer al desbloquear. La notificación del servicio en segundo plano permanece en el panel de notificaciones',
+    de: 'blendet die Geschwindigkeitskapsel bei ausgeschaltetem oder gesperrtem Bildschirm aus. Nach dem Entsperren erscheint sie wieder. Die Benachrichtigung des Hintergrunddienstes bleibt in der Benachrichtigungsleiste',
+    ru: 'скрывать капсулу скорости при выключенном или заблокированном экране. После разблокировки она возвращается. Уведомление фоновой службы остаётся в шторке',
   );
 
   String get textFiltersTitle => tr(
@@ -93,10 +93,10 @@ class AppStrings {
     ru: 'Фильтры по тексту уведомлений',
   );
   String get textFiltersDescription => tr(
-    en: 'Choose notifications by words in their title or text. Excluded notifications keep their originals.',
-    es: 'Selecciona notificaciones según las palabras de su título o texto. Las notificaciones excluidas conservan sus originales.',
-    de: 'Wählt Benachrichtigungen anhand von Wörtern im Titel oder Text aus. Die Originale ausgeschlossener Benachrichtigungen bleiben erhalten.',
-    ru: 'Выбирайте уведомления по словам в заголовке или тексте. Оригиналы исключённых уведомлений сохраняются.',
+    en: 'choose notifications by words in their title or text. Excluded notifications keep their originals',
+    es: 'selecciona notificaciones según las palabras de su título o texto. Las notificaciones excluidas conservan sus originales',
+    de: 'wählt Benachrichtigungen anhand von Wörtern im Titel oder Text aus. Die Originale ausgeschlossener Benachrichtigungen bleiben erhalten',
+    ru: 'выбирайте уведомления по словам в заголовке или тексте. Оригиналы исключённых уведомлений сохраняются',
   );
   String get filterTemplateTitle => tr(
     en: 'Custom island text (optional)',
@@ -135,10 +135,10 @@ class AppStrings {
     ru: 'Требовать все разрешённые фразы',
   );
   String get filterHelp => tr(
-    en: 'Matching ignores case. Exclusions win. Leave the allowed list empty to allow any text. Global and app filters both apply, including always-convert apps.',
-    es: 'No se distingue entre mayúsculas y minúsculas. Las exclusiones tienen prioridad. Deja vacía la lista de palabras permitidas para aceptar cualquier texto. Se aplican tanto los filtros globales como los de cada aplicación, incluso a las aplicaciones que siempre se convierten.',
-    de: 'Groß- und Kleinschreibung wird ignoriert. Ausschlüsse haben Vorrang. Eine leere Liste erlaubter Ausdrücke lässt jeden Text zu. Globale Filter und App-Filter gelten gemeinsam, auch für Apps mit erzwungener Umwandlung.',
-    ru: 'Регистр не учитывается. Запрет имеет приоритет. Пустой разрешённый список пропускает любой текст. Общий фильтр и фильтр приложения действуют вместе, в том числе для «всегда конвертировать».',
+    en: 'matching ignores case. Exclusions win. Leave the allowed list empty to allow any text. Global and app filters both apply, including always-convert apps',
+    es: 'no se distingue entre mayúsculas y minúsculas. Las exclusiones tienen prioridad. Deja vacía la lista de palabras permitidas para aceptar cualquier texto. Se aplican tanto los filtros globales como los de cada aplicación, incluso a las aplicaciones que siempre se convierten',
+    de: 'Groß- und Kleinschreibung wird ignoriert. Ausschlüsse haben Vorrang. Eine leere Liste erlaubter Ausdrücke lässt jeden Text zu. Globale Filter und App-Filter gelten gemeinsam, auch für Apps mit erzwungener Umwandlung',
+    ru: 'регистр не учитывается. Запрет имеет приоритет. Пустой разрешённый список пропускает любой текст. Общий фильтр и фильтр приложения действуют вместе, в том числе для «всегда конвертировать»',
   );
   String get wordEditorHelp => tr(
     en: 'Add recognition words and app hints, one per line. Built-in dictionaries and imported rules are kept. Remove your additions here to return to built-in recognition.',
@@ -266,13 +266,13 @@ class AppStrings {
     ko: "최근 앱에서 숨기기",
   );
   String get hideFromRecentsDescription => tr(
-    en: "Hide LiveBridge in the app switcher. This does not keep it running in the background.",
-    es: 'Oculta LiveBridge en la lista de aplicaciones recientes. Esto no garantiza que siga funcionando en segundo plano.',
-    de: 'Blendet LiveBridge in der Übersicht zuletzt verwendeter Apps aus. Dies hält die App nicht im Hintergrund aktiv.',
-    ru: "Скрывать LiveBridge в списке недавних приложений. Это не защищает от остановки в фоне.",
-    tr: "LiveBridge uygulamasını son uygulamalar listesinden gizler. Arka planda çalışmasını garanti etmez.",
+    en: "hide LiveBridge in the app switcher. This does not keep it running in the background",
+    es: 'oculta LiveBridge en la lista de aplicaciones recientes. Esto no garantiza que siga funcionando en segundo plano',
+    de: 'blendet LiveBridge in der Übersicht zuletzt verwendeter Apps aus. Dies hält die App nicht im Hintergrund aktiv',
+    ru: "скрывать LiveBridge в списке недавних приложений. Это не защищает от остановки в фоне",
+    tr: "LiveBridge uygulamasını son uygulamalar listesinden gizler. Arka planda çalışmasını garanti etmez",
     ptBr:
-        "Oculta o LiveBridge nos apps recentes. Isso não garante sua execução em segundo plano.",
+        "oculta o LiveBridge nos apps recentes. Isso não garante sua execução em segundo plano",
     zhHans: "在最近使用的应用列表中隐藏 LiveBridge。这不能保证后台运行。",
     zhHant: "在最近使用的應用程式列表中隱藏 LiveBridge。這不能保證背景執行。",
     ko: "최근 앱 목록에서 LiveBridge를 숨깁니다. 백그라운드 실행을 보장하지는 않습니다.",
@@ -296,6 +296,19 @@ class AppStrings {
     tr: "LiveBridge uygulamasının dönüştürebileceği kanalları seçin. Orijinal bildirimler etkilenmez.",
     ptBr:
         "Escolha quais canais o LiveBridge pode converter. As notificações originais não são afetadas.",
+    zhHans: "选择 LiveBridge 可以转换的渠道。原始通知不受影响。",
+    zhHant: "選擇 LiveBridge 可以轉換的管道。原始通知不受影響。",
+    ko: "LiveBridge가 변환할 채널을 선택하세요. 원본 알림에는 영향을 주지 않습니다.",
+  );
+
+  String get sourceChannelsHint => tr(
+    en: "choose which channels LiveBridge can convert. Original notifications are unaffected",
+    es: 'elige qué canales puede convertir LiveBridge. Las notificaciones originales se conservan',
+    de: 'wähle aus, welche Kanäle LiveBridge umwandeln darf. Die Originalbenachrichtigungen bleiben erhalten',
+    ru: "выберите, какие каналы LiveBridge может конвертировать. Исходные уведомления сохраняются",
+    tr: "LiveBridge uygulamasının dönüştürebileceği kanalları seçin. Orijinal bildirimler etkilenmez",
+    ptBr:
+        "escolha quais canais o LiveBridge pode converter. As notificações originais não são afetadas",
     zhHans: "选择 LiveBridge 可以转换的渠道。原始通知不受影响。",
     zhHant: "選擇 LiveBridge 可以轉換的管道。原始通知不受影響。",
     ko: "LiveBridge가 변환할 채널을 선택하세요. 원본 알림에는 영향을 주지 않습니다.",
@@ -1410,12 +1423,12 @@ class AppStrings {
   );
 
   String get bypassDescription => tr(
-    en: 'Converts selected apps even when no rule matches',
-    es: 'Convierte las aplicaciones seleccionadas aunque no coincidan con ninguna regla',
-    de: 'Wandelt Benachrichtigungen ausgewählter Apps auch ohne passende Regel um',
-    ru: 'Конвертирует выбранные приложения, даже если правила не совпали',
-    tr: 'Hiçbir kural eşleşmese bile seçili uygulamaları dönüştürür',
-    ptBr: 'Converte os apps selecionados mesmo sem uma regra correspondente',
+    en: 'converts selected apps even when no rule matches',
+    es: 'convierte las aplicaciones seleccionadas aunque no coincidan con ninguna regla',
+    de: 'wandelt Benachrichtigungen ausgewählter Apps auch ohne passende Regel um',
+    ru: 'конвертирует выбранные приложения, даже если правила не совпали',
+    tr: 'hiçbir kural eşleşmese bile seçili uygulamaları dönüştürür',
+    ptBr: 'converte os apps selecionados mesmo sem uma regra correspondente',
     zhHans: '即使没有匹配规则，也转换所选应用的通知',
     zhHant: '即使沒有符合規則，也轉換所選應用程式的通知',
     ko: '일치하는 규칙이 없어도 선택한 앱의 알림을 변환합니다',
@@ -2301,43 +2314,6 @@ class AppStrings {
     ko: '잠금화면 내용 숨기기',
   );
 
-  String get convertedNotificationSoundTitle => tr(
-    en: 'Converted notification sound',
-    es: 'Sonido de notificaciones convertidas',
-    de: 'Ton für umgewandelte Benachrichtigungen',
-    ru: 'Звук конвертированных уведомлений',
-    tr: 'Dönüştürülen bildirim sesi',
-    ptBr: 'Som das notificações convertidas',
-    zhHans: '转换通知声音',
-    zhHant: '轉換通知聲音',
-    ko: '변환된 알림 소리',
-  );
-
-  String get convertedNotificationVibrationTitle => tr(
-    en: 'Converted notification vibration',
-    es: 'Vibración de notificaciones convertidas',
-    de: 'Vibration für umgewandelte Benachrichtigungen',
-    ru: 'Вибрация конвертированных уведомлений',
-    tr: 'Dönüştürülen bildirim titreşimi',
-    ptBr: 'Vibração das notificações convertidas',
-    zhHans: '转换通知振动',
-    zhHant: '轉換通知震動',
-    ko: '변환된 알림 진동',
-  );
-
-  String get convertedNotificationVibrationDescription => tr(
-    en: 'vibrates when a converted notification first appears; system channel settings take priority',
-    es: 'vibra cuando aparece una notificación convertida por primera vez; los ajustes del canal del sistema tienen prioridad',
-    de: 'vibriert beim ersten Erscheinen einer umgewandelten Benachrichtigung; die Kanaleinstellungen des Systems haben Vorrang',
-    ru: 'вибрирует при первом появлении уведомления; системные настройки канала имеют приоритет',
-    tr: 'dönüştürülen bildirim ilk göründüğünde titreşir; sistem kanal ayarları önceliklidir',
-    ptBr:
-        'vibra quando uma notificação convertida aparece; as configurações do canal têm prioridade',
-    zhHans: '转换通知首次出现时振动；系统通知渠道设置优先',
-    zhHant: '轉換通知首次出現時震動；系統通知管道設定優先',
-    ko: '변환된 알림이 처음 표시될 때 진동합니다. 시스템 채널 설정이 우선합니다.',
-  );
-
   String get disableHintsTitle => tr(
     en: 'Disable hints',
     es: 'Desactivar consejos',
@@ -2495,6 +2471,21 @@ class AppStrings {
     ko: '앱별 설정 JSON에 문제가 있습니다.',
   );
 
+  String get customNotificationColorTitle => tr(
+    en: 'Custom notification color',
+    ru: '\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c\u0441\u043a\u0438\u0439 \u0446\u0432\u0435\u0442 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f',
+  );
+
+  String get notificationColorTitle => tr(
+    en: 'Notification color',
+    ru: '\u0426\u0432\u0435\u0442 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f',
+  );
+
+  String get selectNotificationColorTitle => tr(
+    en: 'Select color',
+    ru: '\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0446\u0432\u0435\u0442',
+  );
+
   String get downloadSettings => tr(
     en: 'Download settings',
     es: 'Descargar ajustes',
@@ -2604,6 +2595,579 @@ class AppStrings {
     ko: '허용',
   );
 
+  String get appPresentationDefaultSummary => tr(
+    en: 'Default behavior',
+    ru: 'Стандартное поведение',
+    tr: 'Varsayılan davranış',
+    ptBr: 'Comportamento padrão',
+    zhHans: '默认行为',
+    zhHant: '預設行為',
+  );
+
+  String get appPresentationTextSourceLabel => tr(
+    en: 'Island text source',
+    ru: 'Источник текста для острова',
+    tr: 'Ada metni kaynağı',
+    ptBr: 'Origem do texto da ilha',
+    zhHans: '岛文本来源',
+    zhHant: '島文字來源',
+  );
+
+  String get appPresentationIconSourceLabel => tr(
+    en: 'Icon source',
+    ru: 'Источник иконки',
+    tr: 'Simge kaynağı',
+    ptBr: 'Origem do ícone',
+    zhHans: '图标来源',
+    zhHant: '圖示來源',
+  );
+
+  String get appPresentationTextTitle => tr(
+    en: 'Notification title',
+    ru: 'Заголовок уведомления',
+    tr: 'Bildirim başlığı',
+    ptBr: 'Título da notificação',
+    zhHans: '通知标题',
+    zhHant: '通知標題',
+  );
+
+  String get appPresentationTextNotification => tr(
+    en: 'Notification text',
+    ru: 'Текст уведомления',
+    tr: 'Bildirim metni',
+    ptBr: 'Texto da notificação',
+    zhHans: '通知文本',
+    zhHant: '通知文字',
+  );
+
+  String get appPresentationIconNotification => tr(
+    en: 'Notification icon',
+    ru: 'Иконка уведомления',
+    tr: 'Bildirim simgesi',
+    ptBr: 'Ícone da notificação',
+    zhHans: '通知图标',
+    zhHant: '通知圖示',
+  );
+
+  String get appPresentationIconApp => tr(
+    en: 'Application icon',
+    ru: 'Иконка приложения',
+    tr: 'Uygulama simgesi',
+    ptBr: 'Ícone do app',
+    zhHans: '应用图标',
+    zhHant: '應用程式圖示',
+  );
+
+  String get searchAppHint => tr(
+    en: 'Search by app or package',
+    ru: 'Поиск по названию или пакету',
+    tr: 'Uygulama veya paket ara',
+    ptBr: 'Buscar por app ou pacote',
+    zhHans: '按应用或包名搜索',
+    zhHant: '依應用程式或套件搜尋',
+  );
+
+  String get showSystemApps => tr(
+    en: 'Show system applications',
+    ru: 'Показать системные приложения',
+    tr: 'Sistem uygulamalarını göster',
+    ptBr: 'Mostrar apps do sistema',
+    zhHans: '显示系统应用',
+    zhHant: '顯示系統應用程式',
+  );
+
+  String get hideSystemApps => tr(
+    en: 'Hide system applications',
+    ru: 'Скрыть системные приложения',
+    tr: 'Sistem uygulamalarını gizle',
+    ptBr: 'Ocultar apps do sistema',
+    zhHans: '隐藏系统应用',
+    zhHant: '隱藏系統應用程式',
+  );
+
+  String get resetToDefault => tr(
+    en: 'Reset to default',
+    ru: 'Сбросить к стандарту',
+    tr: 'Varsayılana sıfırla',
+    ptBr: 'Redefinir para o padrão',
+    zhHans: '重置为默认',
+    zhHant: '重設為預設值',
+  );
+
+  String get notificationDedupTitle => tr(
+    en: 'Notification dedup',
+    ru: 'Удаление дублей уведомлений',
+    tr: 'Bildirim tekilleştirme',
+    ptBr: 'Deduplicação de notificações',
+    zhHans: '通知去重',
+    zhHant: '通知去重',
+  );
+
+  String get notificationDedupSubtitle => tr(
+    en: 'dismisses original clearable notifications after LiveBridge mirrors an OTP or status update',
+    ru: 'убирает исходные смахиваемые уведомления, если LiveBridge уже показал свой OTP или статус',
+    tr: 'LiveBridge bir OTP veya durum güncellemesini yansıttıktan sonra temizlenebilir orijinal bildirimleri kapatır',
+    ptBr:
+        'dispensa notificações originais removíveis depois que o LiveBridge espelha um OTP ou uma atualização de status',
+    zhHans: 'LiveBridge 镜像 OTP 或状态更新后，关闭可清除的原始通知。',
+    zhHant: 'LiveBridge 鏡像 OTP 或狀態更新後，關閉可清除的原始通知。',
+  );
+
+  String get notificationDedupModeLabel => tr(
+    en: 'Dedup mode',
+    ru: 'Режим удаления дублей',
+    tr: 'Tekilleştirme modu',
+    ptBr: 'Modo de deduplicação',
+    zhHans: '去重模式',
+    zhHant: '去重模式',
+  );
+
+  String get notificationDedupModeOtpOnly => tr(
+    en: 'OTP only',
+    ru: 'Только OTP',
+    tr: 'Yalnızca OTP',
+    ptBr: 'Somente OTP',
+    zhHans: '仅 OTP',
+    zhHant: '僅 OTP',
+  );
+
+  String get notificationDedupModeOtpStatus => tr(
+    en: 'OTP and statuses',
+    ru: 'OTP и статусы',
+    tr: 'OTP ve durumlar',
+    ptBr: 'OTP e status',
+    zhHans: 'OTP 和状态',
+    zhHant: 'OTP 與狀態',
+  );
+
+  String get samsungRemoteParserTitle => tr(
+    en: 'Samsung RemoteViews reparser',
+    ru: 'Samsung RemoteViews репарсер',
+    tr: 'Samsung RemoteViews yeniden ayrıştırıcı',
+    ptBr: 'Reanalisador Samsung RemoteViews',
+    zhHans: 'Samsung RemoteViews 重新解析器',
+    zhHant: 'Samsung RemoteViews 重新解析器',
+  );
+
+  String get samsungRemoteParserSubtitle => tr(
+    en: 'Uses Samsung ongoingActivity extras and RemoteViews for improved parsing on One UI.',
+    ru: 'Использует Samsung ongoingActivity extras и RemoteViews для более точного парсинга уведомлений.',
+    tr: 'One UI üzerinde daha iyi ayrıştırma için Samsung ongoingActivity extras ve RemoteViews kullanır.',
+    ptBr:
+        'Usa extras ongoingActivity da Samsung e RemoteViews para melhorar a análise no One UI.',
+    zhHans: '使用 Samsung ongoingActivity extras 和 RemoteViews 改进 One UI 上的解析。',
+    zhHant: '使用 Samsung ongoingActivity extras 和 RemoteViews 改進 One UI 上的解析。',
+  );
+
+  String get smartNavigationSubtitle => tr(
+    en: 'Navigation notification detection.',
+    ru: 'Распознавание уведомлений навигации.',
+    tr: 'Navigasyon bildirimi algılama.',
+    ptBr: 'Detecção de notificações de navegação.',
+    zhHans: '导航通知检测。',
+    zhHant: '導航通知偵測。',
+  );
+
+  String get smartMediaPlaybackSubtitle => tr(
+    en: 'Converts media playback notifications into Live. On some OEMs this may duplicate native media UI.',
+    ru: 'Преобразует уведомления медиаплеера в Live. На некоторых OEM может дублировать нативный плеер.',
+    tr: 'Medya oynatma bildirimlerini Live\'a dönüştürür. Bazı OEM\'lerde yerel medya arayüzünü çoğaltabilir.',
+    ptBr:
+        'Converte notificações de reprodução de mídia em Live. Em alguns OEMs, isso pode duplicar a interface nativa de mídia.',
+    zhHans: '将媒体播放通知转换为 Live。在某些 OEM 上可能会重复原生媒体界面。',
+    zhHant: '將媒體播放通知轉換為 Live。在某些 OEM 上可能會重複原生媒體介面。',
+  );
+
+  String get smartCallsSubtitle => tr(
+    en: 'Mirrors active call notifications and shows elapsed call time in the chip.',
+    ru: 'Отражает уведомления активных звонков и показывает время разговора в чипе.',
+    tr: 'Etkin arama bildirimlerini yansıtır ve arama süresini çipte gösterir.',
+    ptBr:
+        'Espelha notificações de chamadas ativas e mostra o tempo da chamada no chip.',
+    zhHans: '镜像正在进行的通话通知，并在芯片中显示通话时长。',
+    zhHant: '鏡像進行中的通話通知，並在晶片中顯示通話時間。',
+  );
+
+  String get smartWeatherSubtitle => tr(
+    en: 'Weather notification detection (temperature in island).',
+    ru: 'Распознавание погодных уведомлений (температура в острове).',
+    tr: 'Hava durumu bildirimi algılama (adada sıcaklık).',
+    ptBr: 'Detecção de notificações de clima (temperatura na ilha).',
+    zhHans: '天气通知检测（岛中显示温度）。',
+    zhHant: '天氣通知偵測（島中顯示溫度）。',
+  );
+
+  String get smartWeatherLockscreenOnlyTitle => tr(
+    en: 'Display only on lock screen',
+    ru: 'Показывать только на экране блокировки',
+    tr: 'Yalnızca kilit ekranında göster',
+    ptBr: 'Exibir somente na tela de bloqueio',
+    zhHans: '仅在锁屏显示',
+    zhHant: '僅在鎖定畫面顯示',
+  );
+
+  String get smartWeatherLockscreenOnlySubtitle => tr(
+    en: 'hide weather while the device is unlocked',
+    ru: 'скрывать погоду при разблокированном устройстве',
+    tr: 'cihaz kilidi açıkken hava durumunu gizle',
+    ptBr: 'ocultar clima quando o dispositivo estiver desbloqueado',
+    zhHans: '设备解锁时隐藏天气。',
+    zhHant: '裝置解鎖時隱藏天氣。',
+  );
+
+  String get smartChargingInfoTitle => tr(
+    en: 'Charging information',
+    ru: 'Информация о зарядке',
+    tr: 'Şarj bilgisi',
+    ptBr: 'Informações de carregamento',
+    zhHans: '充电信息',
+    zhHant: '充電資訊',
+    ko: '충전 정보',
+  );
+
+  String get smartChargingInfoSubtitle => tr(
+    en: 'shows battery level, time until full, charging speed, and low-battery warnings in a lock screen Now Bar capsule',
+    ru: 'показывает уровень батареи, время до полного заряда, скорость зарядки и предупреждение о разрядке в капсуле Now Bar на экране блокировки',
+    tr: 'pil seviyesini, dolmaya kalan süreyi, şarj hızını ve düşük pil uyarılarını kilit ekranındaki Now Bar kapsülünde gösterir',
+    ptBr:
+        'mostra o nível da bateria, o tempo até completar, a velocidade de carregamento e alertas de bateria fraca em uma cápsula Now Bar na tela de bloqueio',
+    zhHans: '在锁屏 Now Bar 胶囊中显示电量、充满剩余时间、充电速度和低电量提醒。',
+    zhHant: '在鎖定畫面的 Now Bar 膠囊中顯示電量、充滿剩餘時間、充電速度和低電量提醒。',
+    ko: '잠금 화면 Now Bar 캡슐에 배터리 잔량, 완충까지 남은 시간, 충전 속도와 배터리 부족 알림을 표시합니다.',
+  );
+
+  String get smartNotificationCapsuleTitle => tr(
+    en: 'Notification capsule',
+    ru: 'Капсула уведомлений',
+    tr: 'Bildirim kapsülü',
+    ptBr: 'Cápsula de notificações',
+    zhHans: '通知胶囊',
+    zhHant: '通知膠囊',
+    ko: '알림 캡슐',
+  );
+
+  String get smartNotificationCapsuleSubtitle => tr(
+    en: 'shows only the total count and app names on the lock screen',
+    ru: 'показывает на экране блокировки только общее количество и названия приложений',
+    tr: 'kilit ekranında yalnızca toplam sayıyı ve uygulama adlarını gösterir',
+    ptBr:
+        'mostra somente a contagem total e os nomes dos apps na tela de bloqueio',
+    zhHans: '仅在锁屏显示总数和应用名称。',
+    zhHant: '僅在鎖定畫面顯示總數和 App 名稱。',
+    ko: '잠금 화면에 전체 개수와 앱 이름만 표시합니다.',
+  );
+
+  String get notificationCapsuleSmartTitle => tr(
+    en: 'Smart capsule',
+    ru: 'Умная капсула',
+    tr: 'Akıllı kapsül',
+    ptBr: 'Cápsula inteligente',
+    zhHans: '智能胶囊',
+    zhHant: '智慧膠囊',
+    ko: '스마트 캡슐',
+  );
+
+  String get notificationCapsuleSmartDescription => tr(
+    en: 'if notifications are only from one app, show that app icon, name, and count instead of the general capsule',
+    ru: 'если уведомления только от одного приложения, показывает его иконку, название и количество вместо общей капсулы',
+    tr: 'bildirimler tek bir uygulamadan geliyorsa genel kapsül yerine uygulama simgesini, adını ve sayısını gösterir',
+    ptBr:
+        'se houver notificações de apenas um app, mostra o ícone, nome e contagem do app no lugar da cápsula geral',
+    zhHans: '如果通知只来自一个应用，则显示该应用图标、名称和数量，而不是通用胶囊。',
+    zhHant: '如果通知只來自一個 App，則顯示該 App 圖示、名稱和數量，而不是一般膠囊。',
+    ko: '알림이 한 앱에서만 온 경우 일반 캡슐 대신 앱 아이콘, 이름, 개수를 표시합니다.',
+  );
+
+  String get notificationCapsuleClearActionTitle => tr(
+    en: 'Clear action',
+    ru: 'Кнопка Clear',
+    tr: 'Clear eylemi',
+    ptBr: 'Ação Clear',
+    zhHans: 'Clear 操作',
+    zhHant: 'Clear 動作',
+    ko: 'Clear 동작',
+  );
+
+  String get notificationCapsuleClearActionDescription => tr(
+    en: 'adds a cross icon and Clear action to notification capsules',
+    ru: 'добавляет крестик и действие Clear в капсулы уведомлений',
+    tr: 'bildirim kapsüllerine çarpı simgesi ve Clear eylemi ekler',
+    ptBr: 'adiciona um ícone de X e a ação Clear às cápsulas de notificações',
+    zhHans: '为通知胶囊添加叉号图标和 Clear 操作。',
+    zhHant: '為通知膠囊加入叉號圖示和 Clear 動作。',
+    ko: '알림 캡슐에 X 아이콘과 Clear 동작을 추가합니다.',
+  );
+
+  String get notificationCapsuleDisplayModeTitle => tr(
+    en: 'Display mode',
+    ru: 'Режим отображения',
+    tr: 'Görüntüleme modu',
+    ptBr: 'Modo de exibição',
+    zhHans: '显示模式',
+    zhHant: '顯示模式',
+    ko: '표시 모드',
+  );
+
+  String get notificationCapsuleModeGeneralTitle => tr(
+    en: 'General capsule',
+    ru: 'Общая капсула',
+    tr: 'Genel kapsül',
+    ptBr: 'Cápsula geral',
+    zhHans: '通用胶囊',
+    zhHant: '一般膠囊',
+    ko: '일반 캡슐',
+  );
+
+  String get notificationCapsuleModeGeneralDescription => tr(
+    en: 'show one total notification capsule like before',
+    ru: 'показывать одну общую капсулу уведомлений, как раньше',
+    tr: 'önceki gibi tek bir toplam bildirim kapsülü gösterir',
+    ptBr: 'mostra uma única cápsula total de notificações como antes',
+    zhHans: '像以前一样显示一个总通知胶囊。',
+    zhHant: '像以前一樣顯示一個總通知膠囊。',
+    ko: '이전처럼 전체 알림 캡슐 하나를 표시합니다.',
+  );
+
+  String get notificationCapsuleModePerAppTitle => tr(
+    en: 'Capsule per app',
+    ru: 'Капсула для каждого приложения',
+    tr: 'Uygulama başına kapsül',
+    ptBr: 'Cápsula por app',
+    zhHans: '每个应用一个胶囊',
+    zhHant: '每個 App 一個膠囊',
+    ko: '앱별 캡슐',
+  );
+
+  String get notificationCapsuleModePerAppDescription => tr(
+    en: 'create a separate capsule with icon, app name, and count for each app',
+    ru: 'создавать отдельную капсулу с иконкой, названием и количеством для каждого приложения',
+    tr: 'her uygulama için simge, uygulama adı ve sayı içeren ayrı bir kapsül oluşturur',
+    ptBr: 'cria uma cápsula separada com ícone, nome e contagem para cada app',
+    zhHans: '为每个应用创建单独胶囊，显示图标、应用名称和数量。',
+    zhHant: '為每個 App 建立單獨膠囊，顯示圖示、App 名稱和數量。',
+    ko: '각 앱마다 아이콘, 앱 이름, 개수가 있는 별도 캡슐을 만듭니다.',
+  );
+
+  String get notificationCapsuleExcludedAppsTitle => tr(
+    en: 'Excluded apps',
+    ru: 'Исключенные приложения',
+    tr: 'Hariç tutulan uygulamalar',
+    ptBr: 'Apps excluídos',
+    zhHans: '排除的应用',
+    zhHant: '排除的 App',
+    ko: '제외한 앱',
+  );
+
+  String get notificationCapsuleExcludedAppsDescription => tr(
+    en: 'Selected apps are not shown in notification capsules.',
+    ru: 'Выбранные приложения не показываются в капсулах уведомлений.',
+    tr: 'Seçilen uygulamalar bildirim kapsüllerinde gösterilmez.',
+    ptBr: 'Apps selecionados não aparecem nas cápsulas de notificações.',
+    zhHans: '所选应用不会显示在通知胶囊中。',
+    zhHant: '所選 App 不會顯示在通知膠囊中。',
+    ko: '선택한 앱은 알림 캡슐에 표시되지 않습니다.',
+  );
+
+  String get smartFlashlightTitle => tr(
+    en: 'Flashlight',
+    ru: 'Фонарик',
+    tr: 'El feneri',
+    ptBr: 'Lanterna',
+    zhHans: '手电筒',
+    zhHant: '手電筒',
+  );
+
+  String get smartFlashlightSubtitle => tr(
+    en: 'Creates a LiveBridge flashlight notification and mirrors the system flashlight state into Now Bar.',
+    ru: 'Создаёт уведомление фонарика LiveBridge и отражает системное состояние фонарика в Now Bar.',
+    tr: 'Bir LiveBridge el feneri bildirimi oluşturur ve sistem el feneri durumunu Now Bar\'a yansıtır.',
+    ptBr:
+        'Cria uma notificação de lanterna do LiveBridge e espelha o estado da lanterna do sistema na Now Bar.',
+    zhHans: '创建 LiveBridge 手电筒通知，并将系统手电筒状态镜像到 Now Bar。',
+    zhHant: '建立 LiveBridge 手電筒通知，並將系統手電筒狀態鏡像到 Now Bar。',
+  );
+
+  String get smartFlashlightUnsupportedSubtitle => tr(
+    en: 'This device can enable the flashlight, but it does not expose 5 separate brightness levels.',
+    ru: 'Устройство включает фонарик, но не даёт 5 отдельных уровней яркости.',
+    tr: 'Bu cihaz el fenerini açabiliyor, ancak 5 ayrı parlaklık seviyesi sunmuyor.',
+    ptBr:
+        'Este dispositivo consegue ativar a lanterna, mas não expõe 5 níveis separados de brilho.',
+    zhHans: '此设备可以开启手电筒，但不提供 5 个独立亮度级别。',
+    zhHant: '此裝置可以開啟手電筒，但不提供 5 個獨立亮度級別。',
+  );
+
+  String get smartFlashlightUnavailableSubtitle => tr(
+    en: 'This device does not expose a usable flashlight.',
+    ru: 'На этом устройстве нет доступного фонарика.',
+    tr: 'Bu cihaz kullanılabilir bir el feneri sunmuyor.',
+    ptBr: 'Este dispositivo não expõe uma lanterna utilizável.',
+    zhHans: '此设备没有可用的手电筒。',
+    zhHant: '此裝置沒有可用的手電筒。',
+  );
+
+  String get smartVpnSubtitle => tr(
+    en: 'Shows incoming/outgoing traffic speed in *b/s format.',
+    ru: 'Показывает входящий/исходящий трафик в формате *b/s.',
+    tr: 'Gelen/giden trafik hızını *b/s biçiminde gösterir.',
+    ptBr: 'Mostra a velocidade de tráfego de entrada/saída no formato *b/s.',
+    zhHans: '以 *b/s 格式显示传入/传出流量速度。',
+    zhHant: '以 *b/s 格式顯示傳入/傳出流量速度。',
+  );
+
+  String get smartVpnLockscreenOnlyTitle => smartWeatherLockscreenOnlyTitle;
+
+  String get smartVpnLockscreenOnlySubtitle => tr(
+    en: 'hide VPN traffic while the device is unlocked',
+    ru: 'скрывать VPN-трафик при разблокированном устройстве',
+    tr: 'cihaz kilidi açıkken VPN trafiğini gizle',
+    ptBr: 'ocultar o tráfego VPN quando o dispositivo estiver desbloqueado',
+    zhHans: '设备解锁时隐藏 VPN 流量。',
+    zhHant: '裝置解鎖時隱藏 VPN 流量。',
+    ko: '기기가 잠금 해제되어 있을 때 VPN 트래픽을 숨깁니다.',
+  );
+
+  String get smartExternalDevicesSubtitle => tr(
+    en: 'Shows connected/connecting status and device name in island.',
+    ru: 'Показывает статус подключения и имя устройства в острове.',
+    tr: 'Adada bağlı/bağlanıyor durumunu ve cihaz adını gösterir.',
+    ptBr:
+        'Mostra o status conectado/conectando e o nome do dispositivo na ilha.',
+    zhHans: '在岛中显示已连接/连接中状态和设备名称。',
+    zhHant: '在島中顯示已連線/連線中狀態和裝置名稱。',
+  );
+
+  String get smartExternalDevicesIgnoreDebuggingSubtitle => tr(
+    en: 'Skip Live updates for USB debugging, wireless debugging, ADB, and similar system notifications.',
+    ru: 'Не показывать Live для USB debugging, wireless debugging, ADB и похожих системных уведомлений.',
+    tr: 'USB debugging, wireless debugging, ADB ve benzeri sistem bildirimleri için Live güncellemelerini atla.',
+    ptBr:
+        'Ignora atualizações Live para USB debugging, wireless debugging, ADB e notificações de sistema semelhantes.',
+    zhHans: '跳过 USB debugging、wireless debugging、ADB 及类似系统通知的 Live 更新。',
+    zhHant: '略過 USB debugging、wireless debugging、ADB 及類似系統通知的 Live 更新。',
+  );
+
+  String get networkSpeedEnabledTitle => tr(
+    en: 'Show network speed in Now Bar',
+    ru: 'Показывать скорость интернета в Now Bar',
+    tr: 'Ağ hızını Now Bar\'da göster',
+    ptBr: 'Mostrar velocidade da rede na Now Bar',
+    zhHans: '在 Now Bar 显示网速',
+    zhHant: '在 Now Bar 顯示網速',
+  );
+
+  String get networkSpeedEnabledSubtitle => tr(
+    en: 'runs a dedicated ongoing notification with current network speed and surfaces it in the Now Bar',
+    ru: 'запускает отдельное уведомление с текущей скоростью сети и выводит его в Now Bar',
+    tr: 'geçerli ağ hızını içeren özel bir ongoing bildirim çalıştırır ve bunu Now Bar\'da gösterir',
+    ptBr:
+        'executa uma notificação ongoing dedicada com a velocidade atual da rede e a exibe na Now Bar',
+    zhHans: '运行一个包含当前网速的专用 ongoing 通知，并将其显示在 Now Bar。',
+    zhHant: '執行一個包含目前網速的專用 ongoing 通知，並將其顯示在 Now Bar。',
+  );
+
+  String get networkSpeedThresholdTitle => tr(
+    en: 'Minimum speed to show',
+    ru: 'Минимальная скорость для показа',
+    tr: 'Gösterilecek minimum hız',
+    ptBr: 'Velocidade mínima para exibir',
+    zhHans: '显示的最低速度',
+    zhHant: '顯示的最低速度',
+  );
+
+  String get networkSpeedThresholdSubtitle => tr(
+    en: 'The live element appears when combined download and upload reach this threshold.',
+    ru: 'Live-индикатор появится, когда суммарная скорость загрузки и отдачи достигнет этого порога.',
+    tr: 'Live öğesi, indirme ve yükleme toplamı bu eşiğe ulaştığında görünür.',
+    ptBr:
+        'O elemento Live aparece quando download e upload combinados atingem este limite.',
+    zhHans: '当下载和上传合计达到此阈值时，Live 元素会出现。',
+    zhHant: '當下載和上傳合計達到此門檻時，Live 元素會出現。',
+  );
+
+  String get networkSpeedDisplayContentTitle => tr(
+    en: 'Display content',
+    ru: 'Отображаемый контент',
+    tr: 'Gösterilecek içerik',
+    ptBr: 'Conteúdo exibido',
+    zhHans: '显示内容',
+    zhHant: '顯示內容',
+  );
+
+  String get networkSpeedDisplayModeTotal => tr(
+    en: 'Total speed',
+    ru: 'Общая скорость',
+    tr: 'Toplam hız',
+    ptBr: 'Velocidade total',
+    zhHans: '总速度',
+    zhHant: '總速度',
+  );
+
+  String get networkSpeedDisplayModeUpload => tr(
+    en: 'Upload only',
+    ru: 'Только отдача',
+    tr: 'Yalnızca yükleme',
+    ptBr: 'Somente upload',
+    zhHans: '仅上传',
+    zhHant: '僅上傳',
+  );
+
+  String get networkSpeedDisplayModeDownload => tr(
+    en: 'Download only',
+    ru: 'Только загрузка',
+    tr: 'Yalnızca indirme',
+    ptBr: 'Somente download',
+    zhHans: '仅下载',
+    zhHant: '僅下載',
+  );
+
+  String get networkSpeedPrioritizeUploadTitle => tr(
+    en: 'Prioritize upload speed',
+    ru: 'Сначала показывать отдачу',
+    tr: 'Yükleme hızına öncelik ver',
+    ptBr: 'Priorizar velocidade de upload',
+    zhHans: '优先显示上传速度',
+    zhHant: '優先顯示上傳速度',
+  );
+
+  String get networkSpeedPrioritizeUploadSubtitle => tr(
+    en: 'in total mode, upload speed is shown before download',
+    ru: 'в режиме общей скорости отдача будет стоять перед загрузкой',
+    tr: 'toplam modda yükleme hızı indirmeden önce gösterilir',
+    ptBr: 'no modo total, a velocidade de upload aparece antes do download',
+    zhHans: '在总速度模式下，上传速度会显示在下载速度之前。',
+    zhHant: '在總速度模式下，上傳速度會顯示在下載速度之前。',
+  );
+
+  String get networkSpeedDisableChipBackgroundTitle => tr(
+    en: 'Disable chip background',
+    ru: 'Отключить фон чипов',
+    tr: 'Çip arka planını devre dışı bırak',
+    ptBr: 'Desativar fundo do chip',
+    zhHans: '禁用胶囊背景',
+    zhHant: '停用膠囊背景',
+  );
+
+  String get networkSpeedDisableChipBackgroundSubtitle => tr(
+    en: 'removes the pill background from network speed chips in Now Bar',
+    ru: 'убирает плашку у чипов скорости в Now Bar',
+    tr: 'Now Bar\'daki ağ hızı çiplerinden kapsül arka planını kaldırır',
+    ptBr:
+        'remove o fundo em formato de pílula dos chips de velocidade da rede na Now Bar',
+    zhHans: '移除 Now Bar 中网速胶囊的药丸背景。',
+    zhHant: '移除 Now Bar 中網速膠囊的藥丸背景。',
+  );
+
+  String get networkSpeedDailyUsageTitle => tr(
+    en: 'Show daily internet usage',
+    ru: '\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0434\u043d\u0435\u0432\u043d\u043e\u0439 \u0442\u0440\u0430\u0444\u0438\u043a',
+  );
+
+  String get networkSpeedDailyUsageSubtitle => tr(
+    en: 'adds a third notification line with today\'s Wi-Fi and mobile data usage',
+    ru: '\u0434\u043e\u0431\u0430\u0432\u043b\u044f\u0435\u0442 \u0442\u0440\u0435\u0442\u044c\u044e \u0441\u0442\u0440\u043e\u043a\u0443 \u0443\u0432\u0435\u0434\u043e\u043c\u043b\u0435\u043d\u0438\u044f \u0441 \u0434\u043d\u0435\u0432\u043d\u044b\u043c \u0442\u0440\u0430\u0444\u0438\u043a\u043e\u043c Wi-Fi \u0438 \u043c\u043e\u0431\u0438\u043b\u044c\u043d\u043e\u0439 \u0441\u0435\u0442\u0438',
+  );
+
   String get textProgressTitle => tr(
     en: 'Text progress',
     es: 'Progreso en el texto',
@@ -2622,7 +3186,7 @@ class AppStrings {
     de: 'verwendet den Android-Fortschritt aus Benachrichtigungen, sofern verfügbar',
     ru: 'использует прогресс из Android-уведомлений, если он есть',
     tr: 'varsa Android bildirimlerindeki ilerlemeyi kullanır',
-    ptBr: 'Usa barras de progresso do Android quando disponível',
+    ptBr: 'usa barras de progresso do Android quando disponível',
     zhHans: '可用时使用 Android 通知中的进度',
     zhHant: '可用時使用 Android 通知中的進度',
     ko: '알림의 Android 진행률이 있다면 사용합니다.',
@@ -2634,7 +3198,7 @@ class AppStrings {
     de: 'erkennt Fortschritt im Benachrichtigungstext, etwa 42 %',
     ru: 'определяет прогресс из текста уведомлений, например 42%',
     tr: '42% gibi bildirim metnindeki ilerlemeyi algılar',
-    ptBr: 'Detecta o progresso a partir do texto da notificação. Ex: 42%',
+    ptBr: 'detecta o progresso a partir do texto da notificação. Ex: 42%',
     zhHans: '从通知文本中识别进度，例如 42%',
     zhHant: '從通知文字中識別進度，例如 42%',
     ko: '42%와 같은 진행률을 알림에서 인식합니다.',
@@ -2646,7 +3210,7 @@ class AppStrings {
     de: 'erkennt Bestätigungscodes und zeigt sie in Live Updates an',
     ru: 'находит коды подтверждения и показывает их в Live Updates',
     tr: 'doğrulama kodlarını algılar ve Live Updates içinde gösterir',
-    ptBr: 'Detecta códigos de verificação e exibe como notificações ao vivo',
+    ptBr: 'detecta códigos de verificação e exibe como notificações ao vivo',
     zhHans: '识别验证码并在 Live Updates 中显示',
     zhHant: '識別驗證碼並在 Live Updates 中顯示',
     ko: '인증 코드를 감지해서 Live Updates에 표시합니다.',
@@ -2658,7 +3222,7 @@ class AppStrings {
     de: 'kopiert erkannte OTP-Codes automatisch in die Zwischenablage',
     ru: 'автоматически копирует найденные OTP-коды в буфер обмена',
     tr: 'algılanan OTP kodlarını otomatik olarak panoya kopyalar',
-    ptBr: 'Quando detectado, copia automaticamente os códigos OTP',
+    ptBr: 'quando detectado, copia automaticamente os códigos OTP',
     zhHans: '自动将识别到的 OTP 验证码复制到剪贴板',
     zhHant: '自動將識別到的 OTP 驗證碼複製到剪貼簿',
     ko: 'OTP 코드를 감지해서 자동으로 클립보드에 복사합니다.',
@@ -2670,7 +3234,7 @@ class AppStrings {
     de: 'versucht, die Originalbenachrichtigung nach der Umwandlung auszublenden',
     ru: 'пытается скрыть исходное уведомление после конвертации',
     tr: 'dönüştürmeden sonra orijinal bildirimi gizlemeyi dener',
-    ptBr: 'Tenta esconder a notificação original após a conversão',
+    ptBr: 'tenta esconder a notificação original após a conversão',
     zhHans: '转换后尝试隐藏原始通知',
     zhHant: '轉換後嘗試隱藏原始通知',
     ko: '변환 후 기존 알림을 제거합니다.',
@@ -2682,7 +3246,7 @@ class AppStrings {
     de: 'zeigt den Status einer Taxifahrt als Live Update an',
     ru: 'показывает состояние поездки такси в Live Updates',
     tr: 'taksi yolculuğu durumunu Live Update olarak gösterir',
-    ptBr: 'Mostra o estado da corrida de táxi com atualizações ao vivo',
+    ptBr: 'mostra o estado da corrida de táxi com atualizações ao vivo',
     zhHans: '将打车行程状态显示为 Live Update',
     zhHant: '將計程車行程狀態顯示為 Live Update',
     ko: '택시 탑승 상태를 Live Updates에 표시합니다.',
@@ -2694,7 +3258,7 @@ class AppStrings {
     de: 'zeigt den Lieferfortschritt aus Essens- und Einkaufs-Apps an',
     ru: 'показывает прогресс доставки из еды и магазинов',
     tr: 'yemek ve alışveriş uygulamalarındaki teslimat ilerlemesini gösterir',
-    ptBr: 'Mostra o progresso da entrega de aplicativos como compras e comidas',
+    ptBr: 'mostra o progresso da entrega de aplicativos como compras e comidas',
     zhHans: '显示外卖和购物应用的配送进度',
     zhHant: '顯示外送與購物應用程式的配送進度',
     ko: '배달 및 쇼핑 진행 상황을 표시합니다.',
@@ -2706,7 +3270,7 @@ class AppStrings {
     de: 'wandelt passende Benachrichtigungen aus allen Apps um',
     ru: 'конвертирует подходящие уведомления из всех приложений',
     tr: 'tüm uygulamalardan eşleşen bildirimleri dönüştürür',
-    ptBr: 'Converte notificações recebidas de todos os apps',
+    ptBr: 'converte notificações recebidas de todos os apps',
     zhHans: '转换所有应用中匹配的通知',
     zhHant: '轉換所有應用程式中符合條件的通知',
     ko: '모든 앱의 일치하는 알림을 변환합니다.',
@@ -2718,7 +3282,7 @@ class AppStrings {
     de: 'wandelt nur Benachrichtigungen ausgewählter Apps um',
     ru: 'конвертирует уведомления только из выбранных приложений',
     tr: 'yalnızca seçtiğiniz uygulamalardan gelen bildirimleri dönüştürür',
-    ptBr: 'Converte notificação apenas dos apps que você selecionar',
+    ptBr: 'converte notificação apenas dos apps que você selecionar',
     zhHans: '仅转换你选择的应用通知',
     zhHant: '僅轉換你選取的應用程式通知',
     ko: '선택한 앱의 알림만 변환합니다.',
@@ -2730,7 +3294,7 @@ class AppStrings {
     de: 'wandelt alle Apps außer den ausgewählten um',
     ru: 'конвертирует все приложения, кроме выбранных',
     tr: 'seçtiğiniz uygulamalar dışındaki tüm uygulamaları dönüştürür',
-    ptBr: 'Converte todos os aplicativos, exceto os que você selecionar',
+    ptBr: 'converte todos os aplicativos, exceto os que você selecionar',
     zhHans: '转换除所选应用之外的所有应用',
     zhHant: '轉換除所選應用程式之外的所有應用程式',
     ko: '선택한 앱의 알림만 변환하지 않습니다.',
@@ -2907,19 +3471,6 @@ class AppStrings {
     ko: '잠금화면에 알림을 표시할 때 내용을 숨깁니다.',
   );
 
-  String get convertedNotificationSoundDescription => tr(
-    en: 'plays a sound when a converted notification first appears',
-    es: 'reproduce un sonido cuando aparece una notificación convertida por primera vez',
-    de: 'spielt beim ersten Erscheinen einer umgewandelten Benachrichtigung einen Ton ab',
-    ru: 'воспроизводит звук при первом появлении конвертированного уведомления',
-    tr: 'dönüştürülen bir bildirim ilk göründüğünde ses çalar',
-    ptBr:
-        'reproduz um som quando uma notificação convertida aparece pela primeira vez',
-    zhHans: '转换通知首次出现时播放声音',
-    zhHant: '轉換通知首次出現時播放聲音',
-    ko: '변환된 알림이 처음 표시될 때 소리를 재생합니다.',
-  );
-
   String get disableHintsDescription => tr(
     en: 'hides info icons and hint popovers across the redesign UI',
     es: 'oculta iconos de información y consejos en la interfaz',
@@ -3093,13 +3644,13 @@ class AppStrings {
   );
 
   String get wearOsLiveUpdatesDescription => tr(
-    en: "Allows Android to forward converted Live Updates to your watch. Requires Android 17, Wear OS 7 and support from the watch manufacturer. Original app notifications may also appear on the watch.",
-    ru: "Разрешает Android пересылать преобразованные Live Updates на часы. Нужны Android 17, Wear OS 7 и поддержка производителя часов. На часах также могут появляться исходные уведомления приложений.",
-    es: "Permite a Android enviar Live Updates convertidas al reloj. Requiere Android 17, Wear OS 7 y soporte del fabricante del reloj. También pueden aparecer las notificaciones originales.",
-    de: "Erlaubt Android, umgewandelte Live Updates an die Uhr weiterzuleiten. Erfordert Android 17, Wear OS 7 und Unterstützung des Uhrenherstellers. Die ursprünglichen Benachrichtigungen können ebenfalls auf der Uhr erscheinen.",
-    tr: "Android’in dönüştürülen Live Updates bildirimlerini saate iletmesine izin verir. Android 17, Wear OS 7 ve saat üreticisinin desteği gerekir. Asıl uygulama bildirimleri de saatte görünebilir.",
+    en: "allows Android to forward converted Live Updates to your watch. Requires Android 17, Wear OS 7 and support from the watch manufacturer. Original app notifications may also appear on the watch",
+    ru: "разрешает Android пересылать преобразованные Live Updates на часы. Нужны Android 17, Wear OS 7 и поддержка производителя часов. На часах также могут появляться исходные уведомления приложений",
+    es: "permite a Android enviar Live Updates convertidas al reloj. Requiere Android 17, Wear OS 7 y soporte del fabricante del reloj. También pueden aparecer las notificaciones originales",
+    de: "erlaubt Android, umgewandelte Live Updates an die Uhr weiterzuleiten. Erfordert Android 17, Wear OS 7 und Unterstützung des Uhrenherstellers. Die ursprünglichen Benachrichtigungen können ebenfalls auf der Uhr erscheinen",
+    tr: "Android’in dönüştürülen Live Updates bildirimlerini saate iletmesine izin verir. Android 17, Wear OS 7 ve saat üreticisinin desteği gerekir. Asıl uygulama bildirimleri de saatte görünebilir",
     ptBr:
-        "Permite que o Android envie Live Updates convertidos ao relógio. Requer Android 17, Wear OS 7 e suporte do fabricante do relógio. As notificações originais também podem aparecer no relógio.",
+        "permite que o Android envie Live Updates convertidos ao relógio. Requer Android 17, Wear OS 7 e suporte do fabricante do relógio. As notificações originais também podem aparecer no relógio",
     zhHans:
         "允许 Android 将转换后的实时更新转发到手表。需要 Android 17、Wear OS 7 和手表厂商支持。原应用通知也可能显示在手表上。",
     zhHant:

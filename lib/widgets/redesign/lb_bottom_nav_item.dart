@@ -112,9 +112,6 @@ class LbBottomNavItem extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: LbTextStyles.navLabel.copyWith(
                       color: foregroundColor,
-                      fontWeight: emphasis >= 0.5
-                          ? FontWeight.w700
-                          : FontWeight.w400,
                     ),
                   ),
                 ),

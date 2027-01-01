@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../theme/livebridge_tokens.dart';
 import 'lb_icon.dart';
-import 'oneui_chrome.dart';
 
 class LbStatCard extends StatelessWidget {
   const LbStatCard({
@@ -30,9 +29,9 @@ class LbStatCard extends StatelessWidget {
 
     return Semantics(
       button: onTap != null,
-      child: OneUiRecoil(
+      child: GestureDetector(
         onTap: onTap,
-        pressedScale: LbMotion.recoilCardScale,
+        behavior: HitTestBehavior.opaque,
         child: AspectRatio(
           aspectRatio: LbSpacing.statCardAspectRatio,
           child: Container(
@@ -79,10 +78,7 @@ class LbStatCard extends StatelessWidget {
 }
 
 class _LbStatCardText extends StatelessWidget {
-  const _LbStatCardText({
-    required this.text,
-    required this.style,
-  });
+  const _LbStatCardText({required this.text, required this.style});
 
   final String text;
   final TextStyle style;

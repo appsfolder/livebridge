@@ -7,7 +7,6 @@ import '../../theme/livebridge_tokens.dart';
 import '../../utils/livebridge_haptics.dart';
 import 'lb_icon.dart';
 import 'lb_swipe_dismiss_detail.dart';
-import 'oneui_chrome.dart';
 
 class LbDetailScreen extends StatefulWidget {
   const LbDetailScreen({
@@ -68,90 +67,70 @@ class _LbDetailScreenState extends State<LbDetailScreen> {
                           physics: const BouncingScrollPhysics(),
                           padding: EdgeInsets.fromLTRB(
                             LbSpacing.screenHorizontal,
-                            topInset +
-                                LbSpacing.topActionPillHeight +
-                                28,
+                            topInset + LbSpacing.detailTopInset,
                             LbSpacing.screenHorizontal,
                             LbSpacing.screenBottom +
                                 bottomInset +
                                 widget.floatingBottomReservedHeight,
                           ),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: constraints.maxHeight,
-                                maxWidth: 680,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  ...widget.children,
-                                ],
-                              ),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Row(
+                                  children: <Widget>[
+                                    GestureDetector(
+                                      onTap: () {
+                                        unawaited(
+                                          LiveBridgeHaptics.selection(),
+                                        );
+                                        Navigator.of(context).maybePop();
+                                      },
+                                      behavior: HitTestBehavior.opaque,
+                                      child: SizedBox(
+                                        width:
+                                            LbSpacing.detailBackIconSize +
+                                            LbSpacing.xs,
+                                        height:
+                                            LbSpacing.detailBackIconSize +
+                                            LbSpacing.xs,
+                                        child: Center(
+                                          child: LbIcon(
+                                            symbol: LbIconSymbol.back,
+                                            size: LbSpacing.detailBackIconSize,
+                                            color: palette.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(
+                                      width: LbSpacing.detailHeaderGap,
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        widget.title,
+                                        style: LbTextStyles.detailTitle
+                                            .copyWith(
+                                              color: palette.textPrimary,
+                                            ),
+                                      ),
+                                    ),
+                                    if (widget.trailing != null) ...<Widget>[
+                                      const SizedBox(width: LbSpacing.md),
+                                      widget.trailing!,
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(
+                                  height: LbSpacing.detailTitleGap,
+                                ),
+                                ...widget.children,
+                              ],
                             ),
                           ),
-                        ),
-                      ),
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: OneUiEdgeVeil.top(
-                          height: topInset +
-                              LbSpacing.topActionPillHeight +
-                              LbSpacing.edgeVeilTopExtra,
-                        ),
-                      ),
-                      Positioned(
-                        top: topInset + 10,
-                        left: 12,
-                        right: 12,
-                        child: Row(
-                          children: <Widget>[
-                            OneUiRecoil(
-                              pressedScale: LbMotion.recoilButtonScale,
-                              onTap: () {
-                                unawaited(LiveBridgeHaptics.selection());
-                                Navigator.of(context).maybePop();
-                              },
-                              child: OneUiGlassPill(
-                                height: LbSpacing.topActionPillHeight,
-                                padding: EdgeInsets.zero,
-                                child: SizedBox(
-                                  width: LbSpacing.topActionPillHeight,
-                                  height: LbSpacing.topActionPillHeight,
-                                  child: Center(
-                                    child: LbIcon(
-                                      symbol: LbIconSymbol.back,
-                                      size: LbSpacing.detailBackIconSize,
-                                      color: palette.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: LbSpacing.detailHeaderGap),
-                            Expanded(
-                              child: Text(
-                                widget.title,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: LbTextStyles.detailTitle.copyWith(
-                                  color: palette.textPrimary,
-                                ),
-                              ),
-                            ),
-                            if (widget.trailing != null) ...<Widget>[
-                              const SizedBox(width: LbSpacing.sm),
-                              OneUiGlassPill(
-                                height: LbSpacing.topActionPillHeight,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                ),
-                                child: Center(child: widget.trailing!),
-                              ),
-                            ],
-                          ],
                         ),
                       ),
                       if (widget.floatingBottom != null) widget.floatingBottom!,

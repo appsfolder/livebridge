@@ -8,6 +8,9 @@ import 'theme/livebridge_tokens.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations(const <DeviceOrientation>[
+    DeviceOrientation.portraitUp,
+  ]);
   final Brightness platformBrightness =
       WidgetsBinding.instance.platformDispatcher.platformBrightness;
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);

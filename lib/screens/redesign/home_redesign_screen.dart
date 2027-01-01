@@ -23,7 +23,6 @@ import '../../widgets/redesign/lb_recent_empty_state.dart';
 import '../../widgets/redesign/lb_stat_card.dart';
 import '../../widgets/redesign/lb_status_card.dart';
 import '../../widgets/redesign/lb_toast.dart';
-import '../../widgets/redesign/oneui_chrome.dart';
 import 'rules_dictionary_screen.dart';
 import 'settings_app_config_screen.dart';
 import 'settings_backup_restore_screen.dart';
@@ -31,12 +30,12 @@ import 'rules_otp_codes_screen.dart';
 import 'rules_network_connections_screen.dart';
 import 'rules_miscellaneous_screen.dart';
 import 'rules_bypass_screen.dart';
+import 'rules_notification_capsule_screen.dart';
 import 'rules_per_app_behavior_screen.dart';
 import 'rules_progress_screen.dart';
 import 'rules_runtime.dart';
 import 'rules_smart_conversion_screen.dart';
 import 'settings_report_bug_screen.dart';
-import 'settings_brand_specific_screen.dart';
 import 'settings_experimental_screen.dart';
 import 'settings_permissions_screen.dart';
 import 'settings_support_screen.dart';
@@ -503,10 +502,20 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
     return launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  Future<void> _openGithub() async {
+  Future<void> _openUpstreamGithub() async {
     unawaited(LiveBridgeHaptics.openSurface());
     final bool opened = await _launchExternalUrl(
-      Uri.parse('https://github.com/Nessuno6/livebridge'),
+      Uri.parse('https://github.com/appsfolder/livebridge'),
+    );
+    if (!opened && mounted) {
+      showLbToast(context, message: AppStrings.of(context).githubOpenFailed);
+    }
+  }
+
+  Future<void> _openForkGithub() async {
+    unawaited(LiveBridgeHaptics.openSurface());
+    final bool opened = await _launchExternalUrl(
+      Uri.parse('https://github.com/Spottq/livebridge'),
     );
     if (!opened && mounted) {
       showLbToast(context, message: AppStrings.of(context).githubOpenFailed);
@@ -555,16 +564,16 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
     return _pushRulesDetailScreen(const RulesBypassScreen());
   }
 
+  Future<void> _openRulesNotificationCapsuleScreen() {
+    return _pushRulesDetailScreen(const RulesNotificationCapsuleScreen());
+  }
+
   Future<void> _openPermissionsScreen() {
     return _pushRulesDetailScreen(const SettingsPermissionsScreen());
   }
 
   Future<void> _openExperimentalScreen() {
     return _pushRulesDetailScreen(const SettingsExperimentalScreen());
-  }
-
-  Future<void> _openBrandSpecificScreen() {
-    return _pushRulesDetailScreen(const SettingsBrandSpecificScreen());
   }
 
   Future<void> _openAppConfigScreen() {
@@ -711,12 +720,6 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
     bool showOverflow = true,
     ScrollController? scrollController,
   }) {
-    final Size screenSize = MediaQuery.sizeOf(context);
-    final bool isCompactHeight = screenSize.height < 520;
-    final double heroHeight = isCompactHeight
-        ? 88
-        : (screenSize.height * 0.24).clamp(140.0, 220.0);
-
     return RepaintBoundary(
       child: SingleChildScrollView(
         key: ValueKey<String>(title),
@@ -728,32 +731,40 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
           LbSpacing.screenHorizontal,
           LbSpacing.screenBottom + bottomInset,
         ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: Column(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SizedBox(height: topInset + LbSpacing.heroTopInset),
+            Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                SizedBox(
-                  height: topInset + heroHeight,
-                  width: double.infinity,
-                  child: Padding(
-                    padding: EdgeInsets.only(top: topInset + 12, bottom: 16),
-                    child: Center(
-                      child: Text(
-                        title,
-                        textAlign: TextAlign.center,
-                        style: LbTextStyles.display.copyWith(
-                          color: palette.textPrimary,
-                        ),
-                      ),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: LbTextStyles.display.copyWith(
+                      color: palette.textPrimary,
                     ),
                   ),
                 ),
-                ...children,
+                if (showOverflow)
+                  Transform.translate(
+                    offset: const Offset(0, -6),
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        top: LbSpacing.headerIconTopInset,
+                      ),
+                      child: LbIcon(
+                        symbol: LbIconSymbol.overflow,
+                        size: LbSpacing.headerIconSize,
+                        color: palette.textMuted,
+                      ),
+                    ),
+                  ),
               ],
             ),
-          ),
+            const SizedBox(height: LbSpacing.titleToCardGap),
+            ...children,
+          ],
         ),
       ),
     );
@@ -776,9 +787,14 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
               title: _statusCardTitle(strings),
               isActive: _displayMasterSwitchValue,
               secondaryText: strings.statusByPrefix,
-              secondaryAccentText: 'Nessuno6',
+              secondaryAccentText: 'appsfolder',
               secondaryAccentOnTap: () {
-                unawaited(_openGithub());
+                unawaited(_openUpstreamGithub());
+              },
+              secondaryTrailingText: ' & ',
+              secondaryTrailingAccentText: 'spotty',
+              secondaryTrailingAccentOnTap: () {
+                unawaited(_openForkGithub());
               },
               toggleOffset: _masterToggleWobbleOffset.value,
               toggleHapticsEnabled: false,
@@ -943,6 +959,16 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
       ),
     ];
 
+    final List<LbListItemData> capsuleItems = <LbListItemData>[
+      LbListItemData(
+        title: strings.smartNotificationCapsuleTitle,
+        onTap: () {
+          unawaited(LiveBridgeHaptics.selection());
+          unawaited(_openRulesNotificationCapsuleScreen());
+        },
+      ),
+    ];
+
     return _buildTabScaffold(
       topInset: topInset,
       bottomInset: bottomInset,
@@ -969,6 +995,11 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
           items: secondaryItems,
           rowHeight: LbSpacing.recentRowHeight,
         ),
+        const SizedBox(height: LbSpacing.statCardGap),
+        LbListComponent(
+          items: capsuleItems,
+          rowHeight: LbSpacing.recentRowHeight,
+        ),
       ],
     );
   }
@@ -985,13 +1016,6 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
         onTap: () {
           unawaited(LiveBridgeHaptics.selection());
           unawaited(_openExperimentalScreen());
-        },
-      ),
-      LbListItemData(
-        title: strings.brandSpecificTitle,
-        onTap: () {
-          unawaited(LiveBridgeHaptics.selection());
-          unawaited(_openBrandSpecificScreen());
         },
       ),
       LbListItemData(
@@ -1088,183 +1112,71 @@ class _HomeRedesignScreenState extends State<HomeRedesignScreen>
     final AppStrings strings = AppStrings.of(context);
     final List<LbBottomNavData> navItems = _buildNavItems(strings);
 
-    final bool isWide = MediaQuery.sizeOf(context).width >= 600;
-
-    final Widget pageView = PageView(
-      controller: _pageController,
-      allowImplicitScrolling: true,
-      physics: const BouncingScrollPhysics(),
-      onPageChanged: (int index) {
-        if (_currentTabIndex == 0 && index != 0) {
-          _collapseHomeConversionLog();
-        }
-        if (_programmaticTargetIndex == null && !_isDraggingNavSelector) {
-          _playNavMotion(index);
-        }
-        if (_currentTabIndex != index) {
-          setState(() => _currentTabIndex = index);
-        }
-      },
-      children: <Widget>[
-        _buildHomeTab(topInset, bottomInset, palette),
-        _buildRulesTab(topInset, bottomInset, palette),
-        _buildSettingsTab(topInset, bottomInset, palette),
-      ],
-    );
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: LbAppTheme.overlayStyle(brightness),
       child: Scaffold(
         extendBody: true,
         backgroundColor: palette.background,
-        body: isWide
-            ? Row(
-                children: <Widget>[
-                  SafeArea(
-                    right: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 16, 4, 16),
-                      child: Container(
-                        width: 84,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                          horizontal: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.surface,
-                          borderRadius: BorderRadius.circular(LbRadius.card),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            for (int i = 0; i < navItems.length; i += 1)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                ),
-                                child: OneUiRecoil(
-                                  pressedScale: LbMotion.recoilButtonScale,
-                                  onTap: () => unawaited(_handleTabSelected(i)),
-                                  child: Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 10,
-                                    ),
-                                    decoration: ShapeDecoration(
-                                      color: _currentTabIndex == i
-                                          ? palette.navActiveFill
-                                          : Colors.transparent,
-                                      shape: const StadiumBorder(),
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        LbIcon(
-                                          symbol: _currentTabIndex == i
-                                              ? (navItems[i].activeIcon ??
-                                                    navItems[i].icon)
-                                              : navItems[i].icon,
-                                          size: LbSpacing.bottomNavIconSize,
-                                          color: _currentTabIndex == i
-                                              ? palette.navForegroundActive
-                                              : palette.navForegroundInactive,
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          navItems[i].label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: LbTextStyles.navLabel.copyWith(
-                                            color: _currentTabIndex == i
-                                                ? palette.navForegroundActive
-                                                : palette.navForegroundInactive,
-                                            fontWeight: _currentTabIndex == i
-                                                ? FontWeight.w700
-                                                : FontWeight.w400,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Stack(
-                      children: <Widget>[
-                        pageView,
-                        Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
-                          child: OneUiEdgeVeil.top(
-                            height: topInset + LbSpacing.edgeVeilTopExtra,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              )
-            : Stack(
-                children: <Widget>[
-                  pageView,
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: OneUiEdgeVeil.top(
-                      height: topInset + LbSpacing.edgeVeilTopExtra,
-                    ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: OneUiEdgeVeil.bottom(
-                      height: LbSpacing.edgeVeilBottomHeight + bottomInset,
-                    ),
-                  ),
-                  Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        LbSpacing.bottomNavHorizontalInset,
-                        0,
-                        LbSpacing.bottomNavHorizontalInset,
-                        LbSpacing.bottomNavMarginBottom + bottomInset,
-                      ),
-                      child: AnimatedBuilder(
-                        animation: Listenable.merge(<Listenable>[
-                          _pageController,
-                          _navMotionController,
-                        ]),
-                        builder: (BuildContext context, _) {
-                          return LbBottomFloatingNav(
-                            items: navItems,
-                            currentIndex: _currentTabIndex,
-                            selectionProgress: _pageProgress,
-                            motionTargetIndex: _navMotionTargetIndex,
-                            motionProgress: _navMotionController.value,
-                            onItemSelected: (int index) {
-                              unawaited(_handleTabSelected(index));
-                            },
-                            onSelectionDragStart: _handleNavSelectorDragStart,
-                            onSelectionDragUpdate: _handleNavSelectorDragUpdate,
-                            onSelectionDragEnd: (double progress) {
-                              unawaited(_handleNavSelectorDragEnd(progress));
-                            },
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
+        body: Stack(
+          children: <Widget>[
+            PageView(
+              controller: _pageController,
+              allowImplicitScrolling: true,
+              physics: const BouncingScrollPhysics(),
+              onPageChanged: (int index) {
+                if (_currentTabIndex == 0 && index != 0) {
+                  _collapseHomeConversionLog();
+                }
+                if (_programmaticTargetIndex == null &&
+                    !_isDraggingNavSelector) {
+                  _playNavMotion(index);
+                }
+                if (_currentTabIndex != index) {
+                  setState(() => _currentTabIndex = index);
+                }
+              },
+              children: <Widget>[
+                _buildHomeTab(topInset, bottomInset, palette),
+                _buildRulesTab(topInset, bottomInset, palette),
+                _buildSettingsTab(topInset, bottomInset, palette),
+              ],
+            ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  LbSpacing.bottomNavHorizontalInset,
+                  0,
+                  LbSpacing.bottomNavHorizontalInset,
+                  LbSpacing.bottomNavMarginBottom + bottomInset,
+                ),
+                child: AnimatedBuilder(
+                  animation: Listenable.merge(<Listenable>[
+                    _pageController,
+                    _navMotionController,
+                  ]),
+                  builder: (BuildContext context, _) {
+                    return LbBottomFloatingNav(
+                      items: navItems,
+                      currentIndex: _currentTabIndex,
+                      selectionProgress: _pageProgress,
+                      motionTargetIndex: _navMotionTargetIndex,
+                      motionProgress: _navMotionController.value,
+                      onItemSelected: (int index) {
+                        unawaited(_handleTabSelected(index));
+                      },
+                      onSelectionDragStart: _handleNavSelectorDragStart,
+                      onSelectionDragUpdate: _handleNavSelectorDragUpdate,
+                      onSelectionDragEnd: (double progress) {
+                        unawaited(_handleNavSelectorDragEnd(progress));
+                      },
+                    );
+                  },
+                ),
               ),
+            ),
+          ],
+        ),
       ),
     );
   }

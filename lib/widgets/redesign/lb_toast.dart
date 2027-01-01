@@ -92,11 +92,6 @@ class _LbToastOverlayState extends State<_LbToastOverlay> {
   @override
   Widget build(BuildContext context) {
     final LbPalette palette = LbPalette.of(context);
-    final bool isLight = Theme.of(context).brightness == Brightness.light;
-    final Color toastBg = isLight
-        ? const Color(0xF23A3A3D)
-        : const Color(0xF24D4D52);
-    const Color toastFg = Color(0xFFFCFCFF);
     final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return IgnorePointer(
@@ -109,36 +104,37 @@ class _LbToastOverlayState extends State<_LbToastOverlay> {
               LbSpacing.screenHorizontal,
               0,
               LbSpacing.screenHorizontal,
-              bottomInset + 80,
+              bottomInset + 18,
             ),
             child: AnimatedSlide(
               offset: _visible ? Offset.zero : const Offset(0, 0.18),
-              duration: const Duration(milliseconds: 220),
-              curve: LbMotion.defaultCurve,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOutCubic,
               child: AnimatedOpacity(
                 opacity: _visible ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
-                curve: LbMotion.defaultCurve,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 420),
                   child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: toastBg,
-                      shape: const StadiumBorder(),
-                      shadows: isLight
-                          ? <BoxShadow>[
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.16),
-                                blurRadius: 12,
-                                offset: const Offset(0, 4),
-                              ),
-                            ]
-                          : const <BoxShadow>[],
+                    decoration: BoxDecoration(
+                      color: palette.surfaceRaised,
+                      borderRadius: BorderRadius.circular(25),
+                      border: Border.all(
+                        color: palette.navBorder.withValues(alpha: 0.55),
+                      ),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
+                        horizontal: LbSpacing.md,
+                        vertical: LbSpacing.sm,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -146,7 +142,7 @@ class _LbToastOverlayState extends State<_LbToastOverlay> {
                           if (widget.icon != null) ...<Widget>[
                             LbIcon(
                               symbol: widget.icon!,
-                              size: 18,
+                              size: 20,
                               color: palette.accent,
                             ),
                             const SizedBox(width: LbSpacing.sm),
@@ -155,7 +151,7 @@ class _LbToastOverlayState extends State<_LbToastOverlay> {
                             child: Text(
                               widget.message,
                               style: LbTextStyles.body.copyWith(
-                                color: toastFg,
+                                color: palette.textPrimary,
                               ),
                             ),
                           ),
