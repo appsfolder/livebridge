@@ -1,4 +1,4 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 import android.app.Notification
 import android.app.PendingIntent
@@ -28,7 +28,7 @@ internal object HyperBridgeAdapter {
     private const val MAX_HYPER_ACTIONS = 2
     private const val MAX_ACTION_TITLE_LENGTH = 22
     private const val BIG_ISLAND_TEXT_MAX_LENGTH = 72
-    private const val HYPER_PROGRESS_COLOR = "#0F766E"
+    private const val HYPER_PROGRESS_COLOR = "#387AFF"
 
     fun apply(
         context: Context,
@@ -41,12 +41,15 @@ internal object HyperBridgeAdapter {
         progressPercent: Int?,
         largeIcon: Bitmap?,
         fallbackSmallIcon: IconCompat?,
-        sourceActions: Array<Notification.Action>?
+        sourceActions: Array<Notification.Action>?,
+        accentColor: Int = AppAccentColorPolicy.DEFAULT_ACCENT_COLOR_ARGB
     ) {
         try {
             if (!HyperIslandNotification.isSupported(context)) {
                 return
             }
+
+            val progressColorHex = AppAccentColorPolicy.formatHexRgb(accentColor)
 
             val normalizedTitle = title.ifBlank { appName }.ifBlank { sourcePackageName }.take(96)
             val normalizedContent = content.ifBlank { appName }.ifBlank { normalizedTitle }.take(220)
@@ -85,7 +88,7 @@ internal object HyperBridgeAdapter {
                         .setSmallIslandCircularProgress(
                             pictureKey = PIC_KEY_MAIN,
                             progress = progress,
-                            color = HYPER_PROGRESS_COLOR,
+                            color = progressColorHex,
                             isCCW = true
                         )
                         .setBigIslandInfo(
@@ -97,7 +100,7 @@ internal object HyperBridgeAdapter {
                             progressText = ProgressTextInfo(
                                 progressInfo = CircularProgressInfo(
                                     progress = progress,
-                                    colorReach = HYPER_PROGRESS_COLOR,
+                                    colorReach = progressColorHex,
                                     isCCW = true
                                 ),
                                 textInfo = TextInfo(title = "$progress%")

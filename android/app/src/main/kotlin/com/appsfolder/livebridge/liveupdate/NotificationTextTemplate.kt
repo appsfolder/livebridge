@@ -1,4 +1,4 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 private val templateTokens = Regex("\\{(title|text|app)\\}")
 

@@ -1,4 +1,4 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 import org.json.JSONObject
 

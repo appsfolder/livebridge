@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Composite of official One UI icons (github.com/thatjoshguy67/oneui-icons, MIT):
+     list_ic_mobile.svg + ic_icon_superfast.svg (no combined phone+superfast SVG exists in oneui-icons) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Verbatim paths from list_ic_mobile.svg -->
+    <path
+        android:pathData="M6.22,10.108L6.22,11.46L6.22,20.688C6.22,21.41 6.811,22 7.532,22L16.463,22C17.185,22 17.776,21.41 17.776,20.688L17.776,3.312C17.776,2.591 17.185,2 16.463,2L7.532,2C6.811,2 6.22,2.591 6.22,3.312L6.22,8.756L6.22,10.108Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M12,5.578C11.503,5.578 11.1,5.175 11.1,4.678C11.1,4.181 11.503,3.778 12,3.778C12.497,3.778 12.9,4.181 12.9,4.678C12.9,5.175 12.497,5.578 12,5.578Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <!-- Verbatim paths from ic_icon_superfast.svg centered inside screen -->
+    <group
+        android:translateX="4.95"
+        android:translateY="6.80"
+        android:scaleX="0.35"
+        android:scaleY="0.35">
+        <path
+            android:pathData="M16.4618,26.0977L13.0382,35.5681C12.7715,36.2795 11.7044,36.0572 11.7488,35.3013L12.3713,28.2319C12.4158,27.8317 12.1045,27.5205 11.7044,27.5205L9.9259,27.5205C8.9922,27.5205 8.3697,26.6312 8.681,25.742L12.149,16.2715C12.4158,15.5602 13.4829,15.7825 13.4384,16.5383L12.8159,23.6078C12.7715,24.008 13.0827,24.3192 13.4829,24.3192L15.3058,24.3192C16.1506,24.3637 16.7731,25.2529 16.4618,26.0977Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M31.49,17.6054L18.8183,35.7015C18.3737,36.324 17.3955,35.8349 17.6623,35.079L22.3753,22.185C22.5531,21.7404 22.1974,21.2958 21.7528,21.2958L17.3955,21.2958C16.4618,21.2958 15.8394,20.4065 16.1506,19.5173L21.4861,4.8892C21.6639,4.3557 22.153,4 22.731,4L27.1327,4C28.0664,4 28.6889,4.8892 28.3777,5.7785L25.1319,14.6264C24.9541,15.0711 25.3098,15.5157 25.7544,15.5157L30.4674,15.5157C31.49,15.5157 32.1125,16.7162 31.49,17.6054Z"
+            android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>

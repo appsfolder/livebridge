@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AOSP / Material Design monochrome glyph: Material earbuds pair solid -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.2,4.5C4.16,4.5 2.5,6.16 2.5,8.2v3.1c0,1.38 1.12,2.5 2.5,2.5h1.2v4.7c0,0.83 0.67,1.5 1.5,1.5s1.5,-0.67 1.5,-1.5V8.2C9.2,6.16 7.86,4.5 6.2,4.5zM17.8,4.5c-1.66,0 -3,1.66 -3,3.7v10.3c0,0.83 0.67,1.5 1.5,1.5s1.5,-0.67 1.5,-1.5v-4.7H19c1.38,0 2.5,-1.12 2.5,-2.5V8.2C21.5,6.16 19.84,4.5 17.8,4.5z" />
+</vector>

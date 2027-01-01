@@ -1,4 +1,4 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 /** Recovery polling must not rebuild static notifications on every tick. */
 internal class SnapshotRefreshPolicy(private val reconciliationIntervalMs: Long = 60_000L) {

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Back translucent One UI notification card (layered glass depth) -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M34,26 L74,26 A10,10 0 0,1 84,36 L84,56 A10,10 0 0,1 74,66 L34,66 A10,10 0 0,1 24,56 L24,36 A10,10 0 0,1 34,26 Z" />
+    <!-- Subtle notification text lines on back card -->
+    <path
+        android:fillColor="#B3FFFFFF"
+        android:pathData="M34,37 L58,37 A2.5,2.5 0 0,1 60.5,39.5 L60.5,39.5 A2.5,2.5 0 0,1 58,42 L34,42 A2.5,2.5 0 0,1 31.5,39.5 L31.5,39.5 A2.5,2.5 0 0,1 34,37 Z" />
+    <path
+        android:fillColor="#80FFFFFF"
+        android:pathData="M34,47 L50,47 A2,2 0 0,1 52,49 L52,49 A2,2 0 0,1 50,51 L34,51 A2,2 0 0,1 32,49 L32,49 A2,2 0 0,1 34,47 Z" />
+    <!-- Front bold solid white One UI Now Bar live pill -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,54 L78,54 A13,13 0 0,1 91,67 L91,67 A13,13 0 0,1 78,80 L30,80 A13,13 0 0,1 17,67 L17,67 A13,13 0 0,1 30,54 Z" />
+    <!-- Live status pulse dot inside the pill (Samsung Blue) -->
+    <path
+        android:fillColor="#155DFC"
+        android:pathData="M31,61 A6,6 0 1,0 31,73 A6,6 0 1,0 31,61 Z" />
+    <!-- Active progress bar inside the pill -->
+    <path
+        android:fillColor="#155DFC"
+        android:pathData="M44,64 L66,64 A3,3 0 0,1 69,67 L69,67 A3,3 0 0,1 66,70 L44,70 A3,3 0 0,1 41,67 L41,67 A3,3 0 0,1 44,64 Z" />
+    <path
+        android:fillColor="#33155DFC"
+        android:pathData="M71,64 L77,64 A3,3 0 0,1 80,67 L80,67 A3,3 0 0,1 77,70 L71,70 A3,3 0 0,1 68,67 L68,67 A3,3 0 0,1 71,64 Z" />
+</vector>

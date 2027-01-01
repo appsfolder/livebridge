@@ -285,14 +285,29 @@
     "kode verifikasi",
     "2fa",
     "auth code",
-    "sms code"
+    "sms code",
+    "codice",
+    "codice di verifica",
+    "codice verifica",
+    "codice di sicurezza",
+    "codice sicurezza",
+    "codice di accesso",
+    "codice accesso",
+    "codice di conferma",
+    "codice conferma",
+    "codice monouso",
+    "codice temporaneo",
+    "codice otp",
+    "il tuo codice",
+    "usa il codice",
+    "inserisci il codice"
   ],
-  "otp_loose_trigger_pattern": "(?:(?:\\bcode\\b|\\botp\\b|\\bpasscode\\b|\\bpassword\\b|kata\\s+sandi|\\bsandi\\b|\\bkode\\b)\\s*[:#-]?[\\s]*\\d(?:[\\s-]?\\d){3,7})",
+  "otp_loose_trigger_pattern": "(?:(?:\\bcode\\b|\\bcodice\\b(?:\\s+(?:di\\s+)?(?:verifica|sicurezza|accesso|conferma|monouso|temporaneo|otp))?|\\botp\\b|\\bpasscode\\b|\\bpassword\\b|kata\\s+sandi|\\bsandi\\b|\\bkode\\b)\\s*(?:è|e'|is)?\\s*[:#-]?[\\s]*\\d(?:[\\s-]?\\d){3,7})",
   "money_context_pattern": "(₽|\\$|€|￥|¥|rub|usd|eur|kzt|price|total|amount|sum|twd|nt\\$|rmb|cny|hkd)",
   "text_progress_percent_pattern": "(?<!\\d)(\\d{1,3})\\s*%",
   "text_progress_context_window": 80,
   "text_progress_include_context_pattern": "(remaining|progress|completed|completing|downloading|uploading|updating|installing|sync(?:ing)?|processing|processed|render(?:ing)?|encoding|decoding)",
-  "text_progress_exclude_context_pattern": "(discount|promo|coupon|sale|cashback|off\\b|bonus|save|deal|special\\s+offer|limited\\s+time|minimum\\s+order|order\\s+from|\\d{2,7}\\s*(?:usd|eur|\\$|€|kzt)|humidity|weather|temperature|pressure|precip|commission|fee\\b|tax\\b|apr\\b)",
+  "text_progress_exclude_context_pattern": "(discount|promo|coupon|sale|cashback|off\\b|bonus|save|deal|special\\s+offer|limited\\s+time|minimum\\s+order|order\\s+from|\\d{2,7}\\s*(?:usd|eur|\\$|€|kzt)|humidity|weather|temperature|pressure|precip|commission|fee\\b|tax\\b|apr\\b|battery|charging|charged|charge\\s+level|buds|earbuds|airpods|headphone|headset|watch|wearable|s\\s*pen|bluetooth)",
   "weather_package_hints": [
     "weather",
     "sec.android.daemonapp",
@@ -387,7 +402,7 @@
     "egress"
   ],
   "otp_code_patterns": [
-    "(?:\\bcode\\b|\\botp\\b|\\bpasscode\\b|\\bpassword\\b|kata\\s+sandi|\\bsandi\\b|\\bkode\\b)[^\\d\\n]{0,80}(\\d(?:[\\s-]?\\d){3,7})(?!\\d)",
+    "(?:\\bcode\\b|\\bcodice\\b|\\botp\\b|\\bpasscode\\b|\\bpassword\\b|kata\\s+sandi|\\bsandi\\b|\\bkode\\b)[^\\d\\n]{0,80}(\\d(?:[\\s-]?\\d){3,7})(?!\\d)",
     "(?<!\\S)(\\d{4,8})(?!\\d)",
     "(?<!\\S)(\\d(?:[\\s-]?\\d){3,7})(?!\\d)",
     "(?<!\\S)([A-Z0-9]{4,8})(?!\\w)"

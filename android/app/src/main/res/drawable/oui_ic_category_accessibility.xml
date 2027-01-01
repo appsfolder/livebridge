@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_category_accessibility.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="28" android:viewportHeight="28">
+    <path android:pathData="M14,14m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0"
+        android:fillColor="#FF65C23B" />
+    <path android:pathData="M13.666,16.613L11.778,21.025C11.595,21.453 11.097,21.663 10.65,21.502C10.204,21.34 9.97,20.864 10.121,20.426L11.497,16.425C11.799,15.548 11.953,14.628 11.953,13.703V12.961C11.953,12.592 11.658,12.285 11.279,12.26L7.977,12.038C7.568,12.01 7.25,11.68 7.25,11.281C7.25,10.89 7.576,10.573 7.979,10.573H20.021C20.424,10.573 20.75,10.89 20.75,11.281C20.75,11.68 20.432,12.01 20.023,12.038L16.721,12.26C16.341,12.285 16.047,12.592 16.047,12.961V13.703C16.047,14.628 16.201,15.548 16.503,16.425L17.879,20.426C18.03,20.864 17.796,21.34 17.35,21.502C16.903,21.663 16.405,21.453 16.222,21.025L14.334,16.613C14.278,16.482 14.146,16.397 14,16.397C13.854,16.397 13.722,16.482 13.666,16.613Z"
+        android:fillColor="#FFFCFCFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M14,9.823C14.932,9.823 15.688,9.067 15.688,8.135C15.688,7.203 14.932,6.448 14,6.448C13.068,6.448 12.313,7.203 12.313,8.135C12.313,9.067 13.068,9.823 14,9.823Z"
+        android:fillColor="#FFFCFCFF"
+        android:fillType="evenOdd" />
+</vector>

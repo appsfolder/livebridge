@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: sec_ic_wifi_signal_4.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M12,17.163C11.355,17.163 10.833,17.685 10.833,18.33C10.833,18.975 11.355,19.497 12,19.497C12.645,19.497 13.166,18.975 13.166,18.33C13.166,17.685 12.645,17.163 12,17.163"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M8.124,14.569C7.831,14.862 7.831,15.337 8.124,15.63C8.417,15.923 8.892,15.923 9.185,15.63C10.737,14.077 13.263,14.077 14.815,15.63C14.962,15.776 15.153,15.849 15.346,15.849C15.537,15.849 15.729,15.776 15.876,15.63C16.169,15.337 16.169,14.862 15.876,14.569C13.738,12.431 10.261,12.431 8.124,14.569"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M12,8.605C9.372,8.605 6.9,9.628 5.042,11.487C4.749,11.78 4.749,12.255 5.042,12.547C5.335,12.84 5.811,12.84 6.103,12.547C9.354,9.296 14.646,9.296 17.896,12.547C18.043,12.694 18.235,12.767 18.427,12.767C18.619,12.767 18.811,12.694 18.957,12.547C19.25,12.255 19.25,11.78 18.957,11.487C17.099,9.628 14.628,8.605 12,8.605"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M21.863,8.582C16.425,3.144 7.575,3.144 2.136,8.582C1.843,8.875 1.843,9.35 2.136,9.643C2.429,9.936 2.904,9.936 3.197,9.643C8.05,4.789 15.948,4.789 20.802,9.643C20.948,9.789 21.14,9.862 21.333,9.862C21.524,9.862 21.717,9.789 21.863,9.643C22.156,9.35 22.156,8.875 21.863,8.582"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+</vector>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Composite of official One UI icons (github.com/thatjoshguy67/oneui-icons, MIT):
+     list_ic_mobile.svg + ic_icon_charging.svg (no combined phone+charging SVG exists in oneui-icons) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Verbatim paths from list_ic_mobile.svg -->
+    <path
+        android:pathData="M6.22,10.108L6.22,11.46L6.22,20.688C6.22,21.41 6.811,22 7.532,22L16.463,22C17.185,22 17.776,21.41 17.776,20.688L17.776,3.312C17.776,2.591 17.185,2 16.463,2L7.532,2C6.811,2 6.22,2.591 6.22,3.312L6.22,8.756L6.22,10.108Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M12,5.578C11.503,5.578 11.1,5.175 11.1,4.678C11.1,4.181 11.503,3.778 12,3.778C12.497,3.778 12.9,4.181 12.9,4.678C12.9,5.175 12.497,5.578 12,5.578Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <!-- Verbatim path from ic_icon_charging.svg centered inside screen -->
+    <group
+        android:translateX="4.87"
+        android:translateY="6.60"
+        android:scaleX="0.36"
+        android:scaleY="0.36">
+        <path
+            android:pathData="M27.4061,17.6372L14.7461,35.7165C14.3019,36.3384 13.3247,35.8497 13.5912,35.0946L18.2998,22.1681C18.4775,21.7239 18.1221,21.2797 17.6779,21.2797L13.3247,21.2797C12.3918,21.2797 11.7699,20.3913 12.0809,19.5029L17.4114,4.8884C17.5891,4.3554 18.0777,4 18.6552,4L23.0528,4C23.9857,4 24.6076,4.8884 24.2966,5.7768L21.0539,14.6166C20.8762,15.0608 21.2316,15.505 21.6758,15.505L26.3844,15.505C27.4061,15.5494 28.028,16.7488 27.4061,17.6372Z"
+            android:fillColor="#FFFFFFFF" />
+    </group>
+</vector>

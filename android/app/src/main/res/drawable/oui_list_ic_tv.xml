@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: list_ic_tv.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M21.24,16.539L21.24,15.699L21.24,15.699L21.24,16.539ZM21.238,15.699L2.76,15.699L2.76,4.451L21.24,4.451L21.238,15.699ZM21.24,2.77L2.76,2.77C1.834,2.77 1.08,3.524 1.08,4.451L1.08,15.699C1.08,16.626 1.834,17.379 2.76,17.379L11.16,17.379L11.16,18.134L10.957,18.134L4.448,19.591L4.815,21.23L11.143,19.814L12.858,19.814L19.185,21.23L19.552,19.591L13.043,18.134L12.84,18.134L12.84,17.379L21.24,17.379C22.166,17.379 22.92,16.626 22.92,15.699L22.92,4.451C22.92,3.524 22.166,2.77 21.24,2.77L21.24,2.77Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

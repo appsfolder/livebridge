@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_split_view.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="32dp" android:height="32dp"
+    android:viewportWidth="32" android:viewportHeight="32"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M25.667,15L18.105,15C17.731,14.213 16.931,13.667 16,13.667C15.069,13.667 14.269,14.213 13.895,15L6.333,15L6.333,8.667C6.333,7.38 7.38,6.333 8.667,6.333L23.333,6.333C24.62,6.333 25.667,7.38 25.667,8.667L25.667,15ZM25.667,23.333C25.667,24.62 24.62,25.667 23.333,25.667L8.667,25.667C7.38,25.667 6.333,24.62 6.333,23.333L6.333,17L13.895,17C14.269,17.788 15.069,18.333 16,18.333C16.931,18.333 17.731,17.788 18.105,17L25.667,17L25.667,23.333ZM23.333,4.333L8.667,4.333C6.277,4.333 4.333,6.277 4.333,8.667L4.333,23.333C4.333,25.723 6.277,27.667 8.667,27.667L23.333,27.667C25.723,27.667 27.667,25.723 27.667,23.333L27.667,8.667C27.667,6.277 25.723,4.333 23.333,4.333L23.333,4.333Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

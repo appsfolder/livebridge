@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LiveBridge</string>
+    <string name="live_channel_name">Live Updates</string>
+    <string name="update_channel">Companion Updates</string>
+    <string name="update_ready">LiveBridge update ready</string>
+    <string name="update_tap">Tap to install update</string>
+</resources>

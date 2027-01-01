@@ -1,4 +1,4 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 /** Exact UTF-8 JSON array budget, including brackets and commas. Newest records come first. */
 internal object LogRetention {

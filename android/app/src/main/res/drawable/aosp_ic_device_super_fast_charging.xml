@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AOSP / Material Design monochrome glyph: Material double_bolt super fast charging -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M8.5,21h-1l0.9,-6.5H5.2c-0.45,0 -0.5,-0.3 -0.32,-0.62L9.8,3h1l-0.9,6.5h3.1c0.42,0 0.5,0.3 0.35,0.58L8.5,21z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M15.5,21h-1l0.9,-6.5h-2.7c-0.42,0 -0.48,-0.3 -0.32,-0.62L16.8,3h1l-0.9,6.5h2.9c0.42,0 0.5,0.3 0.35,0.58L15.5,21z" />
+</vector>

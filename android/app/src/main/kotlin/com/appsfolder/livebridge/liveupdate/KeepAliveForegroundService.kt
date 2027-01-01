@@ -1,4 +1,4 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -15,8 +15,8 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.kakao.taxi.MainActivity
-import com.kakao.taxi.R
+import com.appsfolder.livebridge.MainActivity
+import com.appsfolder.livebridge.R
 
 class KeepAliveForegroundService : Service() {
     private val prefs by lazy { ConverterPrefs(applicationContext) }
@@ -43,10 +43,6 @@ class KeepAliveForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (DeviceBlocker.isBlockedDevice()) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
         // START_STICKY can restart this service after the user disabled it.
         if (!shouldRun(applicationContext, prefs)) {
             stopSelf()

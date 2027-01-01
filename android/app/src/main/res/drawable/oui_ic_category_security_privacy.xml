@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_category_security_privacy.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="28" android:viewportHeight="28">
+    <path android:pathData="M14,14m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0"
+        android:fillColor="#FF715AFF" />
+    <path android:pathData="M16.941,19.07C18.633,17.631 19.491,15.896 19.491,13.911V9.762C19.493,9.402 19.226,9.123 18.96,9.077C17.469,8.85 15.782,7.971 14.479,7.357C14.175,7.214 13.821,7.214 13.516,7.357C12.213,7.97 10.527,8.85 9.036,9.077C8.603,9.143 8.5,9.428 8.504,9.762V13.911C8.504,15.896 9.363,17.631 11.054,19.07C12.044,19.911 13.099,20.445 13.708,20.693C13.894,20.769 14.101,20.769 14.288,20.693C14.896,20.445 15.953,19.911 16.941,19.07Z"
+        android:fillColor="#FFFCFCFF" />
+</vector>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: list_ic_wearable.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M12,3.75C14.536,3.75 16.804,4.059 18.317,5.583C19.523,6.798 20.25,8.784 20.25,12C20.25,15.216 19.523,17.202 18.317,18.417C16.804,19.941 14.535,20.25 12,20.25C9.464,20.25 7.196,19.941 5.683,18.417C4.477,17.202 3.75,15.216 3.75,12C3.75,8.784 4.477,6.798 5.683,5.583C7.196,4.059 9.464,3.75 12,3.75ZM12,5.25C8.272,5.25 5.25,8.273 5.25,12C5.25,15.728 8.272,18.75 12,18.75C15.728,18.75 18.75,15.728 18.75,12C18.75,8.273 15.728,5.25 12,5.25Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M6.056,6.3C7.114,5.332 7.514,3.281 7.514,2.3L7.514,1.5C7.514,1.224 7.738,1 8.014,1L15.985,1C16.262,1 16.485,1.224 16.485,1.5L16.485,2.3L16.485,2.3C16.485,3.281 16.992,5.191 17.943,6.3M6,17.6C7.058,18.568 7.514,20.719 7.514,21.7L7.514,22.496C7.514,22.772 7.738,22.996 8.014,22.996L15.985,22.996C16.262,22.996 16.485,22.772 16.485,22.496L16.485,21.7L16.485,21.7C16.485,20.719 17.048,18.709 18,17.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

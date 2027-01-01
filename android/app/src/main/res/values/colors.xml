@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#A5FFF0</color>
+    <color name="oneui_bg_light">#F3F3F5</color>
+    <color name="oneui_bg_dark">#010102</color>
+    <color name="oneui_on_surface_light">#010102</color>
+    <color name="oneui_on_surface_dark">#FCFCFF</color>
 </resources>

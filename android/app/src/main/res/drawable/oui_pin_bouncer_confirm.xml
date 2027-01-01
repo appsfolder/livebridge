@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: pin_bouncer_confirm.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="40" android:viewportHeight="40"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M6.125,29.413q-0.75,0 -1.275,-0.488a1.76,1.76 0,0 1,-0.487 -1.238V12.313q0,-0.711 0.487,-1.2 0.525,-0.524 1.275,-0.524 0.712,0 1.2,0.525 0.525,0.488 0.525,1.2v15.374q0,0.713 -0.525,1.238a1.63,1.63 0,0 1,-1.2 0.488ZM29,21.725H12.95q-0.75,0 -1.275,-0.488A1.76,1.76 0,0 1,11.187 20q0,-0.75 0.488,-1.238 0.525,-0.487 1.275,-0.487H29l-4.2,-4.237a1.63,1.63 0,0 1,-0.488 -1.2q0,-0.713 0.488,-1.238 0.525,-0.487 1.2,-0.487 0.712,0 1.238,0.487l7.162,7.162q0.262,0.262 0.375,0.6 0.15,0.3 0.15,0.638 0,0.337 -0.15,0.675 -0.113,0.3 -0.375,0.563L27.238,28.4q-0.525,0.487 -1.238,0.525 -0.675,0 -1.2,-0.488a1.7,1.7 0,0 1,-0.525 -1.237q0,-0.75 0.525,-1.275z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

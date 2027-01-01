@@ -1,11 +1,15 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
 class ConverterPrefs(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     internal fun runtimeSettingsSnapshot(): Map<String, *> = prefs.all
@@ -51,6 +55,25 @@ class ConverterPrefs(context: Context) {
 
     fun setHideFromRecentsEnabled(value: Boolean) {
         prefs.edit().putBoolean("hide_from_recents_enabled", value).apply()
+    }
+
+    fun getLiveNotificationsGuideSeen(): Boolean = prefs.getBoolean("live_notifications_guide_seen", false)
+
+    fun setLiveNotificationsGuideSeen(value: Boolean) {
+        prefs.edit().putBoolean("live_notifications_guide_seen", value).apply()
+    }
+
+    internal fun ensureLegacyInteractiveSnoozeRecoveryWindow(nowMs: Long, windowMs: Long): Long {
+        val existing = prefs.getLong("legacy_interactive_snooze_recovery_until_ms", 0L)
+        if (existing > 0L) return existing
+        val untilMs = nowMs + windowMs
+        prefs.edit().putLong("legacy_interactive_snooze_recovery_until_ms", untilMs).apply()
+        return untilMs
+    }
+
+    internal fun isLegacyInteractiveSnoozeRecoveryActive(nowMs: Long): Boolean {
+        val untilMs = prefs.getLong("legacy_interactive_snooze_recovery_until_ms", 0L)
+        return untilMs > 0L && nowMs < untilMs
     }
 
     fun getBlockedSourceChannelsRaw(): String = prefs.getString("blocked_source_channels", "{}") ?: "{}"
@@ -130,6 +153,18 @@ class ConverterPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_TEXT_PROGRESS_ENABLED, value).apply()
     }
 
+    fun getConverterEnabled(): Boolean {
+        return prefs.getBoolean(KEY_CONVERTER_ENABLED, true)
+    }
+
+    fun setConverterEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_CONVERTER_ENABLED, value).apply()
+    }
+
+    fun getKeepAliveForegroundEnabled(): Boolean {
+        return prefs.getBoolean(KEY_KEEP_ALIVE_FOREGROUND_ENABLED, false)
+    }
+
     fun getSpringTransitionsEnabled(): Boolean {
         return prefs.getBoolean(KEY_SPRING_TRANSITIONS_ENABLED, true)
     }
@@ -152,6 +187,29 @@ class ConverterPrefs(context: Context) {
 
     fun setHideLockscreenContentEnabled(value: Boolean) {
         prefs.edit().putBoolean(KEY_HIDE_LOCKSCREEN_CONTENT_ENABLED, value).apply()
+    }
+
+    fun getConvertedNotificationSoundEnabled(): Boolean {
+        return prefs.getBoolean(KEY_CONVERTED_NOTIFICATION_SOUND_ENABLED, false)
+    }
+
+    fun setConvertedNotificationSoundEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_CONVERTED_NOTIFICATION_SOUND_ENABLED, value).apply()
+    }
+
+    fun getPerAppNotificationSoundEnabled(): Boolean {
+        return prefs.getBoolean(KEY_PER_APP_NOTIFICATION_SOUND_ENABLED, false)
+    }
+
+    fun setPerAppNotificationSoundEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_PER_APP_NOTIFICATION_SOUND_ENABLED, value).apply()
+    }
+
+    fun getConvertedNotificationVibrationEnabled(): Boolean =
+        prefs.getBoolean(KEY_CONVERTED_NOTIFICATION_VIBRATION_ENABLED, false)
+
+    fun setConvertedNotificationVibrationEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_CONVERTED_NOTIFICATION_VIBRATION_ENABLED, value).apply()
     }
 
     fun getHintsDisabled(): Boolean {
@@ -187,6 +245,25 @@ class ConverterPrefs(context: Context) {
         prefs.edit().putString(KEY_APP_LANGUAGE_TAG, normalized).apply()
     }
 
+    fun getAppThemeMode(): String {
+        val raw = prefs.getString(KEY_APP_THEME_MODE, "system")?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        return if (raw in setOf("system", "light", "dark")) raw else "system"
+    }
+
+    fun setAppThemeMode(value: String?) {
+        val raw = value?.trim()?.lowercase(Locale.ROOT).orEmpty()
+        val normalized = if (raw in setOf("system", "light", "dark")) raw else "system"
+        prefs.edit().putString(KEY_APP_THEME_MODE, normalized).apply()
+    }
+
+    fun getHapticsEnabled(): Boolean {
+        return prefs.getBoolean(KEY_HAPTICS_ENABLED, true)
+    }
+
+    fun setHapticsEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_HAPTICS_ENABLED, value).apply()
+    }
+
     fun getConversionLogMaxBytes(): Int {
         return prefs.getInt(
             KEY_CONVERSION_LOG_MAX_BYTES,
@@ -205,8 +282,31 @@ class ConverterPrefs(context: Context) {
             )
             .apply()
     }
+
     fun getNetworkSpeedEnabled(): Boolean {
         return prefs.getBoolean(KEY_NETWORK_SPEED_ENABLED, false)
+    }
+
+    fun hasKeepAliveForegroundPreference(): Boolean {
+        return prefs.contains(KEY_KEEP_ALIVE_FOREGROUND_ENABLED)
+    }
+
+    fun setKeepAliveForegroundEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_KEEP_ALIVE_FOREGROUND_ENABLED, value).apply()
+    }
+
+    fun getSnoozedPollIntervalMs(): Long {
+        return prefs.getLong(KEY_SNOOZED_POLL_INTERVAL_MS, DEFAULT_SNOOZED_POLL_INTERVAL_MS)
+            .coerceIn(MIN_SNOOZED_POLL_INTERVAL_MS, MAX_SNOOZED_POLL_INTERVAL_MS)
+    }
+
+    fun setSnoozedPollIntervalMs(value: Long) {
+        prefs.edit()
+            .putLong(
+                KEY_SNOOZED_POLL_INTERVAL_MS,
+                value.coerceIn(MIN_SNOOZED_POLL_INTERVAL_MS, MAX_SNOOZED_POLL_INTERVAL_MS)
+            )
+            .apply()
     }
 
     fun setNetworkSpeedEnabled(value: Boolean) {
@@ -239,78 +339,6 @@ class ConverterPrefs(context: Context) {
                 value.coerceAtLeast(0L)
             )
             .apply()
-    }
-
-    fun getNetworkSpeedDisplayMode(): String {
-        val raw = prefs.getString(KEY_NETWORK_SPEED_DISPLAY_MODE, NetworkSpeedDisplayMode.TOTAL.id)
-            ?: NetworkSpeedDisplayMode.TOTAL.id
-        return NetworkSpeedDisplayMode.from(raw).id
-    }
-
-    fun setNetworkSpeedDisplayMode(value: String?) {
-        val mode = NetworkSpeedDisplayMode.from(value)
-        prefs.edit().putString(KEY_NETWORK_SPEED_DISPLAY_MODE, mode.id).apply()
-    }
-
-    fun getNetworkSpeedPrioritizeUpload(): Boolean {
-        return prefs.getBoolean(KEY_NETWORK_SPEED_PRIORITIZE_UPLOAD, false)
-    }
-
-    fun setNetworkSpeedPrioritizeUpload(value: Boolean) {
-        prefs.edit().putBoolean(KEY_NETWORK_SPEED_PRIORITIZE_UPLOAD, value).apply()
-    }
-
-    fun getNetworkSpeedChipBackgroundDisabled(): Boolean {
-        return prefs.getBoolean(KEY_NETWORK_SPEED_DISABLE_CHIP_BACKGROUND, false)
-    }
-
-    fun setNetworkSpeedChipBackgroundDisabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY_NETWORK_SPEED_DISABLE_CHIP_BACKGROUND, value).apply()
-    }
-
-    fun getNetworkSpeedDailyUsageEnabled(): Boolean {
-        return prefs.getBoolean(KEY_NETWORK_SPEED_DAILY_USAGE_ENABLED, false)
-    }
-
-    fun setNetworkSpeedDailyUsageEnabled(value: Boolean) {
-        prefs.edit()
-            .putBoolean(KEY_NETWORK_SPEED_DAILY_USAGE_ENABLED, value)
-            .apply()
-    }
-
-    fun getNetworkSpeedNotificationColorArgb(): Int {
-        return normalizeNotificationColor(
-            prefs.getInt(
-                KEY_NETWORK_SPEED_NOTIFICATION_COLOR,
-                DEFAULT_NETWORK_SPEED_NOTIFICATION_COLOR
-            )
-        )
-    }
-
-    fun setNetworkSpeedNotificationColorArgb(value: Int) {
-        prefs.edit()
-            .putInt(KEY_NETWORK_SPEED_NOTIFICATION_COLOR, normalizeNotificationColor(value))
-            .apply()
-    }
-
-    fun getConverterEnabled(): Boolean {
-        return prefs.getBoolean(KEY_CONVERTER_ENABLED, true)
-    }
-
-    fun setConverterEnabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY_CONVERTER_ENABLED, value).apply()
-    }
-
-    fun getKeepAliveForegroundEnabled(): Boolean {
-        return prefs.getBoolean(KEY_KEEP_ALIVE_FOREGROUND_ENABLED, false)
-    }
-
-    fun hasKeepAliveForegroundPreference(): Boolean {
-        return prefs.contains(KEY_KEEP_ALIVE_FOREGROUND_ENABLED)
-    }
-
-    fun setKeepAliveForegroundEnabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY_KEEP_ALIVE_FOREGROUND_ENABLED, value).apply()
     }
 
     fun getSyncDndEnabled(): Boolean {
@@ -431,6 +459,14 @@ class ConverterPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_HYPERBRIDGE_ENABLED, value).apply()
     }
 
+    fun getOneUiIconsEnabled(): Boolean {
+        return prefs.getBoolean(KEY_ONE_UI_ICONS_ENABLED, true)
+    }
+
+    fun setOneUiIconsEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ONE_UI_ICONS_ENABLED, value).apply()
+    }
+
     fun getNotificationDedupEnabled(): Boolean {
         return prefs.getBoolean(KEY_NOTIFICATION_DEDUP_ENABLED, false)
     }
@@ -478,9 +514,9 @@ class ConverterPrefs(context: Context) {
 
     fun getOtpRemoveOriginalMessageEnabled(): Boolean {
         return if (prefs.contains(KEY_OTP_REMOVE_ORIGINAL_MESSAGE_ENABLED)) {
-            prefs.getBoolean(KEY_OTP_REMOVE_ORIGINAL_MESSAGE_ENABLED, false)
+            prefs.getBoolean(KEY_OTP_REMOVE_ORIGINAL_MESSAGE_ENABLED, true)
         } else {
-            getLegacyNotificationDedupEnabled()
+            true
         }
     }
 
@@ -490,10 +526,9 @@ class ConverterPrefs(context: Context) {
 
     fun getSmartRemoveOriginalMessageEnabled(): Boolean {
         return if (prefs.contains(KEY_SMART_REMOVE_ORIGINAL_MESSAGE_ENABLED)) {
-            prefs.getBoolean(KEY_SMART_REMOVE_ORIGINAL_MESSAGE_ENABLED, false)
+            prefs.getBoolean(KEY_SMART_REMOVE_ORIGINAL_MESSAGE_ENABLED, true)
         } else {
-            getLegacyNotificationDedupEnabled() &&
-                getLegacyNotificationDedupMode() == NotificationDedupMode.OTP_STATUS.id
+            true
         }
     }
 
@@ -528,6 +563,7 @@ class ConverterPrefs(context: Context) {
         val mode = PackageMode.from(value)
         prefs.edit().putString(KEY_SMART_PACKAGE_MODE, mode.id).apply()
     }
+
     fun getSmartStatusDetectionEnabled(): Boolean {
         return getSmartTaxiEnabled() ||
             getSmartDeliveryEnabled() ||
@@ -619,70 +655,6 @@ class ConverterPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_SMART_WEATHER_ENABLED, value).apply()
     }
 
-    fun getSmartWeatherLockscreenOnly(): Boolean {
-        return prefs.getBoolean(KEY_SMART_WEATHER_LOCKSCREEN_ONLY, false)
-    }
-
-    fun setSmartWeatherLockscreenOnly(value: Boolean) {
-        prefs.edit().putBoolean(KEY_SMART_WEATHER_LOCKSCREEN_ONLY, value).apply()
-    }
-
-    fun getSmartChargingInfoEnabled(): Boolean {
-        return prefs.getBoolean(KEY_SMART_CHARGING_INFO_ENABLED, false)
-    }
-
-    fun setSmartChargingInfoEnabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY_SMART_CHARGING_INFO_ENABLED, value).apply()
-    }
-
-    fun getSmartNotificationCapsuleEnabled(): Boolean {
-        return prefs.getBoolean(KEY_SMART_NOTIFICATION_CAPSULE_ENABLED, false)
-    }
-
-    fun setSmartNotificationCapsuleEnabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY_SMART_NOTIFICATION_CAPSULE_ENABLED, value).apply()
-    }
-
-    fun getNotificationCapsuleSmartEnabled(): Boolean {
-        return prefs.getBoolean(KEY_NOTIFICATION_CAPSULE_SMART_ENABLED, false)
-    }
-
-    fun setNotificationCapsuleSmartEnabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY_NOTIFICATION_CAPSULE_SMART_ENABLED, value).apply()
-    }
-
-    fun getNotificationCapsuleMode(): String {
-        val raw = prefs.getString(
-            KEY_NOTIFICATION_CAPSULE_MODE,
-            NotificationCapsuleMode.GENERAL.id
-        ) ?: NotificationCapsuleMode.GENERAL.id
-        return NotificationCapsuleMode.from(raw).id
-    }
-
-    fun setNotificationCapsuleMode(value: String?) {
-        val mode = NotificationCapsuleMode.from(value)
-        prefs.edit().putString(KEY_NOTIFICATION_CAPSULE_MODE, mode.id).apply()
-    }
-
-    fun getNotificationCapsuleClearActionEnabled(): Boolean {
-        return prefs.getBoolean(KEY_NOTIFICATION_CAPSULE_CLEAR_ACTION_ENABLED, false)
-    }
-
-    fun setNotificationCapsuleClearActionEnabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY_NOTIFICATION_CAPSULE_CLEAR_ACTION_ENABLED, value).apply()
-    }
-
-    fun getNotificationCapsuleExcludedPackageRulesRaw(): String {
-        return prefs.getString(KEY_NOTIFICATION_CAPSULE_EXCLUDED_PACKAGE_RULES, "") ?: ""
-    }
-
-    fun setNotificationCapsuleExcludedPackageRulesRaw(value: String?) {
-        val normalized = value?.trim().orEmpty()
-        prefs.edit()
-            .putString(KEY_NOTIFICATION_CAPSULE_EXCLUDED_PACKAGE_RULES, normalized)
-            .apply()
-    }
-
     fun getSmartExternalDevicesEnabled(): Boolean {
         return prefs.getBoolean(KEY_SMART_EXTERNAL_DEVICES_ENABLED, true)
     }
@@ -692,11 +664,100 @@ class ConverterPrefs(context: Context) {
     }
 
     fun getSmartExternalDevicesIgnoreDebugging(): Boolean {
-        return prefs.getBoolean(KEY_SMART_EXTERNAL_DEVICES_IGNORE_DEBUGGING, true)
+        return prefs.getBoolean(KEY_SMART_EXTERNAL_DEVICES_IGNORE_DEBUGGING, false)
     }
 
     fun setSmartExternalDevicesIgnoreDebugging(value: Boolean) {
         prefs.edit().putBoolean(KEY_SMART_EXTERNAL_DEVICES_IGNORE_DEBUGGING, value).apply()
+    }
+
+    fun getAccessoryBatteryLiveEnabled(): Boolean {
+        return prefs.getBoolean(KEY_ACCESSORY_BATTERY_LIVE_ENABLED, true)
+    }
+
+    fun setAccessoryBatteryLiveEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ACCESSORY_BATTERY_LIVE_ENABLED, value).apply()
+    }
+
+    fun getAccessoryBatteryBudsEnabled(): Boolean {
+        return prefs.getBoolean(KEY_ACCESSORY_BATTERY_BUDS_ENABLED, true)
+    }
+
+    fun setAccessoryBatteryBudsEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ACCESSORY_BATTERY_BUDS_ENABLED, value).apply()
+    }
+
+    fun getAccessoryBatteryWatchesEnabled(): Boolean {
+        return prefs.getBoolean(KEY_ACCESSORY_BATTERY_WATCHES_ENABLED, true)
+    }
+
+    fun setAccessoryBatteryWatchesEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ACCESSORY_BATTERY_WATCHES_ENABLED, value).apply()
+    }
+
+    fun getAccessoryBatteryOtherEnabled(): Boolean {
+        return prefs.getBoolean(KEY_ACCESSORY_BATTERY_OTHER_ENABLED, true)
+    }
+
+    fun setAccessoryBatteryOtherEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_ACCESSORY_BATTERY_OTHER_ENABLED, value).apply()
+    }
+
+    fun getAccessoryDeviceIconOverrides(): Map<String, String> {
+        val raw = prefs.getString(KEY_ACCESSORY_DEVICE_ICON_OVERRIDES, null)?.trim().orEmpty()
+        if (raw.isEmpty()) return emptyMap()
+        return runCatching {
+            val obj = JSONObject(raw)
+            val result = linkedMapOf<String, String>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val addr = keys.next().trim().uppercase(Locale.ROOT)
+                val iconId = obj.optString(addr).ifBlank { obj.optString(addr.lowercase(Locale.ROOT)) }
+                val parsed = AccessoryDeviceType.fromId(iconId)
+                if (addr.isNotEmpty() && parsed != null) {
+                    result[addr] = parsed.id
+                }
+            }
+            result
+        }.getOrDefault(emptyMap())
+    }
+
+    fun getAccessoryDeviceIconOverride(deviceAddress: String): AccessoryDeviceType? {
+        val key = deviceAddress.trim().uppercase(Locale.ROOT)
+        if (key.isEmpty()) return null
+        return AccessoryDeviceType.fromId(getAccessoryDeviceIconOverrides()[key])
+    }
+
+    fun setAccessoryDeviceIconOverride(deviceAddress: String, type: AccessoryDeviceType?) {
+        val key = deviceAddress.trim().uppercase(Locale.ROOT)
+        if (key.isEmpty()) return
+        val updated = getAccessoryDeviceIconOverrides().toMutableMap()
+        if (type == null) {
+            updated.remove(key)
+        } else {
+            updated[key] = type.id
+        }
+        setAccessoryDeviceIconOverrides(updated)
+    }
+
+    fun setAccessoryDeviceIconOverrides(overrides: Map<String, String>) {
+        val obj = JSONObject()
+        overrides.forEach { (addr, iconId) ->
+            val key = addr.trim().uppercase(Locale.ROOT)
+            val parsed = AccessoryDeviceType.fromId(iconId)
+            if (key.isNotEmpty() && parsed != null) {
+                obj.put(key, parsed.id)
+            }
+        }
+        prefs.edit().putString(KEY_ACCESSORY_DEVICE_ICON_OVERRIDES, obj.toString()).apply()
+    }
+
+    fun getChargingLiveEnabled(): Boolean {
+        return prefs.getBoolean(KEY_CHARGING_LIVE_ENABLED, true)
+    }
+
+    fun setChargingLiveEnabled(value: Boolean) {
+        prefs.edit().putBoolean(KEY_CHARGING_LIVE_ENABLED, value).apply()
     }
 
     fun getSmartVpnEnabled(): Boolean {
@@ -705,33 +766,6 @@ class ConverterPrefs(context: Context) {
 
     fun setSmartVpnEnabled(value: Boolean) {
         prefs.edit().putBoolean(KEY_SMART_VPN_ENABLED, value).apply()
-    }
-
-    fun getSmartVpnLockscreenOnly(): Boolean {
-        return prefs.getBoolean(KEY_SMART_VPN_LOCKSCREEN_ONLY, false)
-    }
-
-    fun setSmartVpnLockscreenOnly(value: Boolean) {
-        prefs.edit().putBoolean(KEY_SMART_VPN_LOCKSCREEN_ONLY, value).apply()
-    }
-
-    fun getSmartFlashlightEnabled(): Boolean {
-        return prefs.getBoolean(KEY_SMART_FLASHLIGHT_ENABLED, false)
-    }
-
-    fun setSmartFlashlightEnabled(value: Boolean) {
-        prefs.edit().putBoolean(KEY_SMART_FLASHLIGHT_ENABLED, value).apply()
-    }
-
-    fun getSmartFlashlightLevel(): Int {
-        return prefs.getInt(KEY_SMART_FLASHLIGHT_LEVEL, DEFAULT_SMART_FLASHLIGHT_LEVEL)
-            .coerceIn(0, 4)
-    }
-
-    fun setSmartFlashlightLevel(value: Int) {
-        prefs.edit()
-            .putInt(KEY_SMART_FLASHLIGHT_LEVEL, value.coerceIn(0, 4))
-            .apply()
     }
 
     fun getOtpDetectionEnabled(): Boolean {
@@ -750,25 +784,59 @@ class ConverterPrefs(context: Context) {
         prefs.edit().putBoolean(KEY_OTP_AUTO_COPY_ENABLED, value).apply()
     }
 
+    fun getOtpAutoClearSeconds(): Int {
+        return prefs.getInt(KEY_OTP_AUTO_CLEAR_SECONDS, DEFAULT_OTP_AUTO_CLEAR_SECONDS)
+            .coerceIn(0, MAX_OTP_AUTO_CLEAR_SECONDS)
+    }
+
+    fun setOtpAutoClearSeconds(seconds: Int) {
+        prefs.edit()
+            .putInt(KEY_OTP_AUTO_CLEAR_SECONDS, seconds.coerceIn(0, MAX_OTP_AUTO_CLEAR_SECONDS))
+            .apply()
+    }
+
     fun getOtpPackageRulesRaw(): String {
+        ensureDefaultOtpSelectionInitialized()
         return prefs.getString(KEY_OTP_PACKAGE_RULES, "") ?: ""
     }
 
     fun setOtpPackageRulesRaw(value: String?) {
         val normalized = value?.trim().orEmpty()
         prefs.edit()
+            .putBoolean(KEY_OTP_DEFAULT_APPS_SEEDED, true)
             .putString(KEY_OTP_PACKAGE_RULES, normalized)
             .apply()
     }
 
     fun getOtpPackageMode(): String {
-        val raw = prefs.getString(KEY_OTP_PACKAGE_MODE, PackageMode.ALL.id) ?: PackageMode.ALL.id
+        ensureDefaultOtpSelectionInitialized()
+        val raw = prefs.getString(KEY_OTP_PACKAGE_MODE, PackageMode.INCLUDE.id) ?: PackageMode.INCLUDE.id
         return PackageMode.from(raw).id
     }
 
     fun setOtpPackageMode(value: String?) {
         val mode = PackageMode.from(value)
-        prefs.edit().putString(KEY_OTP_PACKAGE_MODE, mode.id).apply()
+        prefs.edit()
+            .putBoolean(KEY_OTP_DEFAULT_APPS_SEEDED, true)
+            .putString(KEY_OTP_PACKAGE_MODE, mode.id)
+            .apply()
+    }
+
+    private fun ensureDefaultOtpSelectionInitialized() {
+        if (prefs.getBoolean(KEY_OTP_DEFAULT_APPS_SEEDED, false)) {
+            return
+        }
+        val existingRules = prefs.getString(KEY_OTP_PACKAGE_RULES, "").orEmpty().trim()
+        if (existingRules.isNotEmpty()) {
+            prefs.edit().putBoolean(KEY_OTP_DEFAULT_APPS_SEEDED, true).apply()
+            return
+        }
+        val defaultPackages = resolveDefaultOtpPackages(appContext)
+        prefs.edit()
+            .putBoolean(KEY_OTP_DEFAULT_APPS_SEEDED, true)
+            .putString(KEY_OTP_PACKAGE_MODE, PackageMode.INCLUDE.id)
+            .putString(KEY_OTP_PACKAGE_RULES, defaultPackages.joinToString("\n"))
+            .apply()
     }
 
     fun getAppListAccessGranted(): Boolean {
@@ -793,14 +861,6 @@ class ConverterPrefs(context: Context) {
 
     fun setSamsungWarningDismissed(value: Boolean) {
         prefs.edit().putBoolean(KEY_SAMSUNG_WARNING_DISMISSED, value).apply()
-    }
-
-    fun getSamsungRemoteReparserEnabled(): Boolean {
-        return true
-    }
-
-    fun setSamsungRemoteReparserEnabled(value: Boolean) {
-        prefs.edit().remove(KEY_SAMSUNG_REMOTE_REPARSER_ENABLED).apply()
     }
 
     fun hasExpandedSectionsState(): Boolean {
@@ -918,7 +978,6 @@ class ConverterPrefs(context: Context) {
             .put("rules", buildRulesJson())
             .put("dictionary", buildDictionaryJson())
             .put("app_presentation", buildAppPresentationJson())
-            .put("additional_state", buildAdditionalStateJson())
 
         return root.toString(2)
     }
@@ -972,11 +1031,6 @@ class ConverterPrefs(context: Context) {
         return normalizePackageName(packageName) in packages
     }
 
-    fun isNotificationCapsulePackageExcluded(packageName: String): Boolean {
-        val packages = parsePackageRules(getNotificationCapsuleExcludedPackageRulesRaw())
-        return normalizePackageName(packageName) in packages
-    }
-
     fun isNotificationDedupPackageAllowed(packageName: String): Boolean {
         val mode = PackageMode.from(getNotificationDedupPackageMode())
         val packages = parsePackageRules(getNotificationDedupPackageRulesRaw())
@@ -1017,35 +1071,27 @@ class ConverterPrefs(context: Context) {
         return JSONObject()
             .put("converter_enabled", getConverterEnabled())
             .put("keep_alive_foreground_enabled", getKeepAliveForegroundEnabled())
+            .put("snoozed_poll_interval_ms", getSnoozedPollIntervalMs())
             .put("hide_from_recents_enabled", getHideFromRecentsEnabled())
             .put("spring_transitions_enabled", getSpringTransitionsEnabled())
             .put("prevent_mirror_dismiss_enabled", getPreventMirrorDismissEnabled())
             .put("hide_lockscreen_content_enabled", getHideLockscreenContentEnabled())
+            .put("converted_notification_sound_enabled", getConvertedNotificationSoundEnabled())
+            .put("per_app_notification_sound_enabled", getPerAppNotificationSoundEnabled())
+            .put("converted_notification_vibration_enabled", getConvertedNotificationVibrationEnabled())
             .put("hints_disabled", getHintsDisabled())
             .put("conversion_log_enabled", getConversionLogEnabled())
             .put("conversion_log_max_bytes", getConversionLogMaxBytes())
             .put("bug_report_auto_copy_enabled", getBugReportAutoCopyEnabled())
             .put("app_language", getAppLanguageTag())
+            .put("app_theme_mode", getAppThemeMode())
+            .put("haptics_enabled", getHapticsEnabled())
             .put("network_speed_enabled", getNetworkSpeedEnabled())
             .put("wear_os_live_updates_enabled", getWearOsLiveUpdatesEnabled())
             .put("network_speed_hide_when_locked", getNetworkSpeedHideWhenLocked())
             .put(
                 "network_speed_min_threshold_bytes_per_second",
                 getNetworkSpeedMinThresholdBytesPerSecond()
-            )
-            .put("network_speed_display_mode", getNetworkSpeedDisplayMode())
-            .put("network_speed_prioritize_upload", getNetworkSpeedPrioritizeUpload())
-            .put(
-                "network_speed_chip_background_disabled",
-                getNetworkSpeedChipBackgroundDisabled()
-            )
-            .put(
-                "network_speed_daily_usage_enabled",
-                getNetworkSpeedDailyUsageEnabled()
-            )
-            .put(
-                "network_speed_notification_color",
-                formatNotificationColor(getNetworkSpeedNotificationColorArgb())
             )
             .put("sync_dnd_enabled", getSyncDndEnabled())
             .put("update_checks_enabled", getUpdateChecksEnabled())
@@ -1059,10 +1105,12 @@ class ConverterPrefs(context: Context) {
                 getAnimatedIslandUpdateFrequencyMs()
             )
             .put("hyper_bridge_enabled", getHyperBridgeEnabled())
+            .put("one_ui_icons_enabled", getOneUiIconsEnabled())
             .put("notification_dedup_enabled", getNotificationDedupEnabled())
             .put("notification_dedup_mode", getNotificationDedupMode())
             .put("otp_detection_enabled", getOtpDetectionEnabled())
             .put("otp_auto_copy_enabled", getOtpAutoCopyEnabled())
+            .put("otp_auto_clear_seconds", getOtpAutoClearSeconds())
             .put(
                 "otp_remove_original_message_enabled",
                 getOtpRemoveOriginalMessageEnabled()
@@ -1082,27 +1130,21 @@ class ConverterPrefs(context: Context) {
             )
             .put("smart_navigation_enabled", getSmartNavigationEnabled())
             .put("smart_weather_enabled", getSmartWeatherEnabled())
-            .put("smart_weather_lockscreen_only", getSmartWeatherLockscreenOnly())
-            .put("smart_charging_info_enabled", getSmartChargingInfoEnabled())
-            .put("smart_notification_capsule_enabled", getSmartNotificationCapsuleEnabled())
-            .put(
-                "notification_capsule_smart_enabled",
-                getNotificationCapsuleSmartEnabled()
-            )
-            .put("notification_capsule_mode", getNotificationCapsuleMode())
-            .put(
-                "notification_capsule_clear_action_enabled",
-                getNotificationCapsuleClearActionEnabled()
-            )
             .put("smart_external_devices_enabled", getSmartExternalDevicesEnabled())
             .put(
                 "smart_external_devices_ignore_debugging",
                 getSmartExternalDevicesIgnoreDebugging()
             )
+            .put("accessory_battery_live_enabled", getAccessoryBatteryLiveEnabled())
+            .put("accessory_battery_buds_enabled", getAccessoryBatteryBudsEnabled())
+            .put("accessory_battery_watches_enabled", getAccessoryBatteryWatchesEnabled())
+            .put("accessory_battery_other_enabled", getAccessoryBatteryOtherEnabled())
+            .put(
+                "accessory_device_icon_overrides",
+                JSONObject(getAccessoryDeviceIconOverrides())
+            )
+            .put("charging_live_enabled", getChargingLiveEnabled())
             .put("smart_vpn_enabled", getSmartVpnEnabled())
-            .put("smart_vpn_lockscreen_only", getSmartVpnLockscreenOnly())
-            .put("smart_flashlight_enabled", getSmartFlashlightEnabled())
-            .put("smart_flashlight_level", getSmartFlashlightLevel())
             .put(
                 "smart_remove_original_message_enabled",
                 getSmartRemoveOriginalMessageEnabled()
@@ -1110,7 +1152,6 @@ class ConverterPrefs(context: Context) {
             .put("app_list_access_granted", getAppListAccessGranted())
             .put("background_warning_dismissed", getBackgroundWarningDismissed())
             .put("samsung_warning_dismissed", getSamsungWarningDismissed())
-            .put("samsung_remote_reparser_enabled", getSamsungRemoteReparserEnabled())
     }
 
     private fun buildRulesJson(): JSONObject {
@@ -1120,10 +1161,6 @@ class ConverterPrefs(context: Context) {
             .put("package_mode", getPackageMode())
             .put("package_rules", jsonArrayFromRules(getPackageRulesRaw()))
             .put("bypass_package_rules", jsonArrayFromRules(getBypassPackageRulesRaw()))
-            .put(
-                "notification_capsule_excluded_package_rules",
-                jsonArrayFromRules(getNotificationCapsuleExcludedPackageRulesRaw())
-            )
             .put("notification_dedup_package_mode", getNotificationDedupPackageMode())
             .put(
                 "notification_dedup_package_rules",
@@ -1156,45 +1193,33 @@ class ConverterPrefs(context: Context) {
             .put("app_presentation_overrides", getAppPresentationOverridesRaw())
     }
 
-    private fun buildAdditionalStateJson(): JSONObject {
-        val additionalState = JSONObject()
-        if (hasExpandedSectionsState()) {
-            additionalState.put("expanded_sections", getExpandedSectionsRaw())
-        }
-        return additionalState
-    }
-
     private fun applySettingsJson(settings: JSONObject) {
         bool(settings, "converter_enabled")?.let(::setConverterEnabled)
         bool(settings, "keep_alive_foreground_enabled")?.let(::setKeepAliveForegroundEnabled)
+        long(settings, "snoozed_poll_interval_ms")?.let(::setSnoozedPollIntervalMs)
         bool(settings, "hide_from_recents_enabled")?.let(::setHideFromRecentsEnabled)
         bool(settings, "spring_transitions_enabled")?.let(::setSpringTransitionsEnabled)
         bool(settings, "prevent_mirror_dismiss_enabled")?.let(::setPreventMirrorDismissEnabled)
         bool(settings, "hide_lockscreen_content_enabled")?.let(::setHideLockscreenContentEnabled)
+        bool(settings, "converted_notification_sound_enabled")
+            ?.let(::setConvertedNotificationSoundEnabled)
+        bool(settings, "per_app_notification_sound_enabled")
+            ?.let(::setPerAppNotificationSoundEnabled)
+        bool(settings, "converted_notification_vibration_enabled")
+            ?.let(::setConvertedNotificationVibrationEnabled)
         bool(settings, "hints_disabled")?.let(::setHintsDisabled)
         bool(settings, "conversion_log_enabled")?.let(::setConversionLogEnabled)
         int(settings, "conversion_log_max_bytes")?.let(::setConversionLogMaxBytes)
         bool(settings, "bug_report_auto_copy_enabled")?.let(::setBugReportAutoCopyEnabled)
         string(settings, "app_language")?.let(::setAppLanguageTag)
         string(settings, "app_language_tag")?.let(::setAppLanguageTag)
+        string(settings, "app_theme_mode")?.let(::setAppThemeMode)
+        bool(settings, "haptics_enabled")?.let(::setHapticsEnabled)
         bool(settings, "network_speed_enabled")?.let(::setNetworkSpeedEnabled)
         bool(settings, "wear_os_live_updates_enabled")?.let(::setWearOsLiveUpdatesEnabled)
         bool(settings, "network_speed_hide_when_locked")?.let(::setNetworkSpeedHideWhenLocked)
         long(settings, "network_speed_min_threshold_bytes_per_second")
             ?.let(::setNetworkSpeedMinThresholdBytesPerSecond)
-        string(settings, "network_speed_display_mode")?.let(::setNetworkSpeedDisplayMode)
-        bool(settings, "network_speed_prioritize_upload")
-            ?.let(::setNetworkSpeedPrioritizeUpload)
-        bool(settings, "network_speed_chip_background_disabled")
-            ?.let(::setNetworkSpeedChipBackgroundDisabled)
-        bool(settings, "network_speed_disable_chip_background")
-            ?.let(::setNetworkSpeedChipBackgroundDisabled)
-        bool(settings, "network_speed_daily_usage_enabled")
-            ?.let(::setNetworkSpeedDailyUsageEnabled)
-        parseNotificationColor(settings, "network_speed_notification_color")
-            ?.let(::setNetworkSpeedNotificationColorArgb)
-        parseNotificationColor(settings, "network_speed_color")
-            ?.let(::setNetworkSpeedNotificationColorArgb)
         bool(settings, "sync_dnd_enabled")?.let(::setSyncDndEnabled)
         bool(settings, "update_checks_enabled")?.let(::setUpdateChecksEnabled)
         bool(settings, "only_with_progress")?.let(::setOnlyWithProgress)
@@ -1206,10 +1231,12 @@ class ConverterPrefs(context: Context) {
             ?.let(::setAnimatedIslandUpdateFrequencyMs)
         bool(settings, "hyper_bridge_enabled")?.let(::setHyperBridgeEnabled)
         bool(settings, "hyperbridge_enabled")?.let(::setHyperBridgeEnabled)
+        bool(settings, "one_ui_icons_enabled")?.let(::setOneUiIconsEnabled)
         bool(settings, "notification_dedup_enabled")?.let(::setNotificationDedupEnabled)
         string(settings, "notification_dedup_mode")?.let(::setNotificationDedupMode)
         bool(settings, "otp_detection_enabled")?.let(::setOtpDetectionEnabled)
         bool(settings, "otp_auto_copy_enabled")?.let(::setOtpAutoCopyEnabled)
+        int(settings, "otp_auto_clear_seconds")?.let(::setOtpAutoClearSeconds)
         bool(settings, "otp_remove_original_message_enabled")
             ?.let(::setOtpRemoveOriginalMessageEnabled)
 
@@ -1224,31 +1251,39 @@ class ConverterPrefs(context: Context) {
             ?.let(::setSmartMediaPlaybackUseSymbolsInPlayer)
         bool(settings, "smart_navigation_enabled")?.let(::setSmartNavigationEnabled)
         bool(settings, "smart_weather_enabled")?.let(::setSmartWeatherEnabled)
-        bool(settings, "smart_weather_lockscreen_only")
-            ?.let(::setSmartWeatherLockscreenOnly)
-        bool(settings, "smart_charging_info_enabled")?.let(::setSmartChargingInfoEnabled)
-        bool(settings, "smart_notification_capsule_enabled")
-            ?.let(::setSmartNotificationCapsuleEnabled)
-        bool(settings, "notification_capsule_smart_enabled")
-            ?.let(::setNotificationCapsuleSmartEnabled)
-        string(settings, "notification_capsule_mode")?.let(::setNotificationCapsuleMode)
-        bool(settings, "notification_capsule_clear_action_enabled")
-            ?.let(::setNotificationCapsuleClearActionEnabled)
         bool(settings, "smart_external_devices_enabled")
             ?.let(::setSmartExternalDevicesEnabled)
         bool(settings, "smart_external_devices_ignore_debugging")
             ?.let(::setSmartExternalDevicesIgnoreDebugging)
+        bool(settings, "accessory_battery_live_enabled")
+            ?.let(::setAccessoryBatteryLiveEnabled)
+        bool(settings, "accessory_battery_buds_enabled")
+            ?.let(::setAccessoryBatteryBudsEnabled)
+        bool(settings, "accessory_battery_watches_enabled")
+            ?.let(::setAccessoryBatteryWatchesEnabled)
+        bool(settings, "accessory_battery_other_enabled")
+            ?.let(::setAccessoryBatteryOtherEnabled)
+        settings.optJSONObject("accessory_device_icon_overrides")?.let { obj ->
+            val map = linkedMapOf<String, String>()
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val addr = keys.next()
+                val iconId = obj.optString(addr)
+                if (addr.isNotBlank() && iconId.isNotBlank()) {
+                    map[addr] = iconId
+                }
+            }
+            setAccessoryDeviceIconOverrides(map)
+        }
+        bool(settings, "charging_live_enabled")
+            ?.let(::setChargingLiveEnabled)
         bool(settings, "smart_vpn_enabled")?.let(::setSmartVpnEnabled)
-        bool(settings, "smart_vpn_lockscreen_only")?.let(::setSmartVpnLockscreenOnly)
-        bool(settings, "smart_flashlight_enabled")?.let(::setSmartFlashlightEnabled)
-        int(settings, "smart_flashlight_level")?.let(::setSmartFlashlightLevel)
         bool(settings, "smart_remove_original_message_enabled")
             ?.let(::setSmartRemoveOriginalMessageEnabled)
 
         bool(settings, "app_list_access_granted")?.let(::setAppListAccessGranted)
         bool(settings, "background_warning_dismissed")?.let(::setBackgroundWarningDismissed)
         bool(settings, "samsung_warning_dismissed")?.let(::setSamsungWarningDismissed)
-        bool(settings, "samsung_remote_reparser_enabled")?.let(::setSamsungRemoteReparserEnabled)
     }
 
     private fun applyRulesJson(rules: JSONObject) {
@@ -1257,8 +1292,6 @@ class ConverterPrefs(context: Context) {
         rules.optJSONObject("blocked_source_channels")?.let { setBlockedSourceChannelsRaw(it.toString()) }
         rulesValue(rules, "package_rules")?.let(::setPackageRulesRaw)
         rulesValue(rules, "bypass_package_rules")?.let(::setBypassPackageRulesRaw)
-        rulesValue(rules, "notification_capsule_excluded_package_rules")
-            ?.let(::setNotificationCapsuleExcludedPackageRulesRaw)
         string(rules, "notification_dedup_package_mode")
             ?.let(::setNotificationDedupPackageMode)
         rulesValue(rules, "notification_dedup_package_rules")
@@ -1288,7 +1321,6 @@ class ConverterPrefs(context: Context) {
     private fun applyAdditionalStateJson(additionalState: JSONObject) {
         stringSet(additionalState, "parser_dictionary_enabled_languages")
             ?.let(::setParserDictionaryEnabledLanguageIds)
-        string(additionalState, "expanded_sections")?.let(::setExpandedSectionsRaw)
     }
 
     private fun jsonArrayFromRules(raw: String): JSONArray {
@@ -1334,45 +1366,6 @@ class ConverterPrefs(context: Context) {
     private fun string(parent: JSONObject, key: String): String? {
         if (!parent.has(key) || parent.isNull(key)) return null
         return parent.optString(key, "").trim()
-    }
-
-    private fun parseNotificationColor(parent: JSONObject, key: String): Int? {
-        if (!parent.has(key) || parent.isNull(key)) return null
-        return when (val value = parent.opt(key)) {
-            is Number -> normalizeNotificationColor(value.toInt())
-            is String -> parseNotificationColor(value)
-            else -> null
-        }
-    }
-
-    private fun parseNotificationColor(raw: String): Int? {
-        var value = raw.trim()
-        if (value.isEmpty()) {
-            return null
-        }
-        if (value.startsWith("#")) {
-            value = value.substring(1)
-        } else if (value.lowercase(Locale.ROOT).startsWith("0x")) {
-            value = value.substring(2)
-        }
-        if (value.length == 8) {
-            value = value.substring(2)
-        }
-        return if (value.length == 6 &&
-            value.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }
-        ) {
-            value.toLongOrNull(16)?.toInt()?.let(::normalizeNotificationColor)
-        } else {
-            raw.trim().toLongOrNull()?.toInt()?.let(::normalizeNotificationColor)
-        }
-    }
-
-    private fun normalizeNotificationColor(value: Int): Int {
-        return 0xFF000000.toInt() or (value and 0x00FFFFFF)
-    }
-
-    private fun formatNotificationColor(color: Int): String {
-        return String.format(Locale.US, "#%06X", color and 0x00FFFFFF)
     }
 
     private fun rulesValue(parent: JSONObject, key: String): String? {
@@ -1464,17 +1457,6 @@ class ConverterPrefs(context: Context) {
         }
     }
 
-    private enum class NotificationCapsuleMode(val id: String) {
-        GENERAL("general"),
-        PER_APP("per_app");
-
-        companion object {
-            fun from(raw: String?): NotificationCapsuleMode {
-                return entries.firstOrNull { it.id == raw } ?: GENERAL
-            }
-        }
-    }
-
     companion object {
         private const val PREFS_NAME = "live_bridge_prefs"
         private const val KEY_PACKAGE_RULES = "package_rules"
@@ -1482,31 +1464,30 @@ class ConverterPrefs(context: Context) {
         private const val KEY_BYPASS_PACKAGE_RULES = "bypass_package_rules"
         private const val KEY_ONLY_WITH_PROGRESS = "only_with_progress"
         private const val KEY_TEXT_PROGRESS_ENABLED = "text_progress_enabled"
+        private const val KEY_CONVERTER_ENABLED = "converter_enabled"
+        private const val KEY_KEEP_ALIVE_FOREGROUND_ENABLED = "keep_alive_foreground_enabled"
         private const val KEY_NETWORK_SPEED_ENABLED = "network_speed_enabled"
         private const val KEY_WEAR_OS_LIVE_UPDATES_ENABLED = "wear_os_live_updates_enabled"
         private const val KEY_NETWORK_SPEED_HIDE_WHEN_LOCKED = "network_speed_hide_when_locked"
         private const val KEY_NETWORK_SPEED_MIN_THRESHOLD_BYTES_PER_SECOND =
             "network_speed_min_threshold_bytes_per_second"
-        private const val KEY_NETWORK_SPEED_DISPLAY_MODE = "network_speed_display_mode"
-        private const val KEY_NETWORK_SPEED_PRIORITIZE_UPLOAD =
-            "network_speed_prioritize_upload"
-        private const val KEY_NETWORK_SPEED_DISABLE_CHIP_BACKGROUND =
-            "network_speed_disable_chip_background"
-        private const val KEY_NETWORK_SPEED_DAILY_USAGE_ENABLED =
-            "network_speed_daily_usage_enabled"
-        private const val KEY_NETWORK_SPEED_NOTIFICATION_COLOR =
-            "network_speed_notification_color"
-        private const val KEY_CONVERTER_ENABLED = "converter_enabled"
-        private const val KEY_KEEP_ALIVE_FOREGROUND_ENABLED = "keep_alive_foreground_enabled"
         private const val KEY_SPRING_TRANSITIONS_ENABLED = "spring_transitions_enabled"
         private const val KEY_PREVENT_MIRROR_DISMISS_ENABLED =
             "prevent_mirror_dismiss_enabled"
         private const val KEY_HIDE_LOCKSCREEN_CONTENT_ENABLED =
             "hide_lockscreen_content_enabled"
+        private const val KEY_CONVERTED_NOTIFICATION_SOUND_ENABLED =
+            "converted_notification_sound_enabled"
+        private const val KEY_PER_APP_NOTIFICATION_SOUND_ENABLED =
+            "per_app_notification_sound_enabled"
+        private const val KEY_CONVERTED_NOTIFICATION_VIBRATION_ENABLED =
+            "converted_notification_vibration_enabled"
         private const val KEY_HINTS_DISABLED = "hints_disabled"
         private const val KEY_CONVERSION_LOG_ENABLED = "conversion_log_enabled"
         private const val KEY_BUG_REPORT_AUTO_COPY_ENABLED = "bug_report_auto_copy_enabled"
         private const val KEY_APP_LANGUAGE_TAG = "app_language_tag"
+        private const val KEY_APP_THEME_MODE = "app_theme_mode"
+        private const val KEY_HAPTICS_ENABLED = "haptics_enabled"
         private const val KEY_CONVERSION_LOG_MAX_BYTES = "conversion_log_max_bytes"
         private const val KEY_SYNC_DND_ENABLED = "sync_dnd_enabled"
         private const val KEY_UPDATE_CHECKS_ENABLED = "update_checks_enabled"
@@ -1520,6 +1501,7 @@ class ConverterPrefs(context: Context) {
         private const val KEY_ANIMATED_ISLAND_UPDATE_FREQUENCY_MS =
             "animated_island_update_frequency_ms"
         private const val KEY_HYPERBRIDGE_ENABLED = "hyperbridge_enabled"
+        private const val KEY_ONE_UI_ICONS_ENABLED = "one_ui_icons_enabled"
         private const val KEY_NOTIFICATION_DEDUP_ENABLED = "notification_dedup_enabled"
         private const val KEY_NOTIFICATION_DEDUP_MODE = "notification_dedup_mode"
         private const val KEY_NOTIFICATION_DEDUP_PACKAGE_RULES = "notification_dedup_package_rules"
@@ -1537,36 +1519,102 @@ class ConverterPrefs(context: Context) {
             "smart_media_playback_use_symbols_in_player"
         private const val KEY_SMART_NAVIGATION_ENABLED = "smart_navigation_enabled"
         private const val KEY_SMART_WEATHER_ENABLED = "smart_weather_enabled"
-        private const val KEY_SMART_WEATHER_LOCKSCREEN_ONLY = "smart_weather_lockscreen_only"
-        private const val KEY_SMART_CHARGING_INFO_ENABLED = "smart_charging_info_enabled"
-        private const val KEY_SMART_NOTIFICATION_CAPSULE_ENABLED =
-            "smart_notification_capsule_enabled"
-        private const val KEY_NOTIFICATION_CAPSULE_SMART_ENABLED =
-            "notification_capsule_smart_enabled"
-        private const val KEY_NOTIFICATION_CAPSULE_MODE = "notification_capsule_mode"
-        private const val KEY_NOTIFICATION_CAPSULE_CLEAR_ACTION_ENABLED =
-            "notification_capsule_clear_action_enabled"
-        private const val KEY_NOTIFICATION_CAPSULE_EXCLUDED_PACKAGE_RULES =
-            "notification_capsule_excluded_package_rules"
         private const val KEY_SMART_EXTERNAL_DEVICES_ENABLED = "smart_external_devices_enabled"
         private const val KEY_SMART_EXTERNAL_DEVICES_IGNORE_DEBUGGING =
             "smart_external_devices_ignore_debugging"
+        private const val KEY_ACCESSORY_BATTERY_LIVE_ENABLED =
+            "accessory_battery_live_enabled"
+        private const val KEY_ACCESSORY_BATTERY_BUDS_ENABLED =
+            "accessory_battery_buds_enabled"
+        private const val KEY_ACCESSORY_BATTERY_WATCHES_ENABLED =
+            "accessory_battery_watches_enabled"
+        private const val KEY_ACCESSORY_BATTERY_OTHER_ENABLED =
+            "accessory_battery_other_enabled"
+        private const val KEY_ACCESSORY_DEVICE_ICON_OVERRIDES =
+            "accessory_device_icon_overrides"
+        private const val KEY_CHARGING_LIVE_ENABLED =
+            "charging_live_enabled"
         private const val KEY_SMART_VPN_ENABLED = "smart_vpn_enabled"
-        private const val KEY_SMART_VPN_LOCKSCREEN_ONLY = "smart_vpn_lockscreen_only"
-        private const val KEY_SMART_FLASHLIGHT_ENABLED = "smart_flashlight_enabled"
-        private const val KEY_SMART_FLASHLIGHT_LEVEL = "smart_flashlight_level"
         private const val KEY_SMART_REMOVE_ORIGINAL_MESSAGE_ENABLED =
             "smart_remove_original_message_enabled"
         private const val KEY_OTP_DETECTION_ENABLED = "otp_detection_enabled"
         private const val KEY_OTP_AUTO_COPY_ENABLED = "otp_auto_copy_enabled"
+        private const val KEY_OTP_AUTO_CLEAR_SECONDS = "otp_auto_clear_seconds"
+        private const val DEFAULT_OTP_AUTO_CLEAR_SECONDS = 10
+        private const val MAX_OTP_AUTO_CLEAR_SECONDS = 120
         private const val KEY_OTP_REMOVE_ORIGINAL_MESSAGE_ENABLED =
             "otp_remove_original_message_enabled"
         private const val KEY_OTP_PACKAGE_RULES = "otp_package_rules"
         private const val KEY_OTP_PACKAGE_MODE = "otp_package_mode"
+        private const val KEY_OTP_DEFAULT_APPS_SEEDED = "otp_default_apps_seeded"
+
+        private val DEFAULT_OTP_MESSAGING_AND_MAIL_PACKAGES = listOf(
+            // SMS & Messaging
+            "com.google.android.apps.messaging",
+            "com.samsung.android.messaging",
+            "com.android.mms",
+            "com.whatsapp",
+            "com.whatsapp.w4b",
+            "org.telegram.messenger",
+            "org.telegram.messenger.web",
+            "org.thunderdog.challegram",
+            "org.thoughtcrime.securesms",
+            "com.viber.voip",
+            "com.facebook.orca",
+            "com.discord",
+            "com.slack",
+            "com.microsoft.teams",
+            "jp.naver.line.android",
+            "com.kakao.talk",
+            // Mail
+            "com.google.android.gm",
+            "com.samsung.android.email.provider",
+            "com.microsoft.office.outlook",
+            "com.readdle.spark",
+            "ch.protonmail.android",
+            "net.thunderbird.android",
+            "com.fsck.k9",
+            "eu.faircode.email",
+            "me.bluemail.mail",
+            "com.yahoo.mobile.client.android.mail",
+            "com.fastmail.app",
+            "it.italiaonline.mail",
+            "it.aruba.pec.mobile"
+        )
+
+        fun resolveDefaultOtpPackages(context: Context): List<String> {
+            val pm = context.packageManager
+            val found = linkedSetOf<String>()
+
+            fun addHandlers(intent: Intent) {
+                runCatching {
+                    pm.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                }.getOrNull().orEmpty().forEach { info ->
+                    val pkg = info.activityInfo?.packageName?.trim()?.lowercase(Locale.ROOT)
+                    if (!pkg.isNullOrEmpty() && pkg != context.packageName.lowercase(Locale.ROOT)) {
+                        found.add(pkg)
+                    }
+                }
+            }
+
+            addHandlers(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")))
+            addHandlers(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")))
+
+            for (pkg in DEFAULT_OTP_MESSAGING_AND_MAIL_PACKAGES) {
+                val installed = runCatching {
+                    pm.getApplicationInfo(pkg, 0)
+                    true
+                }.getOrDefault(false)
+                if (installed) {
+                    found.add(pkg.lowercase(Locale.ROOT))
+                }
+            }
+
+            return found.sorted()
+        }
         private const val KEY_APP_LIST_ACCESS_GRANTED = "app_list_access_granted"
         private const val KEY_BACKGROUND_WARNING_DISMISSED = "background_warning_dismissed"
         private const val KEY_SAMSUNG_WARNING_DISMISSED = "samsung_warning_dismissed"
-        private const val KEY_SAMSUNG_REMOTE_REPARSER_ENABLED = "samsung_remote_reparser_enabled"
         private const val KEY_EXPANDED_SECTIONS = "expanded_sections"
         private const val KEY_EXPANDED_SECTIONS_SET = "expanded_sections_set"
         private const val KEY_APP_PRESENTATION_OVERRIDES = "app_presentation_overrides"
@@ -1588,8 +1636,10 @@ class ConverterPrefs(context: Context) {
             "parser_dictionary_tr_override"
 
         private const val KEY_PACKAGE_FILTER_LEGACY = "package_filter"
-        private const val DEFAULT_NETWORK_SPEED_NOTIFICATION_COLOR = 0xFF0F766E.toInt()
-        private const val DEFAULT_SMART_FLASHLIGHT_LEVEL = 4
+        private const val KEY_SNOOZED_POLL_INTERVAL_MS = "snoozed_poll_interval_ms"
+        const val MIN_SNOOZED_POLL_INTERVAL_MS = 100L
+        const val MAX_SNOOZED_POLL_INTERVAL_MS = 5_000L
+        const val DEFAULT_SNOOZED_POLL_INTERVAL_MS = 1_200L
         private const val MIN_AOSP_CUTTING_LENGTH = 7
         private const val MAX_AOSP_CUTTING_LENGTH = 12
         private const val DEFAULT_AOSP_CUTTING_LENGTH = 7

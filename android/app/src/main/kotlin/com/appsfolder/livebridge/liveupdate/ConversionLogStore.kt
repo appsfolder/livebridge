@@ -1,4 +1,4 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 import android.app.Notification
 import android.content.Context
@@ -59,6 +59,13 @@ object ConversionLogStore {
     fun trimToPrefs(context: Context, prefs: ConverterPrefs) {
         val entries = readEntries(context)
         trimToMaxBytes(entries, prefs.getConversionLogMaxBytes())
+        writeEntries(context, entries)
+    }
+
+    @Synchronized
+    fun clear(context: Context) {
+        val entries = readEntries(context)
+        entries.clear()
         writeEntries(context, entries)
     }
 

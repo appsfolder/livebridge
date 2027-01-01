@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: tw_ic_audio_wire_earphone_mtrl.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M8.646,16.111L8.646,21.448"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M4.573,3.961C5.114,3.668 5.732,3.5 6.391,3.5C8.506,3.5 10.221,5.215 10.221,7.33C10.221,7.348 10.219,7.365 10.219,7.382C10.219,7.399 10.221,7.416 10.221,7.433L10.221,14.592C10.221,15.427 9.538,16.111 8.703,16.111C7.868,16.111 7.184,15.427 7.184,14.592L7.184,11.077C6.928,11.131 6.663,11.161 6.391,11.161C5.733,11.161 5.116,10.993 4.576,10.701C4.437,10.626 4.701,10.432 4.573,10.34L4.573,3.961Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M3.97,10.34L3.857,10.316C3.785,10.302 3.741,10.288 3.681,10.273C2.612,9.995 1.805,9.242 1.805,7.966L1.805,7.443L1.805,7.23L1.805,6.707C1.805,5.431 2.612,4.678 3.681,4.4L3.97,4.332"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M15.38,16.111L15.38,21.448"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M19.453,3.961C18.912,3.668 18.294,3.5 17.636,3.5C15.52,3.5 13.805,5.215 13.805,7.33C13.805,7.348 13.807,7.365 13.808,7.382C13.807,7.399 13.805,7.416 13.805,7.433L13.805,14.592C13.805,15.427 14.488,16.111 15.323,16.111C16.159,16.111 16.842,15.427 16.842,14.592L16.842,11.077C17.098,11.131 17.363,11.161 17.636,11.161C18.293,11.161 18.91,10.993 19.451,10.701C19.59,10.626 19.325,10.432 19.453,10.34L19.453,3.961Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M20.056,10.34L20.17,10.316C20.241,10.302 20.285,10.288 20.345,10.273C21.414,9.995 22.221,9.242 22.221,7.966L22.221,7.443L22.221,7.23L22.221,6.707C22.221,5.431 21.414,4.678 20.345,4.4L20.056,4.332"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

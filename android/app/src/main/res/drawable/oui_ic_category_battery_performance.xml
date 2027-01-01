@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_category_battery_performance.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="28" android:viewportHeight="28">
+    <path android:pathData="M14,14m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0"
+        android:fillColor="#FF65C23B" />
+    <path android:pathData="M18.326,10.488V18.875C18.326,19.911 17.487,20.75 16.451,20.75H11.547C10.512,20.75 9.672,19.911 9.672,18.875V10.488C9.672,10.117 9.785,9.771 9.977,9.484C10.312,8.973 10.89,8.635 11.547,8.635H12.196V7.791C12.196,7.488 12.441,7.25 12.737,7.25H15.261C15.564,7.25 15.802,7.488 15.802,7.791V8.635H16.451C17.065,8.635 17.61,8.93 17.952,9.386C18.187,9.691 18.326,10.073 18.326,10.488Z"
+        android:fillColor="#FFFCFCFF"
+        android:fillType="evenOdd" />
+</vector>

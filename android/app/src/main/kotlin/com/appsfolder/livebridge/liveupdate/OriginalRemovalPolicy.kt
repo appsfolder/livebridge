@@ -1,4 +1,4 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 /** Limit feedback loops without disabling conversion or cancelling unrelated notifications. */
 internal class OriginalRemovalPolicy {

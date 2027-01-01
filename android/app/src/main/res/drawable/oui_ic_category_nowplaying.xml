@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_category_nowplaying.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="28" android:viewportHeight="28">
+    <path android:pathData="M14,14m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0"
+        android:fillColor="#FF7700E6" />
+    <path android:pathData="M10.475,9.312V18.688C10.475,19.205 10.89,19.625 11.402,19.625C11.582,19.625 11.757,19.572 11.908,19.474L19.052,14.786C19.482,14.504 19.604,13.923 19.325,13.49C19.254,13.38 19.161,13.286 19.052,13.215L11.908,8.526C11.478,8.244 10.904,8.368 10.625,8.801C10.527,8.953 10.475,9.131 10.475,9.312Z"
+        android:fillColor="#FFFCFCFF"
+        android:fillType="evenOdd" />
+</vector>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Custom One UI-style outline glyph (references/11-icons.md §5.4) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:pathData="M4.5,7H12.5M8.5,4.5V7M11,7C10.5,10 8.5,12.5 5.5,14M7.2,10C8.2,11.6 9.8,13 11.5,13.8M13.5,19.5L16.5,11L19.5,19.5M14.5,17H18.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

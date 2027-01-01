@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- AOSP / Material Design monochrome glyph: Material wired earphones -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.5,5C4.57,5 3,6.57 3,8.5S4.57,12 6.5,12H7v5c0,1.66 1.34,3 3,3h1v2h2v-2h1c1.66,0 3,-1.34 3,-3v-5h0.5c1.93,0 3.5,-1.57 3.5,-3.5S19.43,5 17.5,5 14,6.57 14,8.5v2h1V17c0,0.55 -0.45,1 -1,1h-4c-0.55,0 -1,-0.45 -1,-1v-6.5h1v-2C10,6.57 8.43,5 6.5,5z" />
+</vector>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: list_ic_tablet.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M22,6.062C22,5.577 21.59,5.18 21.089,5.18L2.911,5.18C2.41,5.18 2,5.577 2,6.062L2,17.935C2,18.42 2.41,18.816 2.911,18.816L21.089,18.816C21.59,18.816 22,18.42 22,17.935L22,6.062Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5" />
+    <path android:pathData="M12,8.68C11.503,8.68 11.1,8.277 11.1,7.78C11.1,7.283 11.503,6.88 12,6.88C12.497,6.88 12.9,7.283 12.9,7.78C12.9,8.277 12.497,8.68 12,8.68Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+</vector>

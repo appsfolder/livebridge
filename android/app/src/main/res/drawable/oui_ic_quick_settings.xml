@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_quick_settings.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M7.5,4L16.5,4A2,2 0,0 1,18.5 6L18.5,18A2,2 0,0 1,16.5 20L7.5,20A2,2 0,0 1,5.5 18L5.5,6A2,2 0,0 1,7.5 4z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M9.715,10.742C9.715,11.466 9.127,12.055 8.403,12.055C7.677,12.055 7.09,11.466 7.09,10.742C7.09,10.017 7.677,9.429 8.403,9.429C9.127,9.429 9.715,10.017 9.715,10.742"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M11.998,12.055C11.273,12.055 10.685,11.466 10.685,10.742C10.685,10.017 11.273,9.429 11.998,9.429C12.723,9.429 13.31,10.017 13.31,10.742C13.31,11.466 12.723,12.055 11.998,12.055Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M15.593,12.055C14.868,12.055 14.28,11.466 14.28,10.742C14.28,10.017 14.868,9.429 15.593,9.429C16.319,9.429 16.906,10.017 16.906,10.742C16.906,11.466 16.319,12.055 15.593,12.055Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M16.906,7.113C16.906,7.837 16.319,8.425 15.593,8.425C14.868,8.425 14.28,7.837 14.28,7.113C14.28,6.388 14.868,5.8 15.593,5.8C16.319,5.8 16.906,6.388 16.906,7.113"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M9.715,7.113C9.715,7.837 9.127,8.425 8.403,8.425C7.677,8.425 7.09,7.837 7.09,7.113C7.09,6.388 7.677,5.8 8.403,5.8C9.127,5.8 9.715,6.388 9.715,7.113"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+    <path android:pathData="M13.31,7.113C13.31,7.837 12.723,8.425 11.998,8.425C11.273,8.425 10.685,7.837 10.685,7.113C10.685,6.388 11.273,5.8 11.998,5.8C12.723,5.8 13.31,6.388 13.31,7.113"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd" />
+</vector>

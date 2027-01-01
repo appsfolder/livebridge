@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <!-- ONEUI-OK: Samsung normal / wireless / charged green -->
+    <solid android:color="#25B871" />
+    <corners android:radius="16dp" />
+</shape>

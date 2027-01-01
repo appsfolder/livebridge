@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: list_ic_laptop.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M3.345,5.28L20.656,5.28L20.654,16.21L3.345,16.21L3.345,5.28ZM20.656,16.21L20.656,17.05L20.656,16.21ZM3.345,17.889L20.656,17.889C21.583,17.889 22.336,17.135 22.336,16.21L22.336,5.28C22.336,4.354 21.583,3.6 20.656,3.6L3.345,3.6C2.418,3.6 1.665,4.354 1.665,5.28L1.665,16.21C1.665,17.135 2.418,17.889 3.345,17.889L3.345,17.889ZM0.8,20.4L23.2,20.4L23.2,18.72L0.8,18.72L0.8,20.4Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

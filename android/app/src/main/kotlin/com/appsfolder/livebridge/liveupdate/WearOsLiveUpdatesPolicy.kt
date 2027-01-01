@@ -1,8 +1,10 @@
-package com.kakao.taxi.liveupdate
+package com.appsfolder.livebridge.liveupdate
 
 internal object WearOsLiveUpdatesPolicy {
-    // Android 17 (API 37). Wear OS 7 adds native bridging of ongoing Live Updates.
-    fun isAvailable(sdkInt: Int): Boolean = sdkInt >= 37
+    // Android 16 (API 36) / One UI 8+ and Wear OS 6+ support bridging Live Updates to paired watches.
+    const val MIN_SDK_INT = 36
+
+    fun isAvailable(sdkInt: Int): Boolean = sdkInt >= MIN_SDK_INT
 
     fun isLocalOnly(sdkInt: Int, enabled: Boolean): Boolean =
         !isAvailable(sdkInt) || !enabled

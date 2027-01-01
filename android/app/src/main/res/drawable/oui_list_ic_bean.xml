@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: list_ic_bean.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M10.415,6.532C8.877,7.411 8.561,9.285 8.535,9.461C8.397,10.35 8.604,11.188 8.665,11.386C8.765,11.717 8.923,12.054 8.923,12.054C9.118,12.452 9.344,13.057 9.31,13.784C9.248,15.07 8.439,15.34 8.222,16.636C8.041,17.715 8.363,19.04 9.205,19.853C10.393,21.001 12.328,20.885 13.543,20.403C16.492,19.234 16.998,15.199 17.124,14.189C17.251,13.178 17.77,9.04 15.088,7.096C13.984,6.297 12.002,5.626 10.415,6.532ZM8.386,10.519C7.294,9.711 6.625,8.368 6.77,6.878C6.956,4.956 8.541,3.41 10.472,3.262C12.705,3.092 14.592,4.734 14.809,6.868"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

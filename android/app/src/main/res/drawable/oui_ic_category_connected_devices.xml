@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_category_connected_devices.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp" android:height="28dp"
+    android:viewportWidth="28" android:viewportHeight="28">
+    <path android:pathData="M14,14m-14,0a14,14 0,1 1,28 0a14,14 0,1 1,-28 0"
+        android:fillColor="#FF387AFF" />
+    <path android:pathData="M19.4,11.557C20.146,11.557 20.75,12.162 20.75,12.908V18.898C20.75,19.643 20.146,20.248 19.4,20.248H16.109C15.364,20.248 14.76,19.644 14.76,18.898V12.908C14.76,12.162 15.364,11.557 16.109,11.557H19.4ZM16.869,7.76C17.614,7.76 18.219,8.365 18.219,9.11V10.375H16.109C14.714,10.375 13.578,11.511 13.578,12.906V15.86H8.6C7.854,15.859 7.25,15.256 7.25,14.51V9.11C7.25,8.365 7.854,7.76 8.6,7.76H16.869ZM17.75,12.83C17.377,12.83 17.075,13.132 17.075,13.505C17.075,13.878 17.377,14.18 17.75,14.18C18.123,14.18 18.425,13.878 18.425,13.505C18.425,13.132 18.123,12.83 17.75,12.83Z"
+        android:fillColor="#FFFCFCFF" />
+</vector>

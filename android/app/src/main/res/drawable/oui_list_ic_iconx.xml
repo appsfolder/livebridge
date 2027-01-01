@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: list_ic_iconx.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M11.999,22.5C14.81,22.5 16.542,21.067 17.887,18.925C19.087,17.012 20,14.517 20,12.807C20,10.3 18.218,8.425 16.462,7.493C14.933,6.683 9.067,6.683 7.538,7.493C5.782,8.425 4,10.3 4,12.807C4,14.517 4.913,17.012 6.114,18.925C7.458,21.067 9.189,22.5 11.999,22.5Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5" />
+    <path android:pathData="M11.999,19.206C13.951,19.206 15.154,17.919 16.088,16.551C16.922,15.329 17.555,14.106 17.555,13.013C17.555,11.412 16.568,10.213 15.35,9.619C14.287,9.101 11.999,9.104 11.999,9.104C12,9.104 9.712,9.101 8.65,9.619C7.431,10.213 6.445,11.412 6.445,13.013C6.445,14.106 7.078,15.329 7.912,16.551C8.845,17.919 10.047,19.206 11.999,19.206Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5" />
+    <path android:pathData="M14.572,7.132C14.915,6.887 15.032,6.389 14.992,6.08C14.815,4.695 13.443,3.674 11.994,3.674L11.993,3.674L12.006,3.674C10.556,3.674 9.185,4.695 9.007,6.08C8.969,6.38 9.078,6.86 9.4,7.112"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5" />
+    <path android:pathData="M20,12.371C20,8.113 17.555,1.5 11.985,1.5L12.015,1.5C6.445,1.5 4,8.113 4,12.371"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5" />
+</vector>

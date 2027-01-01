@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_audio_media_note_solid.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="11.25dp" android:height="24dp"
+    android:viewportWidth="15" android:viewportHeight="32"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M7.5,21.323C7.5,23.037 6.089,24.426 4.35,24.426C2.609,24.426 1.2,23.037 1.2,21.323C1.2,19.608 2.609,18.219 4.35,18.219C6.089,18.219 7.5,19.608 7.5,21.323Z"
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path android:pathData="M12.413,20.292C12.851,19.693 13.76,18.274 13.859,16.275C13.885,15.755 13.933,14.422 13.223,12.951C12.988,12.465 12.183,10.803 10.333,10.034C10.182,9.97 10.033,9.917 9.891,9.873C9.405,9.724 8.896,9.663 8.389,9.663L8.281,9.663L7.819,9.663C7.642,9.663 7.499,9.806 7.499,9.983L7.499,21.519"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

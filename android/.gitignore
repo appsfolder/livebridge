@@ -1,5 +1,7 @@
 gradle-wrapper.jar
 /.gradle
+/build/
+/app/build/
 /captures/
 /gradlew
 /gradlew.bat
@@ -13,3 +15,5 @@ key.properties
 **/*.keystore
 **/*.jks
 .kotlin/
+
+wear/build/

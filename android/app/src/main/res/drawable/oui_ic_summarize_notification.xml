@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One UI icon: ic_summarize_notification.svg (github.com/thatjoshguy67/oneui-icons, MIT) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="25.85dp" android:height="24dp"
+    android:viewportWidth="14" android:viewportHeight="13"
+    android:tint="?attr/colorControlNormal">
+    <path android:pathData="M9.287,5.096C9.494,4.888 9.831,4.888 10.038,5.096L13.044,8.101C13.126,8.184 13.174,8.287 13.191,8.395C13.194,8.416 13.196,8.438 13.197,8.46C13.198,8.47 13.198,8.48 13.197,8.491C13.197,8.514 13.194,8.537 13.191,8.56C13.174,8.667 13.126,8.77 13.044,8.853L10.038,11.858C9.831,12.065 9.494,12.065 9.287,11.858C9.079,11.65 9.079,11.314 9.287,11.106L11.384,9.008L1.334,9.006C1.041,9.006 0.803,8.768 0.803,8.475C0.803,8.182 1.041,7.944 1.334,7.944L11.384,7.945L9.287,5.847C9.079,5.64 9.079,5.303 9.287,5.096Z"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M5.584,3.977C5.877,3.977 6.115,4.214 6.115,4.508C6.115,4.801 5.877,5.039 5.584,5.039H1.334C1.041,5.039 0.803,4.801 0.803,4.508C0.803,4.214 1.041,3.977 1.334,3.977H5.584Z"
+        android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M9.834,0.01C10.127,0.01 10.365,0.248 10.365,0.542C10.365,0.835 10.127,1.073 9.834,1.073H1.334C1.041,1.073 0.803,0.835 0.803,0.542C0.803,0.248 1.041,0.01 1.334,0.01H9.834Z"
+        android:fillColor="#FFFFFFFF" />
+</vector>

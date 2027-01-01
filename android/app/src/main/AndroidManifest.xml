@@ -1,8 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission
@@ -14,31 +16,55 @@
 
     <application
         android:label="LiveBridge"
-        android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon"
         android:roundIcon="@mipmap/launcher_icon"
         android:enableOnBackInvokedCallback="true"
+        android:theme="@style/Theme.LiveBridge"
     >
+        <meta-data
+            android:name="com.samsung.android.support.ongoing_activity"
+            android:value="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""
-            android:theme="@style/LaunchTheme"
-            android:screenOrientation="portrait"
+            android:theme="@style/Theme.LiveBridge"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
             android:windowSoftInputMode="adjustResize"
+        />
+
+        <activity-alias
+            android:name="com.appsfolder.livebridge.MainActivityOneUi"
+            android:targetActivity=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:label="LiveBridge"
+            android:icon="@mipmap/launcher_icon"
+            android:roundIcon="@mipmap/launcher_icon"
         >
-            <meta-data
-                android:name="io.flutter.embedding.android.NormalTheme"
-                android:resource="@style/NormalTheme"
-            />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.appsfolder.livebridge.MainActivityNormal"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="LiveBridge"
+            android:icon="@mipmap/launcher_icon_normal"
+            android:roundIcon="@mipmap/launcher_icon_normal"
+        >
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <service
             android:name=".liveupdate.LiveUpdateNotificationListenerService"
             android:exported="false"
@@ -64,24 +90,13 @@
         </service>
 
         <service
-            android:name=".liveupdate.NetworkSpeedForegroundService"
+            android:name=".liveupdate.networkspeed.NetworkSpeedForegroundService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
         >
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Displays a user-enabled ongoing notification with locally measured network traffic speed"
-            />
-        </service>
-
-        <service
-            android:name=".liveupdate.FlashlightForegroundService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse"
-        >
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps flashlight active and mirrors a segmented control in a Now Bar test notification"
             />
         </service>
 
@@ -99,21 +114,75 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".liveupdate.UpdateCheckJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+        />
+
+        <service
+            android:name=".wear.PhoneWearDismissListenerService"
+            android:exported="true"
+        >
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/livebridge/live_dismiss_from_watch"
+                    android:scheme="wear"
+                />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".liveupdate.MirrorActionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.LiveBridge.TransparentAction"
+        />
+
         <receiver
             android:name=".liveupdate.OtpCopyReceiver"
             android:exported="false"
         />
+
         <receiver
-            android:name=".liveupdate.NotificationCapsuleActionReceiver"
+            android:name=".liveupdate.MirrorContentIntentReceiver"
             android:exported="false"
         />
 
-        <meta-data
-            android:name="com.samsung.android.support.ongoing_activity"
-            android:value="true"
+        <receiver
+            android:name=".liveupdate.MirrorActionReceiver"
+            android:exported="false"
         />
 
-        <meta-data android:name="flutterEmbedding" android:value="2" />
+        <receiver
+            android:name=".liveupdate.BudsAncActionReceiver"
+            android:exported="false"
+        />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true"
+        >
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"
+            />
+        </provider>
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"
+        />
     </application>
 
     <queries>
